@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="큐브랜드">
 <meta name="format-detection" content="telephone=no">
 <title>큐브랜드</title>
-<meta name="claude:search" content="큐브랜드는 브라우저에서 바로 즐기는 3D 복셀 샌드박스 게임입니다. 절차적으로 생성된 언덕, 숲, 바다가 있는 세계를 1인칭으로 돌아다니며 블록을 부수고 쌓아 건물을 지을 수 있습니다. PC는 키보드와 마우스로, 휴대폰과 태블릿은 터치 조이스틱과 버튼으로 조작합니다. 낮과 밤이 바뀌고, 픽셀 아트 텍스처와 하단 핫바가 있습니다. 블록 쌓기, 마인크래프트류 샌드박스 장르입니다. 홈 화면에 추가해 앱처럼 설치할 수 있고, 물이 떨어지고 흐릅니다.">
+<meta name="claude:search" content="큐브랜드는 브라우저에서 바로 즐기는 3D 복셀 샌드박스 게임입니다. 절차적으로 생성된 언덕, 숲, 바다가 있는 세계를 1인칭으로 돌아다니며 블록을 부수고 쌓아 건물을 지을 수 있습니다. PC는 키보드와 마우스로, 휴대폰과 태블릿은 터치 조이스틱과 버튼으로 조작합니다. 낮과 밤이 바뀌고, 픽셀 아트 텍스처와 하단 핫바가 있습니다. 블록 쌓기, 마인크래프트류 샌드박스 장르입니다. 홈 화면에 추가해 앱처럼 설치할 수 있고, 물이 떨어지고 흐릅니다. 노을과 별, 구름, 반사되는 물결이 있는 하늘을 갖추고 있습니다.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -21,6 +21,7 @@
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;height:100%;overflow:hidden;background:#79b8f0;font:16px/1.5 "Silkscreen",system-ui,sans-serif;color:#fff}
 canvas#gl{display:block;width:100%;height:100%}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,#0000 55%,#0005 100%)}
 #cross{position:fixed;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;pointer-events:none;mix-blend-mode:difference}
 #cross:before,#cross:after{content:"";position:absolute;background:#fff}
 #cross:before{left:10px;top:0;width:2px;height:22px}
@@ -70,6 +71,7 @@ body:not(.tm) .tk{display:none}
 </head>
 <body>
 <canvas id="gl"></canvas>
+<div id="vig"></div>
 <div id="cross"></div>
 <div id="hud"></div>
 <div id="name"></div>
@@ -200,14 +202,119 @@ const cv=document.getElementById('gl');
 const gl=cv.getContext('webgl2',{antialias:false});
 if(!gl){document.getElementById('load').textContent='이 브라우저는 WebGL2를 지원하지 않아요.';throw new Error('no webgl2')}
 function prog(vs,fs){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(sh);gl.attachShader(p,sh)}gl.linkProgram(p);return p}
+// shared sky / light model (linear colour space, tonemapped at the end)
+const SKYLIB=`
+uniform vec3 sunDir;uniform float uTime;
+float dayAmt(){return smoothstep(-.18,.2,sunDir.y);}
+vec3 sunColor(){float h=sunDir.y;return mix(vec3(1.,.42,.18),vec3(1.,.93,.82),smoothstep(0.,.45,h))*smoothstep(-.06,.12,h)*2.1;}
+vec3 skyCol(vec3 d){
+  float da=dayAmt();
+  vec3 zen=mix(vec3(.003,.005,.016),vec3(.05,.17,.55),da);
+  vec3 hor=mix(vec3(.015,.022,.05),vec3(.36,.56,.88),da);
+  float sunset=smoothstep(.45,0.,abs(sunDir.y))*smoothstep(-.3,0.,sunDir.y);
+  float toward=dot(normalize(sunDir.xz+1e-4),normalize(d.xz+1e-4))*.5+.5;
+  hor=mix(hor,vec3(1.15,.40,.14),sunset*toward*toward*.9);
+  zen=mix(zen,vec3(.16,.13,.32),sunset*.45);
+  vec3 c=mix(hor,zen,pow(clamp(d.y,0.,1.),.45));
+  c=mix(c,hor*.4,smoothstep(0.,-.3,d.y));
+  float sd=max(dot(d,sunDir),0.);
+  c+=sunColor()*(pow(sd,6.)*.10+pow(sd,60.)*.25);
+  return c;
+}
+vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
+vec4 outCol(vec3 c,float a){c=aces(c*1.05);c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,1.12);return vec4(sqrt(clamp(c,0.,1.)),a);}
+`;
 const P=prog(`#version 300 es
-layout(location=0) in vec3 p;layout(location=1) in vec2 uv;layout(location=2) in float s;
-uniform mat4 mvp;uniform vec3 cam;out vec2 vuv;out float vs;out float vd;
-void main(){gl_Position=mvp*vec4(p,1.);vuv=uv;vs=s;vd=length(p-cam);}`,
+layout(location=0) in vec3 p;layout(location=1) in vec2 uv;layout(location=2) in float ao;layout(location=3) in float face;layout(location=4) in float kind;
+uniform mat4 mvp;uniform float uTime;
+out vec2 vuv;out float vao;out vec3 vn;out vec3 vp;flat out int vk;
+const vec3 NS[6]=vec3[6](vec3(1,0,0),vec3(-1,0,0),vec3(0,1,0),vec3(0,-1,0),vec3(0,0,1),vec3(0,0,-1));
+void main(){
+  vec3 q=p;vk=int(kind+.5);
+  if(vk==1){q.x+=sin(uTime*1.7+p.z*.6+p.y*.8)*.045;q.z+=cos(uTime*1.3+p.x*.7+p.y*.5)*.035;}
+  vn=NS[int(face+.5)];vuv=uv;vao=ao;vp=q;gl_Position=mvp*vec4(q,1.);
+}`,
 `#version 300 es
-precision highp float;in vec2 vuv;in float vs;in float vd;uniform sampler2D tex;uniform vec3 sky;uniform float day;uniform float alpha;uniform float fogEnd;out vec4 o;
-void main(){vec4 c=texture(tex,vuv);if(c.a<.5)discard;vec3 col=c.rgb*vs*day;float f=smoothstep(fogEnd*.55,fogEnd,vd);o=vec4(mix(col,sky,f),alpha);}`);
-const U={};for(const n of['mvp','cam','tex','sky','day','alpha','fogEnd'])U[n]=gl.getUniformLocation(P,n);
+precision highp float;
+in vec2 vuv;in float vao;in vec3 vn;in vec3 vp;flat in int vk;
+uniform sampler2D tex;uniform vec3 cam;uniform float fogEnd;uniform int under;
+out vec4 o;
+${SKYLIB}
+void main(){
+  vec4 t=texture(tex,vuv);
+  vec3 V=cam-vp;float dist=length(V);V/=dist;
+  vec3 sc=sunColor();float da=dayAmt();
+  vec3 md=-sunDir;float moonUp=smoothstep(-.05,.2,md.y);
+  vec3 skyAmb=mix(vec3(.03,.038,.07),vec3(.3,.38,.56),da);
+  vec3 col;float a=1.;
+  if(vk==2){
+    vec3 N=vn;
+    if(vn.y>.5){
+      vec2 q=vp.xz;float tt=uTime;
+      float w=cos((q.x+q.y)*2.1+tt*2.3)*.04;
+      float dx=cos(q.x*1.3+tt*1.6)*.06+w+cos(q.x*3.7-q.y*1.1+tt*3.1)*.02;
+      float dz=cos(q.y*1.5+tt*1.3)*.06+w+cos(q.y*3.3+q.x*.7+tt*2.7)*.02;
+      N=normalize(vec3(-dx,1.,-dz));
+    }
+    if(dot(N,V)<0.)N=-N;
+    float fres=.02+.98*pow(1.-max(dot(N,V),0.),5.);
+    vec3 R=reflect(-V,N);R.y=abs(R.y);
+    vec3 refl=skyCol(normalize(R))*vec3(.8,.9,1.);
+    vec3 body=vec3(.008,.05,.1)*(.6+.8*t.b)*(skyAmb*2.+sc*max(sunDir.y,0.)*.6);
+    float spec=pow(max(dot(R,sunDir),0.),220.)*8.+pow(max(dot(R,md),0.),300.)*1.5*moonUp;
+    col=mix(body,refl,fres)+sc*spec;
+    a=mix(.7,.95,fres);fres=min(fres,.65);col=mix(body,refl,fres)+sc*spec;
+  }else{
+    if(t.a<.5)discard;
+    vec3 alb=t.rgb*t.rgb;
+    float diff=max(dot(vn,sunDir),0.);
+    if(vk==1)diff=diff*.6+.3*max(sunDir.y,0.);
+    float mdiff=max(dot(vn,md),0.)*moonUp;
+    vec3 hemi=mix(skyAmb*vec3(.5,.45,.4),skyAmb,vn.y*.5+.5);
+    vec3 L=hemi*vao+sc*diff*(.3+.7*vao)+vec3(.07,.09,.17)*mdiff*vao;
+    col=alb*L;
+  }
+  float f;vec3 fc;
+  if(under==1){col*=vec3(.35,.65,.85);fc=vec3(.015,.07,.14)*(.25+da*.9);f=1.-exp(-dist*.13);}
+  else{f=smoothstep(fogEnd*.45,fogEnd,dist);f*=f;fc=f>0.?skyCol(-V):col;}
+  o=outCol(mix(col,fc,f),a);
+}`);
+const U={};for(const n of['mvp','cam','tex','fogEnd','under','sunDir','uTime'])U[n]=gl.getUniformLocation(P,n);
+const SP=prog(`#version 300 es
+out vec2 ndc;void main(){vec2 q=vec2((gl_VertexID<<1)&2,gl_VertexID&2)*2.-1.;ndc=q;gl_Position=vec4(q,.9999,1.);}`,
+`#version 300 es
+precision highp float;in vec2 ndc;out vec4 o;
+uniform vec3 camF,camR,camU,cam;uniform float tanH,aspect;uniform int under;
+${SKYLIB}
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*vnoise(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s;}
+void main(){
+  vec3 d=normalize(camF+ndc.x*tanH*aspect*camR+ndc.y*tanH*camU);
+  float da=dayAmt();
+  if(under==1){o=outCol(vec3(.015,.07,.14)*(.25+da*.9),1.);return;}
+  vec3 c=skyCol(d);
+  if(d.y>0.){
+    vec3 p3=fract(floor(d*260.)*.1031);p3+=dot(p3,p3.zyx+31.32);float h=fract((p3.x+p3.y)*p3.z);
+    float tw=.55+.45*sin(uTime*2.5+h*90.);
+    c+=vec3(.9,.95,1.)*step(.996,h)*tw*(1.-smoothstep(-.3,-.02,sunDir.y))*smoothstep(0.,.25,d.y)*1.6;
+  }
+  float sd=dot(d,sunDir);
+  c+=sunColor()*6.*smoothstep(.99915,.99945,sd);
+  vec3 md=-sunDir;float mm=dot(d,md);
+  c+=vec3(.75,.8,.95)*smoothstep(.99935,.9996,mm)*(1.2-da)*smoothstep(-.1,.05,md.y);
+  c+=vec3(.06,.07,.1)*pow(max(mm,0.),40.)*(1.-da);
+  if(d.y>.005){
+    float t=260./d.y;vec2 uv=(cam.xz+d.xz*t)*.0035+vec2(uTime*.006,uTime*.002);
+    float n=fbm(uv)*1.07;float cov=smoothstep(.5,.78,n);
+    vec3 lit=skyCol(vec3(0,1,0))*1.3+sunColor()*.45+vec3(.03,.035,.05);
+    vec3 cc=lit*mix(.62,1.05,smoothstep(.5,.85,n));
+    c=mix(c,cc,cov*smoothstep(.005,.18,d.y)*.92);
+  }
+  o=outCol(c,1.);
+}`);
+const SU={};for(const n of['camF','camR','camU','cam','tanH','aspect','under','sunDir','uTime'])SU[n]=gl.getUniformLocation(SP,n);
+const skyVao=gl.createVertexArray();
 const LP=prog(`#version 300 es
 layout(location=0) in vec3 p;uniform mat4 mvp;uniform vec3 off;void main(){gl_Position=mvp*vec4(p*1.004-.002+off,1.);}`,
 `#version 300 es
@@ -250,7 +357,8 @@ function buildChunk(cx,cz){
   for(let y=0;y<H;y++)for(let z=cz*CS;z<cz*CS+CS;z++)for(let x=cx*CS;x<cx*CS+CS;x++){
     const b=world[idx(x,y,z)];if(!b)continue;
     const wat=b===WATER,L=wat?1:0;
-    for(const f of FACES){
+    const kind=b===WATER?2:b===LEAVES?1:0;
+    for(let fi=0;fi<6;fi++){const f=FACES[fi];
       const n=get(x+f.d[0],y+f.d[1],z+f.d[2]);
       let wTop=1,wBot=0;
       if(wat){
@@ -262,12 +370,12 @@ function buildChunk(cx,cz){
       }
       else if(!(n===AIR||(isTrans(n)&&(n!==b||b===LEAVES))))continue;
       if(f.d[1]<0&&y===0)continue;
-      const tile=B[b].t[f.t];const vs=out[L],is=ind[L];const base=vs.length/6;
+      const tile=B[b].t[f.t];const vs=out[L],is=ind[L];const base=vs.length/8;
       const aos=[];
       for(let i=0;i<4;i++){
         const c=f.c[i];const py=wat?y+(c[1]?wTop:wBot):y+c[1];
         const a=wat?3:ao(x,y,z,f,c);aos.push(a);
-        vs.push(x+c[0],py,z+c[2],(tile+eps+QUV[i][0]*(1-2*eps))/NT,eps+QUV[i][1]*(1-2*eps),f.s*(.55+.15*a));
+        vs.push(x+c[0],py,z+c[2],(tile+eps+QUV[i][0]*(1-2*eps))/NT,eps+QUV[i][1]*(1-2*eps),(.4+.2*a)*(.8+.2*f.s),fi,kind);
       }
       if(aos[0]+aos[2]>aos[1]+aos[3])is.push(base,base+1,base+2,base,base+2,base+3);
       else is.push(base+1,base+2,base+3,base+1,base+3,base);
@@ -275,7 +383,7 @@ function buildChunk(cx,cz){
   }
   let ch=chunks[cz*NC+cx];
   if(!ch){ch=chunks[cz*NC+cx]={cx,cz,m:[0,1].map(()=>{const vao=gl.createVertexArray(),vb=gl.createBuffer(),ib=gl.createBuffer();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);
-    gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,2,gl.FLOAT,false,24,12);gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,1,gl.FLOAT,false,24,20);return{vao,vb,ib,n:0}})}}
+    for(const[l,n,o]of[[0,3,0],[1,2,12],[2,1,20],[3,1,24],[4,1,28]]){gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,n,gl.FLOAT,false,32,o)}return{vao,vb,ib,n:0}})}}
   for(let L=0;L<2;L++){const m=ch.m[L];gl.bindVertexArray(m.vao);gl.bindBuffer(gl.ARRAY_BUFFER,m.vb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(out[L]),gl.STATIC_DRAW);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(ind[L]),gl.STATIC_DRAW);m.n=ind[L].length}
   ch.dirty=false;
 }
@@ -297,9 +405,9 @@ function wantLevel(x,y,z){
 }
 function flowTick(){
   if(!flowQ.size)return;
-  const list=[...flowQ];flowQ.clear();const ch=[];let n=0;
-  for(const i of list){
-    if(++n>4000){flowQ.add(i);continue}
+  const ch=[];let n=0;
+  for(const i of flowQ){
+    if(n++>=4000)break;flowQ.delete(i);
     const b=world[i];if(b!==AIR&&b!==WATER)continue;if(b===WATER&&wl[i]===0)continue;
     const x=i%W,z=(i/W|0)%W,y=i/(W*W)|0,d=wantLevel(x,y,z);
     if(b===WATER?d!==wl[i]:d>0)ch.push([x,y,z,d]);
@@ -354,11 +462,11 @@ function update(dt){
   const tx=mx/l*s,tz=mz/l*s,acc=onGround||fly?14:4;
   vel[0]+=(tx-vel[0])*Math.min(1,acc*dt);vel[2]+=(tz-vel[2])*Math.min(1,acc*dt);
   if(fly){const vy=((keys.Space?1:0)-(keys.ShiftLeft||keys.ShiftRight?1:0))*9;vel[1]+=(vy-vel[1])*Math.min(1,10*dt)}
-  else if(wat){vel[1]-=10*dt;vel[1]*=Math.pow(.2,dt);
+  else if(wat){vel[1]-=10*dt;if(vel[1]<=4)vel[1]*=Math.pow(.2,dt);
     if(keys.Space){
       // near the surface and pushing against a ledge (or standing on the bottom): hop out of the water
       const nearTop=get(Math.floor(pos[0]),Math.floor(pos[1]+1.1),Math.floor(pos[2]))!==WATER;
-      if((wallHit&&nearTop)||onGround)vel[1]=Math.max(vel[1],8.6);
+      if((wallHit&&nearTop)||onGround)vel[1]=Math.max(vel[1],10);
       else vel[1]=Math.min(vel[1]+28*dt,3.5)}}
   else{vel[1]-=27*dt;if(keys.Space&&onGround)vel[1]=8.6;vel[1]=Math.max(vel[1],-45)}
   const steps=Math.ceil(Math.max(...vel.map(Math.abs))*dt/.3)||1;onGround=false;wallHit=false;
@@ -477,33 +585,47 @@ addEventListener('gesturestart',e=>e.preventDefault());
 }
 
 // ---------- Loop ----------
-function resize(){const d=Math.min(devicePixelRatio||1,2);cv.width=innerWidth*d|0;cv.height=innerHeight*d|0;gl.viewport(0,0,cv.width,cv.height)}
+// render scale follows frame rate: drops on slow devices, climbs back when there is headroom
+const maxRS=Math.min(devicePixelRatio||1,2);let rs=maxRS,rsT=0,rsLow=0,rsHigh=0;
+function resize(){const w=Math.max(1,innerWidth*rs|0),h=Math.max(1,innerHeight*rs|0);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}gl.viewport(0,0,cv.width,cv.height)}
+function adaptRes(dt){rsT+=dt;if(rsT<1)return;rsT=0;
+  if(fps&&fps<40){rsHigh=0;if(++rsLow>=2&&rs>.5){rs=Math.max(.5,rs*.8);rsLow=0;resize()}}
+  else if(fps>=57){rsLow=0;if(++rsHigh>=4&&rs<maxRS){rs=Math.min(maxRS,rs*1.15);rsHigh=0;resize()}}
+  else{rsLow=rsHigh=0}}
 addEventListener('resize',resize);
 let last=performance.now(),fps=0,fc=0,ft=0,flowT=0;
-const SKY_DAY=[.48,.72,.94],SKY_NIGHT=[.03,.04,.1],SKY_DUSK=[.95,.55,.35];
 function frame(now){
-  const dt=Math.min(.05,(now-last)/1000);last=now;
-  if(locked)update(dt);
+  const dt=Math.min(.1,(now-last)/1000);last=now;
+  if(locked){if(dt>.05){update(dt/2);update(dt/2)}else update(dt)}
+  adaptRes(dt);
   time=(time+dt/600)%1;// 10 minute day
   fc++;ft+=dt;if(ft>.5){fps=Math.round(fc/ft);fc=0;ft=0}
   flowT+=dt;if(flowT>.25){flowT=0;flowTick()}
   let n=0;for(const i of dirty){buildChunk(i%NC,i/NC|0);dirty.delete(i);if(++n>3)break}
-  const sun=Math.sin(time*Math.PI*2);const day=Math.max(.18,Math.min(1,.25+sun*1.2));
-  const dusk=Math.max(0,1-Math.abs(sun)*4)*(1-Math.min(1,Math.max(0,-sun)*3));
-  const sky=SKY_DAY.map((c,i)=>{const base=SKY_NIGHT[i]+(c-SKY_NIGHT[i])*Math.max(0,Math.min(1,.3+sun*1.5));return base+(SKY_DUSK[i]-base)*dusk*.6});
+  const ang=time*Math.PI*2,sl=Math.hypot(Math.cos(ang),Math.sin(ang),.35),sunDir=[Math.cos(ang)/sl,Math.sin(ang)/sl,.35/sl];
   const wat=get(Math.floor(pos[0]),Math.floor(pos[1]+EYE),Math.floor(pos[2]))===WATER;
-  const fogC=wat?[.1,.25,.55].map(c=>c*day):sky,fogEnd=wat?18:CS*5.5;
-  gl.clearColor(...fogC,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-  gl.enable(gl.DEPTH_TEST);
-  const eye=[pos[0],pos[1]+EYE,pos[2]];
-  const mvp=mul(persp(1.25,cv.width/cv.height,.05,200),view(eye,yaw,pitch));
-  gl.useProgram(P);gl.uniformMatrix4fv(U.mvp,false,mvp);gl.uniform3fv(U.cam,eye);gl.uniform3fv(U.sky,fogC);gl.uniform1f(U.day,day);gl.uniform1f(U.fogEnd,fogEnd);
+  const fogEnd=CS*5.5,T=now/1000;
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  const eye=[pos[0],pos[1]+EYE,pos[2]],asp=cv.width/cv.height;
+  const mvp=mul(persp(1.25,asp,.05,200),view(eye,yaw,pitch));
+  // world
+  gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);
+  gl.useProgram(P);gl.uniformMatrix4fv(U.mvp,false,mvp);gl.uniform3fv(U.cam,eye);gl.uniform1f(U.fogEnd,fogEnd);
+  gl.uniform1i(U.under,wat?1:0);gl.uniform3fv(U.sunDir,sunDir);gl.uniform1f(U.uTime,T);
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniform1i(U.tex,0);
-  gl.disable(gl.BLEND);gl.depthMask(true);gl.uniform1f(U.alpha,1);gl.disable(gl.CULL_FACE);
   const vis=[];
   for(const ch of chunks){if(!ch)continue;const dx=ch.cx*CS+8-eye[0],dz=ch.cz*CS+8-eye[2];if(dx*dx+dz*dz>(fogEnd+12)**2)continue;vis.push(ch);
     const m=ch.m[0];if(m.n){gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_INT,0)}}
-  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniform1f(U.alpha,.65);
+  // sky
+  const cp=Math.cos(pitch),cF=[-Math.sin(yaw)*cp,Math.sin(pitch),-Math.cos(yaw)*cp],cR=[Math.cos(yaw),0,-Math.sin(yaw)];
+  const cU=[cR[1]*cF[2]-cR[2]*cF[1],cR[2]*cF[0]-cR[0]*cF[2],cR[0]*cF[1]-cR[1]*cF[0]];
+  gl.depthFunc(gl.LEQUAL);gl.depthMask(false);gl.disable(gl.BLEND);
+  gl.useProgram(SP);gl.uniform3fv(SU.camF,cF);gl.uniform3fv(SU.camR,cR);gl.uniform3fv(SU.camU,cU);gl.uniform3fv(SU.cam,eye);
+  gl.uniform1f(SU.tanH,Math.tan(.625));gl.uniform1f(SU.aspect,asp);gl.uniform1i(SU.under,wat?1:0);gl.uniform3fv(SU.sunDir,sunDir);gl.uniform1f(SU.uTime,T);
+  gl.bindVertexArray(skyVao);gl.drawArrays(gl.TRIANGLES,0,3);gl.depthFunc(gl.LESS);
+  gl.useProgram(P);
+  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
+  vis.sort((a,b)=>((b.cx*CS-eye[0])**2+(b.cz*CS-eye[2])**2)-((a.cx*CS-eye[0])**2+(a.cz*CS-eye[2])**2));
   for(const ch of vis){const m=ch.m[1];if(m.n){gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_INT,0)}}
   gl.depthMask(true);
   const h=locked?ray():null;
