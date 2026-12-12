@@ -2,35 +2,48 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#2a4a1e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="큐브랜드">
+<meta name="format-detection" content="telephone=no">
 <title>큐브랜드</title>
-<meta name="claude:search" content="큐브랜드는 브라우저에서 바로 즐기는 3D 복셀 샌드박스 게임입니다. 절차적으로 생성된 언덕, 숲, 바다가 있는 세계를 1인칭으로 돌아다니며 블록을 부수고 쌓아 건물을 지을 수 있습니다. PC는 키보드와 마우스로, 휴대폰과 태블릿은 터치 조이스틱과 버튼으로 조작합니다. 낮과 밤이 바뀌고, 픽셀 아트 텍스처와 하단 핫바가 있습니다. 블록 쌓기, 마인크래프트류 샌드박스 장르입니다.">
+<meta name="claude:search" content="큐브랜드는 브라우저에서 바로 즐기는 3D 복셀 샌드박스 게임입니다. 절차적으로 생성된 언덕, 숲, 바다가 있는 세계를 1인칭으로 돌아다니며 블록을 부수고 쌓아 건물을 지을 수 있습니다. PC는 키보드와 마우스로, 휴대폰과 태블릿은 터치 조이스틱과 버튼으로 조작합니다. 낮과 밤이 바뀌고, 픽셀 아트 텍스처와 하단 핫바가 있습니다. 블록 쌓기, 마인크래프트류 샌드박스 장르입니다. 홈 화면에 추가해 앱처럼 설치할 수 있고, 물이 떨어지고 흐릅니다.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;height:100%;overflow:hidden;background:#79b8f0;font:16px/1.5 "Silkscreen",system-ui,sans-serif;color:#fff}
+html,body{margin:0;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;height:100%;overflow:hidden;background:#79b8f0;font:16px/1.5 "Silkscreen",system-ui,sans-serif;color:#fff}
 canvas#gl{display:block;width:100%;height:100%}
 #cross{position:fixed;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;pointer-events:none;mix-blend-mode:difference}
 #cross:before,#cross:after{content:"";position:absolute;background:#fff}
 #cross:before{left:10px;top:0;width:2px;height:22px}
 #cross:after{top:10px;left:0;height:2px;width:22px}
-#bar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:4px;padding:5px;background:#0009;border:3px solid #222;outline:2px solid #888}
+#bar{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:4px;padding:5px;background:#0009;border:3px solid #222;outline:2px solid #888}
 .slot{width:52px;height:52px;border:3px solid #555;background:#8883;display:grid;place-items:center;position:relative;cursor:pointer}
 .slot.on{border-color:#fff;background:#fff3}
 .slot canvas{width:36px;height:36px;image-rendering:pixelated}
 .slot b{position:absolute;left:3px;top:0;font:10px Silkscreen,monospace;color:#ddd}
-#name{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);text-shadow:2px 2px #000;font-size:18px;transition:opacity .4s}
-#hud{position:fixed;left:10px;top:8px;font:13px/1.5 Silkscreen,monospace;text-shadow:1px 1px #000;white-space:pre}
-#menu{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#0000 40%,#1a2a14cc),radial-gradient(#0000,#0008);padding:16px}
+#name{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);text-shadow:2px 2px #000;font-size:18px;transition:opacity .4s}
+#hud{position:fixed;left:max(10px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));font:13px/1.5 Silkscreen,monospace;text-shadow:1px 1px #000;white-space:pre}
+#menu{position:fixed;inset:0;display:flex;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:linear-gradient(#0000 40%,#1a2a14cc),radial-gradient(#0000,#0008);padding:16px}
 #menu.hide{display:none}
-.card{max-width:560px;width:100%;text-align:center}
+.card{max-width:560px;width:100%;text-align:center;margin:auto;padding:max(8px,env(safe-area-inset-top)) 0 max(8px,env(safe-area-inset-bottom))}
+#menu:not(.hide)~#touch{display:none}
+@media(max-height:520px){h1{font-size:34px}.sub{margin-bottom:8px;font-size:14px}button{min-height:44px;font-size:16px;padding:4px 20px;margin:3px}.keys{font-size:12px;margin-top:10px}}
 h1{font:clamp(36px,9vw,64px)/1.05 Silkscreen,monospace;margin:0 0 6px;color:#fff;text-shadow:4px 4px #3a6b25,8px 8px #0006;letter-spacing:2px}
 .sub{color:#e9f5d8;margin:0 0 22px;text-shadow:2px 2px #000}
 button{font:inherit;font-size:18px;min-height:48px;padding:8px 26px;margin:5px;color:#fff;background:#6b6b6b;border:3px solid #111;box-shadow:inset -3px -3px #444,inset 3px 3px #aaa;cursor:pointer;width:min(320px,100%)}
 button:hover,button:focus-visible{background:#7d8fd6;outline:none}
 .keys{margin:20px auto 0;display:grid;grid-template-columns:auto auto;gap:4px 16px;justify-content:center;text-align:left;font-size:14px;background:#0007;padding:12px 18px;border:2px solid #fff3}
+#help{font-family:system-ui,sans-serif;line-height:1.6;margin:10px auto 0;max-width:420px;background:#000a;border:2px solid #fff4;padding:10px 14px;font-size:14px;text-align:left}
+#help[hidden],#install[hidden]{display:none}
 .keys kbd{font:12px Silkscreen,monospace;background:#fff2;padding:1px 6px;border:1px solid #fff5}
 #load{position:fixed;inset:0;display:grid;place-items:center;background:#3a2a1a;font-size:20px}
 :root{--sz:clamp(56px,15vmin,76px)}
@@ -52,7 +65,7 @@ body.fly #tDown{display:block}
 .kb,.tk{display:contents}
 body.tm .kb{display:none}
 body:not(.tm) .tk{display:none}
-@media(max-width:600px){.slot{width:34px;height:34px}.slot canvas{width:24px;height:24px}#bar{gap:2px;padding:3px}}
+@media(max-width:600px){.slot{width:32px;height:32px}.slot canvas{width:22px;height:22px}#bar{gap:2px;padding:3px}}
 </style>
 </head>
 <body>
@@ -61,21 +74,14 @@ body:not(.tm) .tk{display:none}
 <div id="hud"></div>
 <div id="name"></div>
 <div id="bar"></div>
-<div id="touch">
-  <div id="joy"><div id="knob"></div></div>
-  <button class="tb" id="tFly">비행</button>
-  <button class="tb" id="tPlace">놓기</button>
-  <button class="tb" id="tBreak">부수기</button>
-  <button class="tb" id="tDown">▼<br>하강</button>
-  <button class="tb" id="tJump">▲<br>점프</button>
-  <button class="tb" id="tMenu">메뉴</button>
-</div>
 <div id="menu">
   <div class="card">
     <h1>CUBELAND</h1>
     <p class="sub">큐브랜드 · 부수고, 모으고, 쌓아 올리는 블록 세계</p>
     <button id="play">게임 시작</button><br>
-    <button id="reset">새 월드 만들기</button>
+    <button id="reset">새 월드 만들기</button><br>
+    <button id="install" hidden>앱으로 설치</button>
+    <div id="help" hidden></div>
     <div class="keys"><span class="tk"><span>왼쪽 조이스틱</span><span>이동 (끝까지 밀면 달리기)</span><span>화면 드래그</span><span>둘러보기</span><span>부수기 / 놓기</span><span>가운데 십자선 블록</span><span>▲ / 비행</span><span>점프·수영 / 비행 켜기</span><span>하단 칸 터치</span><span>블록 선택</span></span><span class="kb">
       <span><kbd>W A S D</kbd></span><span>이동</span>
       <span><kbd>마우스</kbd></span><span>둘러보기</span>
@@ -84,10 +90,19 @@ body:not(.tm) .tk{display:none}
       <span><kbd>스페이스</kbd></span><span>점프 / 수영 / 상승</span>
       <span><kbd>Shift</kbd></span><span>달리기 (비행 중 하강)</span>
       <span><kbd>F</kbd></span><span>비행 모드 켜기/끄기</span>
-      <span><kbd>1–9</kbd> <kbd>휠</kbd></span><span>블록 선택</span>
+      <span><kbd>1–9, 0</kbd> <kbd>휠</kbd></span><span>블록 선택</span>
       <span><kbd>Esc</kbd></span><span>메뉴</span>
     </span></div>
   </div>
+</div>
+<div id="touch">
+  <div id="joy"><div id="knob"></div></div>
+  <button class="tb" id="tFly">비행</button>
+  <button class="tb" id="tPlace">놓기</button>
+  <button class="tb" id="tBreak">부수기</button>
+  <button class="tb" id="tDown">▼<br>하강</button>
+  <button class="tb" id="tJump">▲<br>점프</button>
+  <button class="tb" id="tMenu">메뉴</button>
 </div>
 <div id="load">세계를 만드는 중…</div>
 <script>
@@ -132,6 +147,8 @@ function makeAtlas(){
 // ---------- World ----------
 const CS=16,H=64,NC=10,W=CS*NC,SEA=24;
 let world=new Uint8Array(W*W*H);
+// water level per cell: 0 = source, 1..7 = flowing (distance from source), 8 = falling
+let wl=new Uint8Array(W*W*H);
 const idx=(x,y,z)=>(y*W+z)*W+x;
 const get=(x,y,z)=>(x<0||z<0||x>=W||z>=W||y>=H)?AIR:y<0?BEDROCK:world[idx(x,y,z)];
 let seed,mods={};
@@ -174,7 +191,8 @@ function generate(){
         if(world[i]===AIR)world[i]=LEAVES}}
     world[idx(x,h,z)]=DIRT;
   }
-  for(const k in mods)world[+k]=mods[k];
+  wl.fill(0);
+  for(const k in mods){const v=mods[k];if(v>=100){world[+k]=WATER;wl[+k]=v-100}else world[+k]=v}
 }
 
 // ---------- GL ----------
@@ -234,14 +252,20 @@ function buildChunk(cx,cz){
     const wat=b===WATER,L=wat?1:0;
     for(const f of FACES){
       const n=get(x+f.d[0],y+f.d[1],z+f.d[2]);
-      if(wat){if(n!==AIR&&!(n!==WATER&&isTrans(n)))continue}
+      let wTop=1,wBot=0;
+      if(wat){
+        wTop=wH(x,y,z);
+        if(f.d[1]>0){if(n===WATER)continue}
+        else if(f.d[1]<0){if(n===WATER||!isTrans(n))continue}
+        else if(n===WATER){wBot=wH(x+f.d[0],y,z+f.d[2]);if(wBot>=wTop)continue}
+        else if(!isTrans(n))continue;
+      }
       else if(!(n===AIR||(isTrans(n)&&(n!==b||b===LEAVES))))continue;
       if(f.d[1]<0&&y===0)continue;
       const tile=B[b].t[f.t];const vs=out[L],is=ind[L];const base=vs.length/6;
-      const top=wat&&get(x,y+1,z)!==WATER;
       const aos=[];
       for(let i=0;i<4;i++){
-        const c=f.c[i];let py=y+c[1];if(top&&c[1]===1)py-=.12;
+        const c=f.c[i];const py=wat?y+(c[1]?wTop:wBot):y+c[1];
         const a=wat?3:ao(x,y,z,f,c);aos.push(a);
         vs.push(x+c[0],py,z+c[2],(tile+eps+QUV[i][0]*(1-2*eps))/NT,eps+QUV[i][1]*(1-2*eps),f.s*(.55+.15*a));
       }
@@ -256,9 +280,35 @@ function buildChunk(cx,cz){
   ch.dirty=false;
 }
 const dirty=new Set();
-function setBlock(x,y,z,b){
+
+// ---------- Water flow ----------
+const flowQ=new Set();
+const N7=[[0,0,0],[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]],SIDES=[[1,0],[-1,0],[0,1],[0,-1]];
+function qFlow(x,y,z){for(const[dx,dy,dz]of N7){const nx=x+dx,ny=y+dy,nz=z+dz;if(nx>=0&&nz>=0&&nx<W&&nz<W&&ny>=1&&ny<H)flowQ.add(idx(nx,ny,nz))}}
+function wH(x,y,z){if(get(x,y+1,z)===WATER)return 1;const l=wl[idx(x,y,z)];return l===0||l===8?.88:.88*(8-l)/8}
+// water only spreads sideways from a cell that rests on something (a solid block or a source)
+function rests(x,y,z){const b=get(x,y-1,z);return isSolid(b)||(b===WATER&&wl[idx(x,y-1,z)]===0)}
+function wantLevel(x,y,z){
+  if(get(x,y+1,z)===WATER)return 8;
+  let best=99;
+  for(const[dx,dz]of SIDES){const nx=x+dx,nz=z+dz;if(get(nx,y,nz)!==WATER||!rests(nx,y,nz))continue;
+    const l=wl[idx(nx,y,nz)],v=l===0||l===8?1:l+1;if(v<best)best=v}
+  return best<=7?best:-1;
+}
+function flowTick(){
+  if(!flowQ.size)return;
+  const list=[...flowQ];flowQ.clear();const ch=[];let n=0;
+  for(const i of list){
+    if(++n>4000){flowQ.add(i);continue}
+    const b=world[i];if(b!==AIR&&b!==WATER)continue;if(b===WATER&&wl[i]===0)continue;
+    const x=i%W,z=(i/W|0)%W,y=i/(W*W)|0,d=wantLevel(x,y,z);
+    if(b===WATER?d!==wl[i]:d>0)ch.push([x,y,z,d]);
+  }
+  for(const[x,y,z,d]of ch)d<0?setBlock(x,y,z,AIR):setBlock(x,y,z,WATER,d);
+}
+function setBlock(x,y,z,b,lvl=0){
   if(x<0||z<0||x>=W||z>=W||y<1||y>=H)return;
-  const i=idx(x,y,z);world[i]=b;mods[i]=b;saveSoon();
+  const i=idx(x,y,z);world[i]=b;wl[i]=b===WATER?lvl:0;mods[i]=b===WATER&&lvl?100+lvl:b;saveSoon();qFlow(x,y,z);
   const cx=x/CS|0,cz=z/CS|0;
   for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){const nx=x+dx,nz=z+dz;if(nx<0||nz<0||nx>=W||nz>=W)continue;dirty.add((nz/CS|0)*NC+(nx/CS|0))}
 }
@@ -294,7 +344,7 @@ function moveAxis(a,d){
   pos[a]+=lo;return true;
 }
 const keys={},joy=[0,0];let touchMode=false;
-let sel=0;const HOT=[GRASS,DIRT,STONE,COBBLE,PLANKS,LOG,LEAVES,GLASS,BRICK];
+let sel=0;const HOT=[GRASS,DIRT,STONE,COBBLE,PLANKS,LOG,LEAVES,GLASS,BRICK,WATER];
 function inWater(){return get(Math.floor(pos[0]),Math.floor(pos[1]+.4),Math.floor(pos[2]))===WATER}
 function update(dt){
   const sp=fly?11:(keys.ShiftLeft||keys.ShiftRight||Math.hypot(...joy)>.95?6.2:4.3);
@@ -344,7 +394,7 @@ function ray(){
 // ---------- UI ----------
 const bar=document.getElementById('bar'),nameEl=document.getElementById('name'),hud=document.getElementById('hud');
 HOT.forEach((b,i)=>{const d=document.createElement('div');d.className='slot';const c=document.createElement('canvas');c.width=c.height=16;
-  const g=c.getContext('2d');g.drawImage(atlas,B[b].t[2]*TS,0,TS,TS,0,0,16,16);d.append(c);const k=document.createElement('b');k.textContent=i+1;d.append(k);
+  const g=c.getContext('2d');g.drawImage(atlas,B[b].t[2]*TS,0,TS,TS,0,0,16,16);d.append(c);const k=document.createElement('b');k.textContent=(i+1)%10;d.append(k);
   d.onclick=()=>pick(i);bar.append(d)});
 let nameT=0;
 function pick(i){sel=(i+HOT.length)%HOT.length;[...bar.children].forEach((e,j)=>e.classList.toggle('on',j===sel));nameEl.textContent=B[HOT[sel]].name;nameEl.style.opacity=1;clearTimeout(nameT);nameT=setTimeout(()=>nameEl.style.opacity=0,1500)}
@@ -359,7 +409,7 @@ document.addEventListener('pointerlockchange',()=>{if(touchMode)return;locked=do
 cv.addEventListener('click',()=>{if(!locked&&!touchMode)lock()});
 document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0025;pitch=Math.max(-1.55,Math.min(1.55,pitch-e.movementY*.0025))});
 document.addEventListener('keydown',e=>{keys[e.code]=true;
-  if(e.code.startsWith('Digit')){const n=+e.code.slice(5);if(n>=1&&n<=9)pick(n-1)}
+  if(e.code.startsWith('Digit')){const n=+e.code.slice(5);if(n>=0&&n<=9)pick((n+9)%10)}
   if(e.code==='KeyF'&&locked)toggleFly()
   if(e.code==='Space')e.preventDefault()});
 document.addEventListener('keyup',e=>{keys[e.code]=false});
@@ -398,16 +448,45 @@ addEventListener('touchmove',e=>{if(e.target.closest&&!e.target.closest('.card')
   tap('tBreak',()=>act(false));tap('tPlace',()=>act(true));tap('tFly',()=>{if(locked)toggleFly()});tap('tMenu',pause);
 }
 
+// ---------- PWA ----------
+addEventListener('gesturestart',e=>e.preventDefault());
+{
+  const inFrame=(()=>{try{return window.top!==window}catch(e){return true}})();
+  const standalone=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;
+  if('serviceWorker' in navigator&&!inFrame&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  }
+  const ua=navigator.userAgent;
+  const iOS=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const firefox=/Firefox|FxiOS/.test(ua),android=/Android/.test(ua);
+  const macSafari=!iOS&&/Macintosh/.test(ua)&&/Safari/.test(ua)&&!/Chrome|Chromium|Edg|OPR|Firefox/.test(ua);
+  const btn=document.getElementById('install'),help=document.getElementById('help');
+  let deferred=null;
+  const tip=iOS?'Safari의 <b>공유</b> 버튼(네모에 위쪽 화살표)을 누른 뒤 <b>홈 화면에 추가</b>를 고르세요. iOS 16.4 이상에서는 Chrome·Firefox 등 다른 브라우저의 공유 메뉴에서도 추가할 수 있어요.'
+    :macSafari?'Safari 메뉴 막대에서 <b>파일 → Dock에 추가</b>를 고르세요. (macOS Sonoma / Safari 17 이상)'
+    :firefox&&android?'주소창 옆 <b>⋮ 메뉴</b>에서 <b>설치</b> 또는 <b>홈 화면에 추가</b>를 고르세요.'
+    :firefox?'데스크톱 Firefox는 버전에 따라 앱 설치를 지원하지 않을 수 있어요. 주소창이나 메뉴에 설치 항목이 없으면 브라우저에서 그대로 플레이하세요.'
+    :'브라우저 메뉴에서 <b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 고르세요.';
+  if(!standalone&&!inFrame)btn.hidden=false;
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(!inFrame)btn.hidden=false});
+  addEventListener('appinstalled',()=>{btn.hidden=true;help.hidden=true});
+  btn.onclick=async()=>{
+    if(deferred){deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;return}
+    help.innerHTML=tip;help.hidden=!help.hidden;if(!help.hidden)help.scrollIntoView({block:'nearest'});
+  };
+}
+
 // ---------- Loop ----------
 function resize(){const d=Math.min(devicePixelRatio||1,2);cv.width=innerWidth*d|0;cv.height=innerHeight*d|0;gl.viewport(0,0,cv.width,cv.height)}
 addEventListener('resize',resize);
-let last=performance.now(),fps=0,fc=0,ft=0;
+let last=performance.now(),fps=0,fc=0,ft=0,flowT=0;
 const SKY_DAY=[.48,.72,.94],SKY_NIGHT=[.03,.04,.1],SKY_DUSK=[.95,.55,.35];
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;
   if(locked)update(dt);
   time=(time+dt/600)%1;// 10 minute day
   fc++;ft+=dt;if(ft>.5){fps=Math.round(fc/ft);fc=0;ft=0}
+  flowT+=dt;if(flowT>.25){flowT=0;flowTick()}
   let n=0;for(const i of dirty){buildChunk(i%NC,i/NC|0);dirty.delete(i);if(++n>3)break}
   const sun=Math.sin(time*Math.PI*2);const day=Math.max(.18,Math.min(1,.25+sun*1.2));
   const dusk=Math.max(0,1-Math.abs(sun)*4)*(1-Math.min(1,Math.max(0,-sun)*3));

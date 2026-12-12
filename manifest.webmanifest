@@ -1,0 +1,20 @@
+{
+  "name": "큐브랜드 CUBELAND",
+  "short_name": "큐브랜드",
+  "description": "부수고, 모으고, 쌓아 올리는 블록 세계",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "lang": "ko",
+  "background_color": "#2a4a1e",
+  "theme_color": "#2a4a1e",
+  "categories": ["games"],
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
