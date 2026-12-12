@@ -2,15 +2,15 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>큐브랜드</title>
-<meta name="claude:search" content="큐브랜드는 브라우저에서 바로 즐기는 3D 복셀 샌드박스 게임입니다. 절차적으로 생성된 언덕, 숲, 바다가 있는 세계를 1인칭으로 돌아다니며 블록을 부수고 쌓아 건물을 지을 수 있습니다. 낮과 밤이 바뀌고, 픽셀 아트 텍스처와 하단 핫바가 있습니다. 블록 쌓기, 마인크래프트류 샌드박스 장르입니다.">
+<meta name="claude:search" content="큐브랜드는 브라우저에서 바로 즐기는 3D 복셀 샌드박스 게임입니다. 절차적으로 생성된 언덕, 숲, 바다가 있는 세계를 1인칭으로 돌아다니며 블록을 부수고 쌓아 건물을 지을 수 있습니다. PC는 키보드와 마우스로, 휴대폰과 태블릿은 터치 조이스틱과 버튼으로 조작합니다. 낮과 밤이 바뀌고, 픽셀 아트 텍스처와 하단 핫바가 있습니다. 블록 쌓기, 마인크래프트류 샌드박스 장르입니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;overflow:hidden;background:#79b8f0;font:16px/1.5 "Silkscreen",system-ui,sans-serif;color:#fff}
+html,body{margin:0;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;height:100%;overflow:hidden;background:#79b8f0;font:16px/1.5 "Silkscreen",system-ui,sans-serif;color:#fff}
 canvas#gl{display:block;width:100%;height:100%}
 #cross{position:fixed;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;pointer-events:none;mix-blend-mode:difference}
 #cross:before,#cross:after{content:"";position:absolute;background:#fff}
@@ -33,6 +33,25 @@ button:hover,button:focus-visible{background:#7d8fd6;outline:none}
 .keys{margin:20px auto 0;display:grid;grid-template-columns:auto auto;gap:4px 16px;justify-content:center;text-align:left;font-size:14px;background:#0007;padding:12px 18px;border:2px solid #fff3}
 .keys kbd{font:12px Silkscreen,monospace;background:#fff2;padding:1px 6px;border:1px solid #fff5}
 #load{position:fixed;inset:0;display:grid;place-items:center;background:#3a2a1a;font-size:20px}
+:root{--sz:clamp(56px,15vmin,76px)}
+#touch{display:none}
+body.tm #touch{display:block}
+body.tm #cross{mix-blend-mode:normal}
+body.tm #hud{font-size:10px}
+#joy{position:fixed;left:max(18px,env(safe-area-inset-left));bottom:calc(84px + env(safe-area-inset-bottom));width:calc(var(--sz)*2);height:calc(var(--sz)*2);border-radius:50%;background:#0003;border:3px solid #fff5;touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:44%;height:44%;margin:-22% 0 0 -22%;border-radius:50%;background:#fff8;border:3px solid #fffa}
+.tb{position:fixed;width:var(--sz);height:var(--sz);min-height:0;margin:0;padding:0;font-size:13px;line-height:1.1;background:#0006;border:3px solid #fff6;box-shadow:none;border-radius:12px;touch-action:none}
+.tb.on,.tb:active{background:#fff5}
+#tJump{right:max(18px,env(safe-area-inset-right));bottom:calc(96px + env(safe-area-inset-bottom))}
+#tDown{right:calc(max(18px,env(safe-area-inset-right)) + var(--sz) + 12px);bottom:calc(96px + env(safe-area-inset-bottom));display:none}
+body.fly #tDown{display:block}
+#tBreak{right:max(18px,env(safe-area-inset-right));bottom:calc(108px + var(--sz) + env(safe-area-inset-bottom))}
+#tPlace{right:calc(max(18px,env(safe-area-inset-right)) + var(--sz) + 12px);bottom:calc(108px + var(--sz) + env(safe-area-inset-bottom))}
+#tFly{right:max(18px,env(safe-area-inset-right));bottom:calc(120px + var(--sz)*2 + env(safe-area-inset-bottom));width:calc(var(--sz)*.8);height:calc(var(--sz)*.6)}
+#tMenu{right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));width:auto;height:40px;padding:0 14px;font-size:13px}
+.kb,.tk{display:contents}
+body.tm .kb{display:none}
+body:not(.tm) .tk{display:none}
 @media(max-width:600px){.slot{width:34px;height:34px}.slot canvas{width:24px;height:24px}#bar{gap:2px;padding:3px}}
 </style>
 </head>
@@ -42,13 +61,22 @@ button:hover,button:focus-visible{background:#7d8fd6;outline:none}
 <div id="hud"></div>
 <div id="name"></div>
 <div id="bar"></div>
+<div id="touch">
+  <div id="joy"><div id="knob"></div></div>
+  <button class="tb" id="tFly">비행</button>
+  <button class="tb" id="tPlace">놓기</button>
+  <button class="tb" id="tBreak">부수기</button>
+  <button class="tb" id="tDown">▼<br>하강</button>
+  <button class="tb" id="tJump">▲<br>점프</button>
+  <button class="tb" id="tMenu">메뉴</button>
+</div>
 <div id="menu">
   <div class="card">
     <h1>CUBELAND</h1>
     <p class="sub">큐브랜드 · 부수고, 모으고, 쌓아 올리는 블록 세계</p>
     <button id="play">게임 시작</button><br>
     <button id="reset">새 월드 만들기</button>
-    <div class="keys">
+    <div class="keys"><span class="tk"><span>왼쪽 조이스틱</span><span>이동 (끝까지 밀면 달리기)</span><span>화면 드래그</span><span>둘러보기</span><span>부수기 / 놓기</span><span>가운데 십자선 블록</span><span>▲ / 비행</span><span>점프·수영 / 비행 켜기</span><span>하단 칸 터치</span><span>블록 선택</span></span><span class="kb">
       <span><kbd>W A S D</kbd></span><span>이동</span>
       <span><kbd>마우스</kbd></span><span>둘러보기</span>
       <span><kbd>좌클릭</kbd></span><span>블록 부수기</span>
@@ -58,7 +86,7 @@ button:hover,button:focus-visible{background:#7d8fd6;outline:none}
       <span><kbd>F</kbd></span><span>비행 모드 켜기/끄기</span>
       <span><kbd>1–9</kbd> <kbd>휠</kbd></span><span>블록 선택</span>
       <span><kbd>Esc</kbd></span><span>메뉴</span>
-    </div>
+    </span></div>
   </div>
 </div>
 <div id="load">세계를 만드는 중…</div>
@@ -265,13 +293,13 @@ function moveAxis(a,d){
   let lo=0,hi=d;for(let i=0;i<8;i++){const m=(lo+hi)/2;pos[a]+=m;const c=collides(pos);pos[a]-=m;if(c)hi=m;else lo=m}
   pos[a]+=lo;return true;
 }
-const keys={};
+const keys={},joy=[0,0];let touchMode=false;
 let sel=0;const HOT=[GRASS,DIRT,STONE,COBBLE,PLANKS,LOG,LEAVES,GLASS,BRICK];
 function inWater(){return get(Math.floor(pos[0]),Math.floor(pos[1]+.4),Math.floor(pos[2]))===WATER}
 function update(dt){
-  const sp=fly?11:(keys.ShiftLeft||keys.ShiftRight?6.2:4.3);
-  const fw=(keys.KeyW?1:0)-(keys.KeyS?1:0),st=(keys.KeyD?1:0)-(keys.KeyA?1:0);
-  let mx=-Math.sin(yaw)*fw+Math.cos(yaw)*st,mz=-Math.cos(yaw)*fw-Math.sin(yaw)*st;const l=Math.hypot(mx,mz)||1;
+  const sp=fly?11:(keys.ShiftLeft||keys.ShiftRight||Math.hypot(...joy)>.95?6.2:4.3);
+  const fw=(keys.KeyW?1:0)-(keys.KeyS?1:0)-joy[1],st=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joy[0];
+  let mx=-Math.sin(yaw)*fw+Math.cos(yaw)*st,mz=-Math.cos(yaw)*fw-Math.sin(yaw)*st;const l=Math.max(1,Math.hypot(mx,mz));
   const wat=inWater();const s=wat&&!fly?sp*.6:sp;
   const tx=mx/l*s,tz=mz/l*s,acc=onGround||fly?14:4;
   vel[0]+=(tx-vel[0])*Math.min(1,acc*dt);vel[2]+=(tz-vel[2])*Math.min(1,acc*dt);
@@ -286,7 +314,13 @@ function update(dt){
   }
   if(pos[1]<-10){spawn()}
 }
-function spawn(){const x=W/2|0,z=W/2|0;let y=H-1;while(y>0&&!isSolid(get(x,y,z)))y--;pos=[x+.5,y+1.01,z+.5];vel=[0,0,0]}
+function spawn(){
+  for(let r=0;r<W/2;r++)for(let dx=-r;dx<=r;dx++)for(let dz=-r;dz<=r;dz++){
+    if(Math.max(Math.abs(dx),Math.abs(dz))!==r)continue;const x=(W/2|0)+dx,z=(W/2|0)+dz;
+    let y=H-1;while(y>0&&!isSolid(get(x,y,z)))y--;const t=get(x,y,z);
+    if(t===LEAVES||t===LOG||get(x,y+1,z)===WATER)continue;
+    pos=[x+.5,y+1.01,z+.5];vel=[0,0,0];return}
+  pos=[W/2,H,W/2];vel=[0,0,0]}
 
 // ---------- Raycast ----------
 function ray(){
@@ -312,23 +346,52 @@ function pick(i){sel=(i+HOT.length)%HOT.length;[...bar.children].forEach((e,j)=>
 
 const menu=document.getElementById('menu');
 let locked=false;
-function lock(){try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(e){}}
+function lock(){if(touchMode){locked=true;try{const f=document.documentElement.requestFullscreen;if(f)f.call(document.documentElement).catch(()=>{})}catch(e){}return}try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(e){}}
 document.getElementById('play').onclick=()=>{menu.classList.add('hide');lock()};
-document.getElementById('reset').onclick=()=>{seed=(Math.random()*1e9|0)+1;mods={};generate();for(let i=0;i<NC*NC;i++)buildChunk(i%NC,i/NC|0);spawn();time=.3;fly=false;saveSoon();menu.classList.add('hide');lock()};
-document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===cv;if(!locked){menu.classList.remove('hide');for(const k in keys)keys[k]=false}});
-cv.addEventListener('click',()=>{if(!locked)lock()});
+document.getElementById('reset').onclick=()=>{seed=(Math.random()*1e9|0)+1;mods={};generate();for(let i=0;i<NC*NC;i++)buildChunk(i%NC,i/NC|0);spawn();time=.3;if(fly)toggleFly();saveSoon();menu.classList.add('hide');lock()};
+function pause(){locked=false;menu.classList.remove('hide');joy[0]=joy[1]=0;for(const k in keys)keys[k]=false;saveSoon()}
+document.addEventListener('pointerlockchange',()=>{if(touchMode)return;locked=document.pointerLockElement===cv;if(!locked){pause()}});
+cv.addEventListener('click',()=>{if(!locked&&!touchMode)lock()});
 document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0025;pitch=Math.max(-1.55,Math.min(1.55,pitch-e.movementY*.0025))});
 document.addEventListener('keydown',e=>{keys[e.code]=true;
   if(e.code.startsWith('Digit')){const n=+e.code.slice(5);if(n>=1&&n<=9)pick(n-1)}
-  if(e.code==='KeyF'&&locked){fly=!fly;vel[1]=0}
+  if(e.code==='KeyF'&&locked)toggleFly()
   if(e.code==='Space')e.preventDefault()});
 document.addEventListener('keyup',e=>{keys[e.code]=false});
 document.addEventListener('wheel',e=>{if(locked)pick(sel+(e.deltaY>0?1:-1))},{passive:true});
 document.addEventListener('contextmenu',e=>e.preventDefault());
-cv.addEventListener('mousedown',e=>{if(!locked)return;const h=ray();if(!h)return;
-  if(e.button===0){if(get(...h.p)!==BEDROCK)setBlock(...h.p,AIR)}
-  else if(e.button===2){const p=[h.p[0]+h.n[0],h.p[1]+h.n[1],h.p[2]+h.n[2]];const old=get(...p);if(old!==AIR&&old!==WATER)return;
-    setBlock(...p,HOT[sel]);if(collides(pos))setBlock(...p,old)}});
+function act(place){if(!locked)return;const h=ray();if(!h)return;
+  if(!place){if(get(...h.p)!==BEDROCK)setBlock(...h.p,AIR)}
+  else{const p=[h.p[0]+h.n[0],h.p[1]+h.n[1],h.p[2]+h.n[2]];const old=get(...p);if(old!==AIR&&old!==WATER)return;
+    setBlock(...p,HOT[sel]);if(collides(pos))setBlock(...p,old)}}
+cv.addEventListener('mousedown',e=>{if(e.button===0)act(false);else if(e.button===2)act(true)});
+function toggleFly(){fly=!fly;vel[1]=0;document.body.classList.toggle('fly',fly);document.getElementById('tFly').classList.toggle('on',fly)}
+
+// ---------- Touch ----------
+function enterTouch(){if(touchMode)return;touchMode=true;document.body.classList.add('tm')}
+if(matchMedia('(pointer:coarse)').matches)enterTouch();
+addEventListener('touchstart',enterTouch,{passive:true,capture:true});
+addEventListener('touchmove',e=>{if(e.target.closest&&!e.target.closest('.card'))e.preventDefault()},{passive:false});
+{
+  const jEl=document.getElementById('joy'),knob=document.getElementById('knob');let jid=null;
+  const jm=e=>{const r=jEl.getBoundingClientRect(),R=r.width/2;let x=(e.clientX-r.left-R)/R,y=(e.clientY-r.top-R)/R;const m=Math.hypot(x,y);if(m>1){x/=m;y/=m}
+    joy[0]=Math.abs(x)<.12?0:x;joy[1]=Math.abs(y)<.12?0:y;knob.style.transform=`translate(${x*R*.6}px,${y*R*.6}px)`};
+  jEl.addEventListener('pointerdown',e=>{jid=e.pointerId;jEl.setPointerCapture(jid);jm(e)});
+  jEl.addEventListener('pointermove',e=>{if(e.pointerId===jid)jm(e)});
+  const jend=e=>{if(e.pointerId!==jid)return;jid=null;joy[0]=joy[1]=0;knob.style.transform=''};
+  jEl.addEventListener('pointerup',jend);jEl.addEventListener('pointercancel',jend);
+  const looks=new Map();
+  cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||!locked)return;cv.setPointerCapture(e.pointerId);looks.set(e.pointerId,[e.clientX,e.clientY])});
+  cv.addEventListener('pointermove',e=>{const l=looks.get(e.pointerId);if(!l)return;
+    yaw-=(e.clientX-l[0])*.006;pitch=Math.max(-1.55,Math.min(1.55,pitch-(e.clientY-l[1])*.006));l[0]=e.clientX;l[1]=e.clientY});
+  const lend=e=>looks.delete(e.pointerId);cv.addEventListener('pointerup',lend);cv.addEventListener('pointercancel',lend);
+  const hold=(id,k)=>{const b=document.getElementById(id);
+    b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys[k]=true});
+    for(const ev of['pointerup','pointercancel'])b.addEventListener(ev,()=>keys[k]=false)};
+  hold('tJump','Space');hold('tDown','ShiftLeft');
+  const tap=(id,f)=>document.getElementById(id).addEventListener('pointerdown',e=>{e.preventDefault();f()});
+  tap('tBreak',()=>act(false));tap('tPlace',()=>act(true));tap('tFly',()=>{if(locked)toggleFly()});tap('tMenu',pause);
+}
 
 // ---------- Loop ----------
 function resize(){const d=Math.min(devicePixelRatio||1,2);cv.width=innerWidth*d|0;cv.height=innerHeight*d|0;gl.viewport(0,0,cv.width,cv.height)}
@@ -375,7 +438,7 @@ setTimeout(()=>{
   if(s){seed=s.seed;mods=s.mods||{};}else{seed=(Math.random()*1e9|0)+1;mods={}}
   generate();
   for(let i=0;i<NC*NC;i++)buildChunk(i%NC,i/NC|0);
-  if(s&&s.p){pos=s.p.slice(0,3);yaw=s.p[3];pitch=s.p[4];fly=!!s.fly;time=s.time??.3;if(collides(pos))spawn()}else spawn();
+  if(s&&s.p){pos=s.p.slice(0,3);yaw=s.p[3];pitch=s.p[4];if(s.fly)toggleFly();time=s.time??.3;if(collides(pos))spawn()}else spawn();
   pick(0);nameEl.style.opacity=0;
   document.getElementById('load').remove();
   requestAnimationFrame(frame);
