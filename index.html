@@ -279,7 +279,7 @@ function view(e,yaw,pitch){
 }
 
 // ---------- Player ----------
-let pos=[0,0,0],vel=[0,0,0],yaw=0,pitch=0,fly=false,onGround=false,time=0.3;
+let pos=[0,0,0],vel=[0,0,0],yaw=0,pitch=0,fly=false,onGround=false,wallHit=false,time=0.3;
 const HW=.3,PH=1.8,EYE=1.62;
 function collides(p){
   for(let x=Math.floor(p[0]-HW);x<=Math.floor(p[0]+HW);x++)for(let y=Math.floor(p[1]);y<=Math.floor(p[1]+PH);y++)for(let z=Math.floor(p[2]-HW);z<=Math.floor(p[2]+HW);z++){
@@ -304,13 +304,18 @@ function update(dt){
   const tx=mx/l*s,tz=mz/l*s,acc=onGround||fly?14:4;
   vel[0]+=(tx-vel[0])*Math.min(1,acc*dt);vel[2]+=(tz-vel[2])*Math.min(1,acc*dt);
   if(fly){const vy=((keys.Space?1:0)-(keys.ShiftLeft||keys.ShiftRight?1:0))*9;vel[1]+=(vy-vel[1])*Math.min(1,10*dt)}
-  else if(wat){vel[1]-=10*dt;vel[1]*=Math.pow(.2,dt);if(keys.Space)vel[1]=Math.min(vel[1]+28*dt,3.5)}
+  else if(wat){vel[1]-=10*dt;vel[1]*=Math.pow(.2,dt);
+    if(keys.Space){
+      // near the surface and pushing against a ledge (or standing on the bottom): hop out of the water
+      const nearTop=get(Math.floor(pos[0]),Math.floor(pos[1]+1.1),Math.floor(pos[2]))!==WATER;
+      if((wallHit&&nearTop)||onGround)vel[1]=Math.max(vel[1],8.6);
+      else vel[1]=Math.min(vel[1]+28*dt,3.5)}}
   else{vel[1]-=27*dt;if(keys.Space&&onGround)vel[1]=8.6;vel[1]=Math.max(vel[1],-45)}
-  const steps=Math.ceil(Math.max(...vel.map(Math.abs))*dt/.3)||1;onGround=false;
+  const steps=Math.ceil(Math.max(...vel.map(Math.abs))*dt/.3)||1;onGround=false;wallHit=false;
   for(let i=0;i<steps;i++){
     if(moveAxis(1,vel[1]*dt/steps)){if(vel[1]<0)onGround=true;vel[1]=0}
-    if(moveAxis(0,vel[0]*dt/steps))vel[0]=0;
-    if(moveAxis(2,vel[2]*dt/steps))vel[2]=0;
+    if(moveAxis(0,vel[0]*dt/steps)){vel[0]=0;wallHit=true}
+    if(moveAxis(2,vel[2]*dt/steps)){vel[2]=0;wallHit=true}
   }
   if(pos[1]<-10){spawn()}
 }
