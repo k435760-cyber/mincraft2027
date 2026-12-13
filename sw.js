@@ -1,6 +1,6 @@
 // CUBELAND service worker: offline play after the first visit.
 // Bump VERSION whenever a cached file changes.
-const VERSION = 'cubeland-v7';
+const VERSION = 'cubeland-v8';
 const CORE = [
   './',
   './index.html',
