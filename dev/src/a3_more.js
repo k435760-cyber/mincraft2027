@@ -29,7 +29,7 @@ oreD(QUARTZ_ORE,'석영 광석','quartz_ore',1);def(QUARTZB,'석영 블록',m=>{
 def(AMETHYST,'자수정 블록','ameth',{h:1.5,...PK(1),mat:'glass',vn:['자수정 블록','싹트는 자수정'],iv:m=>m&1});def(AMCLUST,'자수정 결정',m=>'ameth'+(m>>3&3),{sh:'cluster',h:1.5,...PK(1),tool:'pick',tier:0,mat:'glass',flat:1,vn:['작은 자수정 싹','자수정 싹','큰 자수정 싹','자수정 결정'],icon:v=>'ameth'+v,im:v=>v<<3|2,iv:m=>m>>3&3,emm:m=>[1,2,4,5][m>>3&3]});
 // plants
 const DPN=[['dgrass','키 큰 풀'],['dfern','큰 고사리'],['sunf','해바라기'],['lilac','라일락'],['roseb','장미 덤불'],['peony','모란']];
-def(DPLANT,'키 큰 식물',m=>(DPN[m&7]||DPN[0])[0]+(m&8?'_t':'_b'),{...PLT,fl:[60,100],vn:DPN.map(d=>d[1]),icon:v=>v===2?'sunf_i':v<2?DPN[v][0]+'_t':DPN[v][0]+'_i',iv:m=>m&7,ti:m=>(m&7)<2?1:0});
+def(DPLANT,'키 큰 식물',m=>(DPN[m&7]||DPN[0])[0]+(m&8?'_t':'_b'),{...PLT,fl:[60,100],vn:DPN.map(d=>d[1]),icon:v=>(DPN[v]||DPN[v=0])&&v===2?'sunf_i':v<2?DPN[v][0]+'_t':DPN[v][0]+'_i',iv:m=>m&7,ti:m=>(m&7)<2?1:0});
 def(FROSTED,'서리 얼음',m=>'frost'+(m&3),{h:.5,tool:'pick',tr:1,op:1,mat:'glass',kind:5});def(BERRY,'달콤한 열매 덤불',m=>'berry'+(m&3),{...PLT,fl:[60,100]});def(COCOA,'코코아',m=>'cocoa'+Math.min(2,m>>2&3),{sh:'cocoa',h:.2,res:3,tool:'axe',mat:'wood'});def(BAMBOO,'대나무','bamboo',{sh:'bamboo',h:1,tool:'axe',mat:'wood',flat:1,icon:'bamboo_i',fl:[60,60]});
 // pots hold one of these
 const POTP=[0,FLOWER_Y,FLOWER_R,...FLW.map((_,i)=>FLOWERS+1000*i),...WOOD.map((_,i)=>SAPLING+1000*i),MUSH_B,MUSH_R,FERN,DEADBUSH,CACTUS,BAMBOO];

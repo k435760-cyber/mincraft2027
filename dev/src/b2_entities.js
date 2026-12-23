@@ -83,9 +83,10 @@ function fallTick(e){if(e.b===CPOWDER){const x=fl(e.p[0]),y=fl(e.p[1]+.2),z=fl(e
 function primeTNT(x,y,z,fuse=80,p){const a=Math.random()*6.28;sfx('fuse',[x+.5,y+.5,z+.5]);return mkE('tnt',p||[x+.5,y,z+.5],[-Math.sin(a)*.02,.2,-Math.cos(a)*.02],.49,.98,{fuse})}
 function tntTick(e){e.v[1]-=.04;moveBox(e,e.v[0],e.v[1],e.v[2]);const k=.98*(e.ground?.7:1);e.v[0]*=k;e.v[1]*=e.ground?-.5*.98:.98;e.v[2]*=k;if(tickN%2===0)part('smoke',e.p[0],e.p[1]+1,e.p[2],0,.03,0,12);if(--e.fuse<=0){e.dead=true;explode(e.p[0],e.p[1]+.06,e.p[2],4)}}
 let uidN=0;
-function entTick(){for(let i=0;i<ents.length;i++){const e=ents[i];if(e.uid===undefined)e.uid=uidN++;if(e.dead)continue;e.pp[0]=e.p[0];e.pp[1]=e.p[1];e.pp[2]=e.p[2];if(!chunkIn(e.p))continue;e.age++;if(e.hp<4)e.hp=Math.min(4,e.hp+.1);
+function entStep(e){if(e.uid===undefined)e.uid=uidN++;if(e.dead)return;e.pp[0]=e.p[0];e.pp[1]=e.p[1];e.pp[2]=e.p[2];if(!chunkIn(e.p))return;e.age++;if(e.hp<4)e.hp=Math.min(4,e.hp+.1);
     switch(e.t){case'item':itemTick(e);break;case'xp':xpTick(e);break;case'arrow':case'snowball':case'egg':case'potion':flyTick(e);break;case'bobber':bobTick(e);break;case'fall':fallTick(e);break;case'tnt':tntTick(e);break;case'boat':boatTick(e);break;case'cart':cartTick(e);break;case'stand':standTick(e);break;case'rocket':rocketTick(e);break}
     if(e.p[1]<-40)e.dead=true;if(!e.dead&&e.t!=='xp'){const x=fl(e.p[0]),y=fl(e.p[1]+.01),z=fl(e.p[2]),b=get(x,y,z);if(b===WPLATE||b===GPLATE)pressPlate(x,y,z);else if(b===TRIPW)pullTrip(x,y,z)}}
+function entTick(){for(let i=0;i<ents.length;i++)lone(entStep,ents[i]);
   for(let i=ents.length-1;i>=0;i--)if(ents[i].dead){ents[i]=ents[ents.length-1];ents.pop()}
   for(let i=takeA.length-1;i>=0;i--)if(++takeA[i].a>3)takeA.splice(i,1)}
 // ---------- explosions ----------
@@ -94,7 +95,7 @@ function explode(x,y,z,pw,o={}){const c=[x,y,z],S=new Set(),wet=WLOG[get(fl(x),f
   if(!o.noBlocks&&!wet)for(let i=0;i<16;i++)for(let j=0;j<16;j++)for(let k=0;k<16;k++){if(i>0&&i<15&&j>0&&j<15&&k>0&&k<15)continue;let dx=i/7.5-1,dy=j/7.5-1,dz=k/7.5-1;const n=Math.hypot(dx,dy,dz);dx/=n;dy/=n;dz/=n;let s=pw*(.7+Math.random()*.6),X=x,Y=y,Z=z;
     while(s>0){const bx=fl(X),by=fl(Y),bz=fl(Z),b=get(bx,by,bz);if(b!==AIR){s-=(resOf(b,metaAt(bx,by,bz))+.3)*.3;if(s>0&&by>0&&by<H&&!LIQ[b])S.add(gk(bx,by,bz))}X+=dx*.3;Y+=dy*.3;Z+=dz*.3;s-=.225}}
   const R=pw*2,hit=(p,w,h,f)=>{const d=Math.hypot(p[0]-x,p[1]-y,p[2]-z)/R;if(d>1)return;const e=exposure(c,p[0]-w,p[1],p[2]-w,p[0]+w,p[1]+h,p[2]+w),im=(1-d)*e;if(im<=0)return;let dx=p[0]-x,dy=p[1]+h*.85-y,dz=p[2]-z,n=Math.hypot(dx,dy,dz)||1;f(fl((im*im+im)/2*7*R+1),[dx/n*im,dy/n*im,dz/n*im])};
-  if(!pl.dead)hit(pos,.3,pl.h,(n,v)=>{const r=hurt(n,'explosion',c,{mob:o.mob,scale:o.mob,by:o.by,kb:0});if(r!=='block'&&!(creative()&&pl.fly))for(let i=0;i<3;i++)vel[i]+=v[i]});
+  if(!gone())hit(pos,.3,pl.h,(n,v)=>{const r=hurt(n,'explosion',c,{mob:o.mob,scale:o.mob,by:o.by,kb:0});if(r!=='block'&&!(creative()&&pl.fly))for(let i=0;i<3;i++)vel[i]+=v[i]});
   for(const m of mobs)if(m!==o.self)hit(m.p,m.w,m.h,(n,v)=>{hurtMob(m,n,null,o.mine?'me':null,0);for(let i=0;i<3;i++)m.v[i]+=v[i]});for(const e of ents)if(e.t!=='xp')hit(e.p,e.w,e.h,(n,v)=>{if(e.t==='item'&&n>5){e.dead=true;return}if(e.t==='stand'){if(n>4)breakStand(e);return}for(let i=0;i<3;i++)e.v[i]+=v[i]});
   const L=[...S];for(let i=L.length-1;i>0;i--){const j=ri(i+1),q=L[i];L[i]=L[j];L[j]=q}
   const got=new Map();for(const k of L){const[bx,by,bz]=unpack(k),b=get(bx,by,bz),m=metaAt(bx,by,bz);if(b===AIR)continue;if(b===TNT){setBlock(bx,by,bz,AIR);primeTNT(bx,by,bz,10+ri(20));continue}

@@ -5,18 +5,18 @@ const planQ=new Map(),planP=new Map();
 function plan(x,y,z,b,d){if(y<0||y>=H||!loaded(x,z))return;const k=gk(x,y,z)*512+b;if(planP.has(k))return;const t=tickN+Math.max(1,d);planP.set(k,t);let L=planQ.get(t);if(!L)planQ.set(t,L=[]);L.push(k)}
 const near5=(x,z)=>loaded(x-6,z-6)&&loaded(x+6,z-6)&&loaded(x-6,z+6)&&loaded(x+6,z+6);
 function runPlans(){const L=planQ.get(tickN);if(!L)return;planQ.delete(tickN);const lim=2500;if(L.length>lim){const r=L.splice(lim);let N=planQ.get(tickN+1);if(!N)planQ.set(tickN+1,N=[]);for(const k of r){planP.set(k,tickN+1);N.push(k)}}
-  for(const k of L){planP.delete(k);const b=k%512,[x,y,z]=unpack(Math.floor(k/512));if(!loaded(x,z)||get(x,y,z)!==b)continue;if(!near5(x,z)){plan(x,y,z,b,20);continue}planned(x,y,z,b,metaAt(x,y,z))}}
+  for(const k of L){planP.delete(k);const b=k%512,[x,y,z]=unpack(Math.floor(k/512));if(!loaded(x,z)||get(x,y,z)!==b)continue;if(!near5(x,z)){plan(x,y,z,b,20);continue}try{planned(x,y,z,b,metaAt(x,y,z))}catch(e){oops(e)}}}
 function planned(x,y,z,b,m){switch(b){
   case WATER:case LAVA:fluidTick(x,y,z,b);break;case KELP:case SEAGRASS:flowOut(x,y,z,WATER,0);break;
   case FIRE:fireTick(x,y,z,m);break;case CACTUS:if(!cactusOk(x,y,z))popBlock(x,y,z);break;case SUGARCANE:if(!caneOk(x,y,z))popBlock(x,y,z);break;
   case BUTTON:case WBUTTON:if(m&8){if(b===WBUTTON&&arrowIn(x,y,z,b,m)){plan(x,y,z,b,30);break}setBlock(x,y,z,b,m&~8);sfx('click',[x+.5,y+.5,z+.5],.4,{hi:.8});powerFrom(x,y,z,OPP[m&7])}break;case PLATE:case WPLATE:case GPLATE:plateTick(x,y,z,b,m);break;
-  case REDTORCH:case REDTORCH_OFF:torchTick(x,y,z,b,m);break;case REPEATER:repTick(x,y,z,m);break;case LAMP_ON:if(!powered(x,y,z))setBlock(x,y,z,LAMP);break;
+  case REDTORCH:case REDTORCH_OFF:torchTick(x,y,z,b,m);break;case REPEATER:repTick(x,y,z,m);break;case LAMP_ON:if(!powered(x,y,z))setBlock(x,y,z,LAMP);break;case PISTON:pistonAt(x,y,z,m);break;
   default:if(MACH[b]||b===FROSTED)machPlanned(x,y,z,b,m);else if(GRAV[b]&&canFall(x,y,z)){setBlock(x,y,z,AIR);mkE('fall',[x+.5,y,z+.5],[0,0,0],FALLBOX,.98,{b,m})}}}
 const canFall=(x,y,z)=>{if(y<=1)return false;const b=get(x,y-1,z);return b===AIR||b===FIRE||LIQ[b]===1||REPL[b]===1};
 // ---------- changes next to a block ----------
 const updQ=[];let updBusy=false;
 function updateAround(x,y,z){updQ.push(gk(x,y,z));for(const d of DIRS){const nx=x+d[0],ny=y+d[1],nz=z+d[2];if(ny>=0&&ny<H&&nx>=0&&nz>=0&&nx<W&&nz<W)updQ.push(gk(nx,ny,nz))}if(!updBusy)runUpd()}
-function runUpd(){updBusy=true;let i=0;try{for(;i<updQ.length&&i<60000;i++){const[x,y,z]=unpack(updQ[i]);if(loaded(x,z))changed(x,y,z)}}finally{updQ.length=0;updBusy=false}}
+function runUpd(){updBusy=true;let i=0;try{for(;i<updQ.length&&i<60000;i++){const[x,y,z]=unpack(updQ[i]);if(loaded(x,z))try{changed(x,y,z)}catch(e){oops(e)}}}finally{updQ.length=0;updBusy=false}}
 const under=(x,y,z)=>get(x,y-1,z);
 const plantOk=(b,x,y,z)=>{const g=under(x,y,z);if(b===DEADBUSH)return PLANTSOIL(g)||g===SAND||g===RED_SAND||g===TERRACOTTA||g===TERRA_D;if(b===MUSH_B||b===MUSH_R)return fullSolid(g)&&(g===PODZOL||(lightAt(x,y,z)&15)<13&&(lightAt(x,y,z)>>4)<13||!loaded(x,z));return PLANTSOIL(g)};
 const caneOk=(x,y,z)=>{const g=under(x,y,z);if(g===SUGARCANE)return true;if(!PLANTSOIL(g)&&g!==SAND&&g!==RED_SAND)return false;for(let f=0;f<4;f++){const b=get(x+F4[f][0],y-1,z+F4[f][1]);if(WLOG[b]||b===ICE||!loaded(x+F4[f][0],z+F4[f][1]))return true}return false};
@@ -155,7 +155,7 @@ function worldTick(){runPlans();
     for(let s=0;s<8;s++)if(c.tick[s])for(let k=0;k<3;k++){const i=s<<12|ri(4096),b=c.b[i];if(RTICK[b])randomTick(bxx|i&15,i>>8,bz|i>>4&15,b,c.w[i])}
     if(ri(16)===0){const x=bxx+ri(16),z=bz+ri(16),y=topAt(x,z);if(y+1<H&&snowsAt(x,y,z)){if(get(x,y,z)===WATER&&metaAt(x,y,z)===0&&(lightAt(x,y,z)&15)<10&&edgeOf(x,y,z))setBlock(x,y,z,ICE);else if(rainK>.2&&(lightAt(x,y+1,z)&15)<10&&get(x,y+1,z)===AIR&&stays(x,y+1,z,SNOWLAYER,0))setBlock(x,y+1,z,SNOWLAYER)}else if(rainK>.2&&get(x,y,z)===CAULDRON&&rainsAt(x,y,z)&&metaAt(x,y,z)<3&&ri(20)===0)setBlock(x,y,z,CAULDRON,metaAt(x,y,z)+1)}
     if(thunK>.9&&Math.random()<1/100000)strike(bxx+ri(16),bz+ri(16))}
-  furnTick();machTick()}
+  lone(furnTick);lone(machTick)}
 const edgeOf=(x,y,z)=>{for(const[a,b]of F4)if(get(x+a,y,z+b)!==WATER)return true;return false};
 // ---------- furnaces and camp fires ----------
 const FSPD=b=>b===FURNACE||b===FURNACE_ON?1:2,ONOF={[FURNACE]:FURNACE_ON,[SMOKER]:SMOKER_ON,[BLAST]:BLAST_ON},OFFOF={[FURNACE_ON]:FURNACE,[SMOKER_ON]:SMOKER,[BLAST_ON]:BLAST};

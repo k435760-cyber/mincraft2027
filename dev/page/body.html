@@ -12,7 +12,7 @@
   <pre id="dbg" hidden></pre>
   <div id="bar"></div>
 </div>
-<div id="chat"><div id="chatlog"></div><div id="chathint" hidden></div><input id="chatin" hidden autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="256" aria-label="채팅"></div>
+<div id="chat"><div id="chatlog"></div><div id="chathint" hidden></div><input id="chatin" hidden enterkeyhint="send" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="256" aria-label="채팅"></div>
 <div id="resume" hidden>화면을 클릭하면 계속해요</div>
 <i id="ins"></i>
 <div id="touch">
@@ -34,11 +34,12 @@
 <button type="button" id="wake" hidden>일어나기</button>
 <div id="ui" hidden>
   <div id="book" hidden><div class="bh"><input id="bookQ" placeholder="찾기" autocomplete="off" aria-label="만들 물건 찾기"><button type="button" id="bookO">가능한 것만</button><button type="button" id="bookX" aria-label="닫기">×</button></div><div id="bookL" class="scroll"></div><p id="bookN" hidden>맞는 물건이 없어요</p></div>
-  <div id="pan" class="pan"><div class="ph"><b id="ptt"></b><button type="button" id="bookB">조합법</button><button type="button" id="pX" aria-label="닫기">×</button></div><div id="ptop"></div><div id="pinv"></div></div>
+  <div id="pan" class="pan"><div class="ph"><b id="ptt"></b><button type="button" id="pOut" aria-label="모두 꺼내기">꺼내기</button><button type="button" id="pIn" aria-label="가방의 물건 모두 넣기">넣기</button><button type="button" id="pSort" aria-label="정리하기">정리</button><button type="button" id="pFast" aria-label="바로 옮기기"><svg viewBox="0 0 14 10" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M9 0h1v1h1v1h1v1H9V2H1V3H9V4h3V3h1V2h-1V1h-1V0M5 5H4V6H3V7H2V8H1h1V9h1v1h1V9h1V8h8V7H5"/></svg></button><button type="button" id="bookB">조합법</button><button type="button" id="pX" aria-label="닫기">×</button></div><div id="ptop"></div><div id="pinv"></div></div>
 </div>
 <canvas id="cur"></canvas>
 <i id="pcur" hidden></i>
 <div id="tip" hidden></div>
+<div id="amt" hidden><canvas></canvas><b></b><i><u></u></i></div><div id="uihint" hidden role="status"></div>
 <div id="menu" hidden></div>
 <div id="toasts" aria-live="polite"></div>
 <div id="load"><div><p id="loadT">준비하는 중</p><div id="loadB"><i></i></div></div></div>

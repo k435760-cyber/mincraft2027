@@ -1,11 +1,14 @@
 // ---------- Sizes of the interface ----------
-let touchMode=touchDev,HG=2;
+let touchMode=touchDev,HG=2,G0=2;
 const DPR=()=>Math.min(window.devicePixelRatio||1,3);
 // sizes that make every drawn dot the same number of screen dots
 const even=(v,d=DPR())=>Math.max(1,fl(v*d+1e-6))/d;
 function sizeUI(){const w=innerWidth,h=innerHeight,tall=h>w,auto=Math.max(1,Math.min(w/320,h/240)|0);
   if(touchMode){G=clamp(even(Math.min((w-10)/178,(h-8)/176)),1.25,3);const q=$('ins').getBoundingClientRect(),side=156+Math.max(q.left,w-q.right);HG=even(clamp(Math.min((w-8)/182,h/170),1,tall?2.1:clamp((w-side*2)/182,1,2.4)))}else{const m=clamp(auto,1,4);G=clamp(opt.ui?Math.min(opt.ui,m):m,Math.min(2,Math.max(1,fl(h/176*2)/2)),4);if(DPR()>1)G=even(G);HG=even(clamp(opt.ui?Math.min(opt.ui,m):m,Math.min(2,(w-8)/182),4))}
-  const s=document.documentElement.style;s.setProperty('--g',G+'px');s.setProperty('--hg',HG+'px');const d=DPR(),R=window.devicePixelRatio||1;hud.width=fl(Math.min(w,256*HG)*d);hud.height=Math.round(96*HG*d);hud.style.width=hud.width/d+'px';hud.style.height=hud.height/d+'px';hud.style.left=Math.round((w-hud.width/d)/2*R)/R+'px';hudK='';for(const q of ui.slots)q.key='';if(ui.open){ui.bookK='';refresh()}}
+  G0=G;const s=document.documentElement.style;s.setProperty('--g',G+'px');s.setProperty('--hg',HG+'px');const d=DPR(),R=window.devicePixelRatio||1;hud.width=fl(Math.min(w,256*HG)*d);hud.height=Math.round(96*HG*d);hud.style.width=hud.width/d+'px';hud.style.height=hud.height/d+'px';hud.style.left=Math.round((w-hud.width/d)/2*R)/R+'px';hudK='';for(const q of ui.slots)q.key='';if(ui.open){fitUI();ui.bookK='';refresh()}}
+// a window that does not fit gets smaller. On a touch screen each gets the biggest places with which it still fits: a finger is not a mouse
+function fitUI(){if(!ui.open)return;const q=$('ins').getBoundingClientRect(),W=q.width-8,H=innerHeight-10,s=document.documentElement.style,st=1/Math.max(2,DPR()),wide=innerWidth>innerHeight,bk=!bookEl.hidden;let g=touchMode?fl((Math.min(innerWidth,innerHeight)>=600?3:2.7)/st+1e-6)*st:G0;
+  for(;;g-=st){G=Math.max(1,g);s.setProperty('--g',G+'px');const a=pan.getBoundingClientRect(),w=a.width+(wide&&bk?108*G+44:0),h=wide||!bk?a.height:a.height+8+44+54*G;if(w<=W&&h<=H||g<=1)break}for(const z of ui.slots)z.key=''}
 // ---------- hearts, food, hotbar, experience ----------
 const hud=$('hud'),hg=hud.getContext('2d');let hudK='',showHp=20,oldHp=20,hpT=-99,blinkT=-99;
 const wig=(i,a)=>((Math.sin(tickN*12.9898+i*78.233)*43758.5453)%1+1)%1*a|0; // small jitter that changes every step
@@ -34,7 +37,7 @@ function hudDraw(surv,hp,blink,low,sh,rg,air){const d=DPR(),u=HG*d,w=hud.width,h
 const heartKind=()=>pl.ef.poison?'p':pl.ef.wither?'w':pl.froz>=140?'z':'r',oneLife=()=>!!(world&&world.hard),steed=()=>pl.ride&&pl.ride.i&&!pl.ride.dead?pl.ride:null,leaps=()=>{const m=steed();return!!m&&isHorse(m)&&!!m.owner&&!!m.sad};
 // ---------- lines of text over the bar ----------
 const sayEl=$('say'),nameEl=$('iname');let sayT=0,nameT=0,nameK='';
-function say(t,sec=3){sayEl.textContent=t;sayEl.classList.add('on');sayT=tickN+sec*20;sayFor=performance.now()+sec*1000}let sayFor=0;
+function say(t,sec=3){if(ui.open){uiSay(t,sec);return}sayEl.textContent=t;sayEl.classList.add('on');sayT=tickN+sec*20;sayFor=performance.now()+sec*1000}let sayFor=0;
 function lineTick(){if(sayFor&&performance.now()>sayFor){sayFor=0;sayEl.classList.remove('on')}const s=spec()?null:held(0),k=s?s.id+(s.nm||'')+(s.e?1:0)+'|'+sel:'';if(k!==nameK){nameK=k;if(s&&!title){nameEl.textContent=s.nm||nameOf(s.id);nameEl.classList.toggle('rare',!!s.e||s.id===GAPPLE);nameEl.style.fontStyle=s.nm?'italic':'';nameEl.classList.add('on');nameT=tickN+40}else{nameEl.classList.remove('on')}}if(nameT&&(tickN>nameT||tickN<nameT-60)){nameT=0;nameEl.classList.remove('on')}}
 // charge of the next blow under the crosshair
 const atkEl=$('atk'),crossEl=$('cross');function atkTick(){const c=charge(),full=c>=1,m=full&&aimMob&&!aimMob.t&&!aimMob.dead,on=!title&&!third&&!creative()&&(pl.atkT<cool()+0&&!full||m&&cool()>5.5);atkEl.className=on?m?'full':'on':'';if(on&&!m)atkEl.firstChild.style.width=c*100+'%';crossEl.hidden=title||hideUI||spec()||third>0||!!scr||touchMode&&opt.touch==='tap'}

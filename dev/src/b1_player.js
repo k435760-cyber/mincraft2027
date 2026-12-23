@@ -2,7 +2,8 @@
 let tickN=0,dayT=1000,DIFF=2,MODE=0,alpha=0; // DIFF 0 peaceful 1 easy 2 normal 3 hard; MODE 0 survival 1 creative 3 only watching
 const creative=()=>MODE===1||MODE===3,survival=()=>MODE===0,spec=()=>MODE===3,gone=()=>pl.dead||MODE===3; // gone: nothing touches the player
 const EPS=1e-7;
-function boxesIn(x0,y0,z0,x1,y1,z1){const L=[];for(let y=fl(y0-.51);y<=fl(y1);y++)for(let z=fl(z0);z<=fl(z1);z++)for(let x=fl(x0);x<=fl(x1);x++){const S=solidBoxes(x,y,z);if(!S)continue;for(const a of S){const b=[a[0]+x,a[1]+y,a[2]+z,a[3]+x,a[4]+y,a[5]+z];if(b[0]<x1&&b[3]>x0&&b[1]<y1&&b[4]>y0&&b[2]<z1&&b[5]>z0)L.push(b)}}return L}
+function boxesIn(x0,y0,z0,x1,y1,z1){const L=[];if(!(x1-x0+y1-y0+z1-z0<2e3))return L; // never without end
+  for(let y=fl(y0-.51);y<=fl(y1);y++)for(let z=fl(z0);z<=fl(z1);z++)for(let x=fl(x0);x<=fl(x1);x++){const S=solidBoxes(x,y,z);if(!S)continue;for(const a of S){const b=[a[0]+x,a[1]+y,a[2]+z,a[3]+x,a[4]+y,a[5]+z];if(b[0]<x1&&b[3]>x0&&b[1]<y1&&b[4]>y0&&b[2]<z1&&b[5]>z0)L.push(b)}}return L}
 const isFree=(x,y,z,w,h)=>boxesIn(x-w+EPS,y+EPS,z-w+EPS,x+w-EPS,y+h-EPS,z+w-EPS).length===0;
 function clip(L,b,ax,d){if(!d)return 0;const u=(ax+1)%3,v=(ax+2)%3;for(const q of L){if(q[u]>=b[u+3]-EPS||q[u+3]<=b[u]+EPS||q[v]>=b[v+3]-EPS||q[v+3]<=b[v]+EPS)continue;if(d>0){if(q[ax]>=b[ax+3]-EPS)d=Math.min(d,q[ax]-b[ax+3])}else if(q[ax+3]<=b[ax]+EPS)d=Math.max(d,q[ax+3]-b[ax])}return Math.abs(d)<EPS?0:d}
 function sweep(b,dx,dy,dz,L){b=b.slice();const mv=(ax,d)=>{d=clip(L,b,ax,d);b[ax]+=d;b[ax+3]+=d;return d};const y=mv(1,dy);let x,z;if(Math.abs(dx)<Math.abs(dz)){z=mv(2,dz);x=mv(0,dx)}else{x=mv(0,dx);z=mv(2,dz)}return[x,y,z,b]}

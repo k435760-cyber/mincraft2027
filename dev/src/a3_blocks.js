@@ -59,7 +59,7 @@ def(SNOWBLOCK,'눈 블록','snow',{h:.2,...SHV,tier:1,mat:'snow'});def(SNOWLAYER
 def(ICE,'얼음','ice',{h:.5,tool:'pick',tr:1,op:1,mat:'glass',kind:5});def(PACKED_ICE,'단단한 얼음','packed_ice',{h:.5,tool:'pick',mat:'glass'});
 def(CHEST,'상자',['chest_top','chest_top','chest_side'],{sh:'chest',h:2.5,...AX});def(BARREL,'통',m=>{const f=Array(6).fill('barrel_side');f[m%6]='barrel_top';f[OPP[m%6]]='barrel_bottom';return f},{h:2.5,...AX});
 def(BED,'간이 침대',['cot_top','oak_planks','cot_side'],{sh:'cot',h:.2,mat:'wood',flat:1,icon:'bed_item',tint:20});def(BED2,'침대','bed_top_head',{sh:'bed',h:.2,mat:'wood',flat:1,icon:'bed_item',vn:cn('침대')});
-def(DOOR,'나무 문',m=>{const w=WOOD[m>>4&7]||WOOD[0];return w.k+(m&8?'_door_t':'_door_b')},{sh:'door',h:3,...AX,flat:1,vn:wn('문'),icon:v=>WOOD[v].k+'_door_i'});
+def(DOOR,'나무 문',m=>{const w=WOOD[m>>4&7]||WOOD[0];return w.k+(m&8?'_door_t':'_door_b')},{sh:'door',h:3,...AX,flat:1,vn:wn('문'),icon:v=>(WOOD[v]||WOOD[0]).k+'_door_i'});
 def(IRONDOOR,'철 문',m=>m&8?'iron_door_t':'iron_door_b',{sh:'door',h:5,tool:'pick',mat:'metal',flat:1,icon:'iron_door_i'});
 def(LADDER,'사다리','ladder',{sh:'ladder',h:.4,...AX,flat:1});def(STONEBRICK,'돌 벽돌','stone_bricks',{h:1.5,...PK(1),res:6});
 def(WOOL,'양털','wool',{h:.8,tool:'shears',mat:'cloth',vn:cn('양털'),fl:[30,60],dye:1});def(CARPET,'양탄자','wool',{sh:'layer',h:.1,mat:'cloth',vn:cn('양탄자'),fl:[60,20],dye:1});

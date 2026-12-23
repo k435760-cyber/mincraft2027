@@ -62,8 +62,8 @@ function mineTick(down,long=true){mine.pk=mine.k;if(mine.wait>0)mine.wait--;if(m
   if(missT>0||spearT())return;doSwing();if(mine.wait>0)return;const r=rate(h.b,h.m);mine.k+=r;if(mine.t++%4===0){blockSound('hit',h.b,[h.p[0]+.5,h.p[1]+.5,h.p[2]+.5],.35);}if(tickN%2===0)chips(h.b,h.m,h);
   if(mine.k>=1){breakBlock(...h.p);mine.wait=r>=1?0:5;mine.p=null;mine.k=0;mine.pk=0}}
 function breakBlock(x,y,z){const b=get(x,y,z),m=metaAt(x,y,z);if(b===AIR||UNBREAK(b)&&survival()||b===FRAME&&frameOut(x,y,z))return;const s=held(0),t=curTool(),c=[x+.5,y+.5,z+.5],wl=WLOG[b]&&b!==WATER;burst(b,m,x,y,z);blockSound('break',b,c);if(b!==FRAME&&hardOf(b,m)>0)buzz(b===STONE||hardOf(b,m)>1?14:9);
-  if(creative()){if(b===PAINT||b===DPOT||b===BANNER)noSpill(x,y,z,b,m); // both halves go, nothing is dropped
-    if(b===BED2){const f=F4[m&3],q=m&4?-1:1;setBlock(x+f[0]*q,y,z+f[1]*q,AIR,0,1)}if(isDuo(b)&&m&8)setBlock(x,y-1,z,AIR,0,1);const T0=tiles.get(gk(x,y,z));if(T0&&T0.t!=='s'){(T0.s||[]).fill(null);T0.in=T0.fuel=T0.out=null}setBlock(x,y,z,wl?WATER:AIR,0,2);return}
+  if(creative()){if(b===PAINT||b===DPOT||b===BANNER)noSpill(x,y,z,b,m); // both halves go; only what was kept inside falls out
+    if(b===BED2){const f=F4[m&3],q=m&4?-1:1;setBlock(x+f[0]*q,y,z+f[1]*q,AIR,0,1)}if(isDuo(b)&&m&8)setBlock(x,y-1,z,AIR,0,1);setBlock(x,y,z,wl?WATER:AIR,0,2);return}
   stats.mined=(stats.mined||0)+1;if(b===DPOT&&t&&HITWEAR[t.tool]&&!(s.e&&s.e.silk)){const q=tiles.get(gk(x,y,z));if(q)q.br=1}const ok=canHarvest(b,m,t),e=s&&s.e||{};let ice=(b===ICE||b===FROSTED)&&!e.silk;
   if(ok&&!rules.noDrops){for(const[id,n]of dropsOf(b,m,t,{silk:e.silk,fort:e.fortune||0}))if(n>0)dropAt(id,n,x,y,z);const xp=e.silk?0:oreXP(b);if(xp)spawnXP([x+.5,y+.4,z+.5],xp)}
   if(t&&t.dur&&hardOf(b,m)>0&&t.tool!=='bow'&&t.tool!=='rod'&&t.tool!=='shield'&&t.tool!=='flint'&&t.tool!=='cross'&&t.tool!=='brush')wearHand(0,t.tool==='sword'?2:1);exhaust(.005);onBreak(b,m,ok);
@@ -140,8 +140,8 @@ function useMob(m,h){const s=held(h),id=s?s.id:0;if(m.dead)return false;const c=
   if(m.k==='cow'&&id===BUCKET&&m.age>=0){sfx('milk',m.p);turnInto(h,MILK);return true}
   if(m.k==='sheep'&&id===SHEARS&&!m.shorn&&m.age>=0){shearOff(m);wearHand(h);return true}
   if(m.k==='sheep'&&bs(id)===DYE&&m.col!==vr(id)&&!m.shorn){m.col=vr(id);useUp(h);return true}
-  if(m.k==='wolf'){if(!m.owner){if(id===BONE&&m.tgt!=='me'){useUp(h);if(ri(3)===0){m.owner=1;m.hp=20;m.sit=true;m.tgt=null;m.path=null;loveAt(m,7);adv('tame')}else smokeAt(c[0],c[1]+.4,c[2],6,.3);return true}return false}
-    if(m.i.food.includes(id)){const f=IT[id].food;if(m.hp<20){m.hp=Math.min(20,m.hp+2*f);useUp(h);sfx('eat',m.p);return true}}else if(h===0){m.sit=!m.sit;m.path=null;m.tgt=null;return true}}
+  if(m.k==='wolf'){if(!m.owner){if(id===BONE&&m.tgt!=='me'){useUp(h);if(ri(3)===0){m.owner=1;m.hp=maxHp(m);m.sit=true;m.tgt=null;m.path=null;loveAt(m,7);adv('tame')}else smokeAt(c[0],c[1]+.4,c[2],6,.3);return true}return false}
+    if(m.i.food.includes(id)){const f=IT[id].food;if(m.hp<maxHp(m)){m.hp=Math.min(maxHp(m),m.hp+2*f);useUp(h);sfx('eat',m.p);return true}}else if(h===0){m.sit=!m.sit;m.path=null;m.tgt=null;return true}}
   if(m.i.food&&m.i.food.includes(id)&&(!m.i.pet&&m.k!=='wolf'||m.owner)){if(m.age<0){m.age=Math.min(-1,m.age+Math.ceil(-m.age*.1));useUp(h);part('happy',c[0],c[1]+.4,c[2],0,.03,0,14);sfx('eat',m.p,.6);return true}if(m.cd<=0&&!m.love){m.love=600;useUp(h);loveAt(m,7);sfx('eat',m.p,.6);return true}}
   return false}
 // blocks that answer to a click
@@ -183,7 +183,7 @@ function bonemeal(h,x,y,z,b,m,f){const fx=(X,Y,Z)=>{for(let i=0;i<12;i++)part('h
 function useItem(h,s){const more=useItemMore(h,s);if(more!==undefined)return more;const id=s.id,t=IT[id],b=bs(id);
   if(!t){if(b===LILYPAD){const r=rayBlock(eyePos(),dirOf(yaw,pitch),reachB(),1);if(r&&r.b===WATER&&get(r.p[0],r.p[1]+1,r.p[2])===AIR){setBlock(r.p[0],r.p[1]+1,r.p[2],LILYPAD,0,2);useUp(h);blockSound('place',LILYPAD,r.at);doSwing();return true}}return false}
   if(id===BUCKET||id===WBUCKET||id===LBUCKET||b===FBUCKET)return useBucket(h,id,s);
-  if(t.armor!==undefined){const i=t.armor,o=arm[i];arm[i]=s.n>1?mk(id):s;setHeld(h,o);sfx('equip',pos);hudDirty=true;onArmour();return true}
+  if(t.armor!==undefined){const i=t.armor,o=arm[i];if(o&&o.e&&o.e.bind&&survival())return false;arm[i]=s.n>1?mk(id):s;setHeld(h,o);sfx('equip',pos);hudDirty=true;onArmour();return true}
   if(t.food||t.drink){if(t.food&&pl.food>=20&&!t.always&&!creative())return false;startUse(h,32,t.drink?'drink':'eat');return true}
   if(id===BOW){if(!creative()&&!countOf(ARROW)&&!(s.e&&s.e.inf))return false;if(creative()||countOf(ARROW)){startUse(h,72000,'bow');return true}return false}
   if(id===SHIELD){startUse(h,72000,'block');pl.blockT=0;return true}
@@ -223,9 +223,13 @@ function useBed(x,y,z,b,m){if(b===BED2&&!(m&4)){x+=F4[m&3][0];z+=F4[m&3][1]}if(p
   if(!(isNight()||darkN>=4||thunK>.9)){say('밤이나 폭풍우 칠 때만 잘 수 있어요');return true}if(Math.abs(pos[0]-x-.5)>3||Math.abs(pos[2]-z-.5)>3){say('침대가 너무 멀어요');return true}if(survival()&&mobs.some(q=>q.i.evil&&!q.dead&&Math.abs(q.p[0]-x)<8&&Math.abs(q.p[1]-y)<5&&Math.abs(q.p[2]-z)<8)){say('근처에 몬스터가 있어서 잘 수 없어요');return true}
   pl.sleep=1;pl.bed=[x,y,z,b===BED2?m&3:-1];pl.bedBack=pos.slice();placePlayer(x+.5,y+.6,z+.5);pl.sprint=false;pl.fly=false;adv('sleep');return true}
 function sleepTick(){if(!pl.sleep)return;const[x,y,z]=pl.bed,b=get(x,y,z);if(b!==BED2&&b!==BED){wake();return}if(++pl.sleep>100){if(!rules.stopTime)dayT=(fl(dayT/24000)+1)*24000;isRain=false;isThun=false;newWeather();rainK=thunK=0;darkN=skyDark();wake();stats.slept=(stats.slept||0)+1;stats.awake=0}}
-function wake(){if(!pl.sleep)return;pl.sleep=0;const b=pl.bed,s=standNear(b[0],b[1],b[2]);if(s)placePlayer(...s);else placePlayer(b[0]+.5,b[1]+1,b[2]+.5)}
-// a free place to stand beside a bed
-function standNear(x,y,z){for(const dy of[0,1,-1])for(let r=1;r<3;r++)for(let dz=-r;dz<=r;dz++)for(let dx=-r;dx<=r;dx++){const X=x+dx,Y=y+dy,Z=z+dz;if(!SOLID[get(X,Y-1,Z)]||get(X,Y-1,Z)===BED2||get(X,Y-1,Z)===CACTUS||get(X,Y-1,Z)===MAGMA)continue;const S=solidBoxes(X,Y-1,Z),h=S?Math.max(...S.map(a=>a[4])):1;if(h<=1&&isFree(X+.5,Y-1+h,Z+.5,.3,1.8)&&!LIQ[get(X,Y,Z)]&&get(X,Y,Z)!==FIRE)return[X+.5,Y-1+h,Z+.5]}return null}
+function wake(){if(!pl.sleep)return;pl.sleep=0;const b=pl.bed,s=standNear(b[0],b[1],b[2]);if(s)placePlayer(...s);else placePlayer(b[0]+.5,b[1]+.5625,b[2]+.5)}
+// where somebody can stand in this cell: on the ground below it; null: not here
+function footAt(X,Y,Z){const b=get(X,Y-1,Z),q=get(X,Y,Z);if(!SOLID[b]||b===BED2||b===CACTUS||b===MAGMA||b===CAMPFIRE||LIQ[q]||q===FIRE||q===BERRY)return null;const S=solidBoxes(X,Y-1,Z);if(S&&!S.length)return null;const h=S?Math.max(...S.map(a=>a[4])):1;return h<=1&&isFree(X+.5,Y-1+h,Z+.5,.3,1.8)?[X+.5,Y-1+h,Z+.5]:null}
+// a free place to stand: next to it first, farther away only where nothing is in between
+const NEXT8=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]],NEXT16=[];for(let b=-2;b<3;b++)for(let a=-2;a<3;a++)if(Math.max(Math.abs(a),Math.abs(b))===2)NEXT16.push([a,b]);
+function standNear(x,y,z,R=NEXT8){const gap=(X,Y,Z)=>isFree(X+.5,Y+.6,Z+.5,.05,1);for(const dy of[0,1,-1])for(const[a,c]of R){const Y=y+Math.max(dy,0);if(a&&c&&!gap(x+a,Y,z)&&!gap(x,Y,z+c))continue;const s=footAt(x+a,y+dy,z+c);if(s)return s}
+  for(const dy of[0,1,-1])for(const[a,c]of NEXT16){const s=footAt(x+a,y+dy,z+c);if(s&&seeThrough([x+.5,y+1.3,z+.5],[s[0],s[1]+1.3,s[2]]))return s}return null}
 let pendingSpawn=null,awaitGround=true,worldSpawn=[1136,60,1136];
 // after a respawn: wait for the ground, then check the bed
 function groundReady(){if(!awaitGround)return;const c=chunkAt(fl(pos[0]),fl(pos[2]));if(!c||!c.lit)return;for(const[a,b]of F4)if(!loaded(fl(pos[0])+a*8,fl(pos[2])+b*8))return;awaitGround=false;
@@ -237,7 +241,8 @@ function liftOut(){let y=pos[1];for(let i=0;i<H&&!isFree(pos[0],y,pos[2],.3,1.8)
 const mkBoat=(p,y,v=0,box=false)=>mkE('boat',p,[0,0,0],.6875,.5625,{yaw:y,pyaw:y,vy:0,wv:v,s:box?new Array(27).fill(null):null}),mkCart=(p,y,k=0)=>mkE('cart',p,[0,0,0],.49,.7,{yaw:y,pyaw:y,k,s:k===1?new Array(27).fill(null):k===4?new Array(5).fill(null):null});
 // how far the feet of the rider are above what they ride
 const seatY=e=>e.i?e.i.mount||0:-.4125;
-function dismount(){const e=pl.ride;if(!e)return;pl.ride=null;if(e.i)e.jc=0;const s=e.i?standNear(fl(e.p[0]),fl(e.p[1]+.1),fl(e.p[2])):standNear(fl(e.p[0]),fl(e.p[1])+1,fl(e.p[2]))||standNear(fl(e.p[0]),fl(e.p[1]),fl(e.p[2]));if(s&&(e.t==='boat'||e.i))placePlayer(...s);else placePlayer(e.p[0],e.p[1]+e.h+.05,e.p[2])}
+// off to the side of what one rides, else before or behind it; on top of it only when there is room
+function dismount(){const e=pl.ride;if(!e)return;pl.ride=null;if(e.i)e.jc=0;const q=e.p,sn=Math.sin(e.yaw),cs=Math.cos(e.yaw),R=NEXT8.slice().sort((a,b)=>Math.abs(a[0]*sn+a[1]*cs)-Math.abs(b[0]*sn+b[1]*cs)),s=standNear(fl(q[0]),fl(q[1]+(e.t==='boat'&&e.wet?.6:.1)),fl(q[2]),R),top=q[1]+e.h+.05;if(s)placePlayer(...s);else placePlayer(q[0],isFree(q[0],top,q[2],.3,1.8)?top:q[1]+.01,q[2])}
 const ridePos=()=>{const e=pl.ride;return[lerp(e.pp[0],e.p[0],alpha),lerp(e.pp[1],e.p[1],alpha)+seatY(e)+1.62,lerp(e.pp[2],e.p[2],alpha)]};
 function rideTick(){const e=pl.ride;if(e.dead||inp.sneak&&!pl.sneakHold){dismount();return}pl.sneakHold=false;ppos[0]=pos[0];ppos[1]=pos[1];ppos[2]=pos[2];pos[0]=e.p[0];pos[1]=e.p[1]+seatY(e);pos[2]=e.p[2];vel.fill(0);pl.fallD=0;pl.h=1.8;pl.eye=pl.peye=1.62;pl.ground=true;pl.water=0;pl.headW=false;pl.bodyYaw=e.yaw;if(e.i){const y=pos[1]+1.62,w=surf(fl(pos[0]),fl(y),fl(pos[2]),false);if(w>0&&y<fl(y)+w)dismount()}}
 function boatTick(e){e.pyaw=e.yaw;const me=pl.ride===e;let w=0;{const x0=fl(e.p[0]-e.w),x1=fl(e.p[0]+e.w),z0=fl(e.p[2]-e.w),z1=fl(e.p[2]+e.w);for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++)for(let y=fl(e.p[1]);y<=fl(e.p[1]+.6);y++){const s=surf(x,y,z,false);if(s>0)w=Math.max(w,y+s-e.p[1])}}e.wet=w>0;const g=get(fl(e.p[0]),fl(e.p[1]-.1),fl(e.p[2])),k=w>0?.9:e.ground?slipOf(g):.9;

@@ -1,9 +1,11 @@
 {
 // ---------- Core helpers ----------
-const VER=13;
+const VER=14;
 const CS=16,H=128,NC=142,W=CS*NC,CV=CS*CS*H; // the world is 2272 x 2272 x 128 blocks, stored in 16 x 16 columns
 const fl=Math.floor,rnd=()=>Math.random(),ri=n=>Math.random()*n|0,rr=(a,b)=>a+Math.random()*(b-a);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,$=id=>document.getElementById(id);
+// runs one part of the game; when it fails that is told once and everything else goes on
+const lone=(f,a)=>{try{return f(a)}catch(e){oops(e)}};
 function rng(seed){let s=seed>>>0||1;return()=>{s^=s<<13;s^=s>>>17;s^=s<<5;return(s>>>0)/4294967296}}
 const strSeed=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0};
 // Korean particle: picks 을/를, 이/가 ... from the last syllable

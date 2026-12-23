@@ -101,7 +101,7 @@ function drawFrame(al,now){
   gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   gl.useProgram(P_.p);NAMES.length=0;const far=Math.min(96,RD*16)**2;
   if(opt.blob){gl.depthMask(false);for(const m of mobs)if((m.p[0]-CAM[0])**2+(m.p[2]-CAM[2])**2<1600&&!m.dead&&!mobFx(m,'invis'))spotShadow(lerp(m.pp[0],m.p[0],al),lerp(m.pp[1],m.p[1],al),lerp(m.pp[2],m.p[2],al),m.w*1.25*(m.age<0?.5:1),.5);for(const e of ents)if((e.t==='item'||e.t==='xp')&&(e.p[0]-CAM[0])**2+(e.p[2]-CAM[2])**2<600)spotShadow(lerp(e.pp[0],e.p[0],al),lerp(e.pp[1],e.p[1],al),lerp(e.pp[2],e.p[2],al),.16,.6);if(third&&!title&&!pl.sleep&&!pl.ef.invis&&!spec())spotShadow(lerp(ppos[0],pos[0],al),lerp(ppos[1],pos[1],al),lerp(ppos[2],pos[2],al),.42,.5);flushDyn(P_);gl.depthMask(true)}
-  for(const m of mobs)if((m.p[0]-CAM[0])**2+(m.p[2]-CAM[2])**2<far&&seen(m.p,m.h+1))drawMob(m,al);drawEnts(al);drawExtras(al);drawSelf(al);flushDyn(P_);
+  for(const m of mobs)if((m.p[0]-CAM[0])**2+(m.p[2]-CAM[2])**2<far&&seen(m.p,m.h+1))try{drawMob(m,al)}catch(e){oops(e);GHOST=false;SINK=null}drawEnts(al);drawExtras(al);drawSelf(al);flushDyn(P_);
   drawTexts(mvp);drawPics(mvp,al);gl.useProgram(P_.p);gl.depthMask(false);drawCracks(al);drawOutline();flushDyn(P_);gl.depthMask(true);if(underK===1)drawParts(al),flushDyn(P_);
   drawSections(P_,true);gl.depthMask(false);if(underK!==1)drawParts(al);if(underK<1)precip(sec);drawBolt();flushDyn(P_);gl.depthMask(true);
   drawHand(al);if(dyN){gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniform1f(U.shOn,0);const HM=mul(persp(70*DEG,asp,.05,100),V);flushDyn(P_,HM);drawHandMaps(HM)}

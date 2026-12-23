@@ -1,5 +1,5 @@
 // ---------- How the newer creatures think and move ----------
-const kindOf=m=>m.i.like||m.k,maxHp=m=>m.mhp||(m.k==='wolf'&&m.owner?40:m.i.hp),isHorse=m=>m.k==='horse'||m.k==='donkey'||m.k==='mule';
+const kindOf=m=>m.i.like||m.k,maxHp=m=>m.mhp||(m.k==='wolf'&&m.owner?40:m.k==='slime'?m.size**2:m.i.hp),isHorse=m=>m.k==='horse'||m.k==='donkey'||m.k==='mule';
 const HARMP=[3,5,7,11,4],r3=()=>Math.random()+Math.random()+Math.random();
 // what a creature is born with, unless it is already known
 const BORN={
@@ -22,8 +22,8 @@ function batSpot(c){const x=c.cx*16+ri(16),z=c.cz*16+ri(16),y=2+ri(SEA-4);if(get
 let rayT=0;function rayWatch(){if((rayT-=20)>0)return;rayT=(60+ri(60))*20;if(!DIFF||!survival()||pl.sleep||!isNight()||pos[1]<SEA||!skyOpen(...eyePos())||ri(Math.max(1,stats.awake||0))<72000||Math.random()*3>[0,1,2.2,3][DIFF])return;const x=pos[0]+rr(-10,10),y=pos[1]+20+ri(15),z=pos[2]+rr(-10,10);if(!isFree(x,y,z,1,1))return;for(let i=1+ri(DIFF+1);i>0;i--)spawnMob('phantom',x+rr(-1,1),y+rr(0,2),z+rr(-1,1))}
 // ---------- what a saved creature has to keep besides the usual ----------
 const XK=['mk','mhp','spd','jmp','temp','sad','ha','stung','dust','hive','job','made','bare','ramT','keep','gear','hold','home','lead','heal','work','bell','tr','lvl','txp','gos','food','slept','rs','rsD','pack','stay'];
-function packX(m){const o={};let n=0;for(const k of XK)if(m[k]){o[k]=m[k];n=1}if(m.s){o.bx=packL(m.s);n=1}if(pl.ride===m)o.rd=n=1;return n?o:undefined}
-function unpackX(x){if(!x)return{};const{bx,rd,...o}=x;if(bx)o.s=unL(bx,15);return o}
+function packX(m){const o={};let n=0;for(const k of XK)if(m[k]||k==='mk'&&m[k]===0){o[k]=m[k];n=1}if(m.s){o.bx=packL(m.s);n=1}if(pl.ride===m)o.rd=n=1;return n?o:undefined}
+function unpackX(x,k){if(!x)return{};const{bx,rd,...o}=x;if(k==='horse')o.mk??=0;if(bx)o.s=unL(bx,15);return o}
 // ---------- steering in water and in the air ----------
 const wayTo=(m,t)=>{const d=[t[0]-m.p[0],t[1]-m.p[1]-m.h*.5,t[2]-m.p[2]],n=Math.hypot(...d)||1;return[d[0]/n,d[1]/n,d[2]/n,n]};
 const headFor=(m,q)=>{const v=m.v,h=Math.hypot(v[0],v[2]);if(h>.004)turnTo(m,Math.atan2(-v[0],-v[2]),q);m.tilt=clamp(Math.atan2(v[1],h+.02),-1,1)};
@@ -99,7 +99,7 @@ const pairOk=(a,b)=>a.k===b.k&&a.k!=='mule'||a.k==='horse'&&b.k==='donkey'||a.k=
 function courtship(m){m.love--;if(m.love%10===0)loveAt(m,1);let o=null,bd=9;for(const q of mobs)if(q!==m&&pairOk(m,q)&&q.love>0&&!q.dead){const d=dist3(q.p,m.p);if(d<bd){bd=d;o=q}}if(!o)return null;if(bd<m.w+o.w+.8){if((m.mt=(m.mt||0)+1)>40){birth(m,o);return null}}return o}
 const loveAt=(m,n)=>{for(let i=0;i<n;i++)part('heart',m.p[0]+rr(-m.w,m.w)*2,m.p[1]+.5+Math.random()*m.h,m.p[2]+rr(-m.w,m.w)*2,0,.1,0,16)};
 function birth(m,o){m.love=o.love=0;m.mt=0;m.cd=o.cd=6000;const k=m.k===o.k?m.k:'mule',b=spawnMob(k,(m.p[0]+o.p[0])/2,m.p[1],(m.p[2]+o.p[2])/2,{age:-24000,col:m.k==='sheep'?mixDye(m.col,o.col):Math.random()<.5?m.col:o.col});
-  if(b){if(m.owner)b.owner=1;if(isHorse(b)){const mix=(f,lo,hi)=>clamp(((m[f]||lo)+(o[f]||lo)+rr(lo,hi))/3,lo,hi);b.mhp=Math.round(mix('mhp',15,30));b.hp=b.mhp;if(k!=='donkey'){b.spd=mix('spd',.1125,.3375);b.jmp=mix('jmp',.4,1)}b.mk=ri(3);b.owner=0;b.temp=0}if(m.k==='bee')b.hive=m.hive}spawnXP(m.p,rint(1,7));adv('breed')}
+  if(b){if(m.owner){b.owner=1;b.hp=maxHp(b)}if(isHorse(b)){const mix=(f,lo,hi)=>clamp(((m[f]||lo)+(o[f]||lo)+rr(lo,hi))/3,lo,hi);b.mhp=Math.round(mix('mhp',15,30));b.hp=b.mhp;if(k!=='donkey'){b.spd=mix('spd',.1125,.3375);b.jmp=mix('jmp',.4,1)}b.mk=ri(3);b.owner=0;b.temp=0}if(m.k==='bee')b.hive=m.hive}spawnXP(m.p,rint(1,7));adv('breed')}
 // ---------- the night ray circles high above those who do not sleep, then dives ----------
 function rayTick(m){const ok=!pl.dead&&!creative()&&DIFF>0,d=plDist(m);if(!m.an)m.an=[pos[0],pos[1]+20+ri(8),pos[2]];if(m.cat===undefined||(tickN+m.uid)%20===0)m.cat=mobs.some(q=>q.k==='cat'&&!q.dead&&dist3(q.p,pos)<16);
   if(m.dive){const a=wayTo(m,[pos[0],pos[1]+.9,pos[2]]);flyTo(m,a,.85,.14,.4);if(!ok||m.cat||m.hurtT>0||m.hitX||m.hitZ||m.hitY||m.diveT--<0)m.dive=0;else if(touching(m,.25)&&m.atk<=0){m.atk=20;hitPlayer(m,m.i.dmg[DIFF-1]);sfx('mob',m.p,.8,{k:'phantom',how:'idle'});m.dive=0}if(!m.dive)m.next=160+ri(80)}
@@ -133,7 +133,7 @@ function preyOn(m,ks){if(!m.foe&&ks&&(tickN+m.uid)%20===0)m.foe=foeOf(m,ks,16);c
   if(m.i.bow){m.look=f;if(dist3(f.p,m.p)<15&&canMobSee(m,f)){m.path=null;turnTo(m,Math.atan2(-(f.p[0]-m.p[0]),-(f.p[2]-m.p[2])),.3);if(m.atk<=0&&(m.see=(m.see||0)+1)>20){m.atk=40;m.see=0;bowAt(m,[f.p[0],f.p[1]+f.h*.33,f.p[2]])}return 0}if((tickN+m.uid)%10===0||!m.path)goTo(m,...f.p,1,4);return 1}
   return foeFight(m,1,q=>{hurtMob(q,(m.i.dmg||[2,3,4])[Math.max(0,DIFF-1)],m.p,m,.4);if(q.dead&&q.k==='villager'&&kindOf(m)==='zombie'&&Math.random()<[0,0,.5,1][DIFF])fallsIll(q)})}
 // a villager killed by a zombie gets up again as one
-function fallsIll(q){q.rm=q.gone=true;const z=spawnMob('zvillager',...q.p,{job:q.job||0,baby:q.age<0?1:0,nm:q.nm,keep:1,yaw:q.yaw,tr:q.tr,lvl:q.lvl,txp:q.txp,gos:q.gos});if(z)mobSound(z,'hurt')}
+function fallsIll(q){q.rm=q.gone=true;const z=spawnMob('zvillager',...q.p,{job:q.job||0,baby:q.age<0?1:0,nm:q.nm,keep:1,yaw:q.yaw,tr:q.tr,lvl:q.lvl,txp:q.txp,gos:q.gos},1e9);if(z)mobSound(z,'hurt')}
 // long under water: a zombie becomes a water zombie, one of the desert first an ordinary one
 function soaking(m,u){const s=m.sunk||0;m.sunk=u||s>600?s+1:0;if(m.sunk>=900)turnKind(m,m.k==='husk'?'zombie':'drowned')}
 function turnKind(m,k){const f=m.hp/maxHp(m);m.k=k;m.i=MK[k];m.mhp=undefined;m.hp=Math.max(1,f*m.i.hp);m.path=null;m.sunk=0;sizeMob(m);mobSound(m,'hurt')}
@@ -141,7 +141,7 @@ function turnKind(m,k){const f=m.hp/maxHp(m);m.k=k;m.i=MK[k];m.mhp=undefined;m.h
 const foeOf=(m,ks,R)=>{let b=null,bd=R;for(const q of mobs)if(!q.dead&&q!==m&&ks(q)){const d=dist3(q.p,m.p);if(d<bd&&Math.abs(q.p[1]-m.p[1])<8){bd=d;b=q}}return b};
 function foeFight(m,sp,hit,R=24){const f=m.foe;if(!f||f.dead||f.rm||dist3(f.p,m.p)>R){m.foe=null;m.path=null;return 1}m.look=f;const dx=f.p[0]-m.p[0],dz=f.p[2]-m.p[2],d=Math.hypot(dx,dz);if((tickN+m.uid)%8===0||!m.path)goTo(m,...f.p,sp,1);if(d<m.w+f.w+.6&&Math.abs(f.p[1]-m.p[1])<2.2&&m.atk<=0){m.atk=20;m.swing=8;hit(f)}return sp}
 // ---------- animals that live with people ----------
-function petStay(m,far=5){if(m.sit){m.path=null;return 0}const d=plDist(m);if(d>12&&pl.ground&&!pl.dead&&!m.lead){for(let i=0;i<10;i++){const x=fl(pos[0])+ri(7)-3,z=fl(pos[2])+ri(7)-3,y=fl(pos[1]);if(Math.abs(x-pos[0])+Math.abs(z-pos[2])>2&&standCost(x,y,z,false)===0){m.p=[x+.5,y,z+.5];m.pp=m.p.slice();m.path=null;break}}}else if(d>far&&!pl.dead&&(tickN%10===m.uid%10||!m.path))goTo(m,pos[0],pos[1],pos[2],1.2,2);else if(d<4&&m.path&&m.pi>0&&!m.wan)m.path=null;return null}
+function petStay(m,far=5){if(m.sit){m.path=null;return 0}const d=plDist(m);if(d>12&&pl.ground&&!pl.dead&&!m.lead){for(let i=0;i<10;i++){const x=fl(pos[0])+ri(7)-3,z=fl(pos[2])+ri(7)-3,y=fl(pos[1]);if(Math.abs(x-pos[0])+Math.abs(z-pos[2])>2&&standCost(x,y,z,false)===0){m.p=[x+.5,y,z+.5];m.pp=m.p.slice();m.path=null;break}}}else if(d>far&&!pl.dead&&!m.lead&&(tickN%10===m.uid%10||!m.path))goTo(m,pos[0],pos[1],pos[2],1.2,2);else if(d<4&&m.path&&m.pi>0&&!m.wan)m.path=null;return null}
 const shy=(m,R,sp)=>{if(pl.dead||creative()||plDist(m)>=R*(pl.sneak?.8:1))return false;if(!m.path||(tickN+m.uid)%15===0)flee(m,pos,sp);return true};
 const hunt=(m,ks,R,dmg,sp)=>{if(!m.foe&&ri(80)===0)m.foe=foeOf(m,ks,R);return m.foe?foeFight(m,sp,f=>hurtMob(f,dmg,m.p,null,.3),R+6):0};
 const THINK={
@@ -170,7 +170,7 @@ const THINK={
  witch:witchThink,drowned:drownedThink,villager:folkThink,trader:folkThink,zvillager:m=>{if(m.heal>0)curing(m);return evilThink(m)}};
 // a zombie of the village gets well: weakness, then a golden apple, then some minutes; bars and beds near by help
 function curing(m){let k=1;if(ri(100)===0){const[x,y,z]=m.p.map(fl);let n=0;for(let a=x-4;a<x+4&&n<14;a++)for(let b=y-4;b<y+4&&n<14;b++)for(let c=z-4;c<z+4&&n<14;c++){const q=get(a,b,c);if(q===IRONBARS||q===BED2){n++;if(Math.random()<.3)k++}}}
-  if(tickN%4===0)swirl(m.p,m.w,m.h,'#c0392b');if((m.heal-=k)>0)return;m.rm=m.gone=true;const v=spawnMob('villager',...m.p,{job:m.job||0,age:m.baby?-24000:0,nm:m.nm,keep:1,yaw:m.yaw,tr:m.tr,lvl:m.lvl,txp:m.txp,gos:m.gos});if(v){heard(v,0,20,20);heard(v,1,25,25);sfx('level',m.p,.5);loveAt(v,7);if(plDist(v)<64)adv('cure')}}
+  if(tickN%4===0)swirl(m.p,m.w,m.h,'#c0392b');if((m.heal-=k)>0)return;m.rm=m.gone=true;const v=spawnMob('villager',...m.p,{job:m.job||0,age:m.baby?-24000:0,nm:m.nm,keep:1,yaw:m.yaw,tr:m.tr,lvl:m.lvl,txp:m.txp,gos:m.gos},1e9);if(v){heard(v,0,20,20);heard(v,1,25,25);sfx('level',m.p,.5);loveAt(v,7);if(plDist(v)<64)adv('cure')}}
 const canMobSee=(a,b)=>seeThrough(mobEye(a),[b.p[0],b.p[1]+b.h*.7,b.p[2]]);
 // ---------- horses: wild ones throw you off until they trust you ----------
 function horseThink(m){if(m.eatT>0)m.eatT--;if(m.rear>0)m.rear--;if(pl.ride===m){m.path=m.owner&&m.sad?null:m.path;if(!m.owner){if(!m.path||ri(30)===0)wander(m,8,1.2);if(ri(50)===0){if(ri(100)<(m.temp||0)){m.owner=1;loveAt(m,7);adv('tame');say(jo(m.i.n,'이','가')+' 마음을 열었어요')}else{m.temp=Math.min(100,(m.temp||0)+5);m.rear=14;mobSound(m,'hurt');dismount();smokeAt(m.p[0],m.p[1]+1.2,m.p[2],6,.4)}}return 1.4*(m.spd||.2)/m.i.s}return m.sad?0:animalThink(m)*(m.spd||.2)/m.i.s}
@@ -209,7 +209,7 @@ function useMobMore(m,h,s,id,c){const baby=m.age<0,fed=()=>{useUp(h);sfx('eat',m
   if(m.i.folk&&id!==NAMETAG&&bs(id)!==SPAWNEGG)return askFolk(m)||undefined;
   if(id===NAMETAG&&s.nm){m.nm=s.nm;useUp(h);sfx('page',m.p,.5);return true}
   if(bs(id)===SPAWNEGG&&FR[vr(id)]===m.k&&(m.i.food&&!m.i.fish||kindOf(m)==='zombie')){const b=spawnMob(m.k,...m.p,kindOf(m)==='zombie'?{baby:1,nm:s.nm}:{age:-24000,col:m.col,nm:s.nm,owner:m.k==='wolf'||m.i.pet?m.owner:0});if(b)useUp(h);return true}
-  if(m.lead){const w=m.lead;m.lead=null;if(!creative()||w!=='me')spawnItem(mk(LEAD),[m.p[0],m.p[1]+.4,m.p[2]]);sfx('pop',m.p,.5);return true}if(id===LEAD&&leadOk(m)){m.lead='me';useUp(h);sfx('place',m.p,.5,{b:WOOL});return true}
+  if(m.lead==='me'&&!(id&&(m.i.food||[]).includes(id))){m.lead=null;if(!creative())spawnItem(mk(LEAD),[m.p[0],m.p[1]+.4,m.p[2]]);sfx('pop',m.p,.5);return true}if(id===LEAD&&leadOk(m)&&!m.lead){m.lead='me';useUp(h);sfx('place',m.p,.5,{b:WOOL});return true}
   if(m.i.fish&&id===WBUCKET){m.rm=m.dead=m.gone=true;sfx('fill',m.p);turnInto(h,FBUCKET+1000*FISHK.indexOf(m.k));adv('fishb');return true}
   if(m.k==='goat'&&id===BUCKET&&!baby){sfx('milk',m.p);turnInto(h,MILK);return true}
   if(m.k==='snowman'&&id===SHEARS&&!m.bare){m.bare=1;spawnItem(mk(PUMPKIN+1000),[m.p[0],m.p[1]+1.7,m.p[2]]);sfx('shear',m.p);wearHand(h);return true}

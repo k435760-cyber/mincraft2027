@@ -1,6 +1,6 @@
 // ---------- More creatures ----------
 // lure: only tempts, neu: fights back, nox: leaves no experience, pet: listens to its owner, sm: small ones are half as big
-const RAYSKIN=530,FBUCKET=567,SCUTE=568,THELM=569,FISHK=['cod','salmon','tropical','pufferfish'];reg(RAYSKIN,'밤가오리 막','ray_skin');BREWS.delete(1000+FEATHER);BREWS.set(1000+RAYSKIN,34);
+const RAYSKIN=530,FBUCKET=567,SCUTE=568,THELM=569,FISHK=['cod','salmon','tropical','pufferfish'];reg(RAYSKIN,'밤가오리 막','ray_skin');BREWS.delete(1000+FEATHER);BREWS.set(1000+RAYSKIN,34);BREWI.add(RAYSKIN);BREWI.delete(FEATHER);
 reg(HARMOR,'가죽 말 갑옷','harmor_leather',{stack:1,vn:['가죽','철','금','다이아몬드','구리'].map(n=>n+' 말 갑옷'),tv:['leather','iron','gold','diamond','copper'].map(n=>'harmor_'+n)});
 reg(FBUCKET,'대구가 든 양동이','bucket_cod',{stack:1,vn:['대구','연어','열대어','복어'].map(n=>jo(n,'이','가')+' 든 양동이'),tv:['bucket_cod','bucket_salmon','bucket_tropical','bucket_puffer']});
 reg(SCUTE,'거북 등딱지','scute');reg(THELM,'거북 등딱지 투구','turtle_helmet',{armor:0,pts:2,dur:275,tough:0,mt:'turtle',ench:9});sp(['CCC','C C'],{C:SCUTE},THELM);

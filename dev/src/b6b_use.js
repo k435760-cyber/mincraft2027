@@ -36,7 +36,7 @@ const scrapings=(x,y,z,tn)=>{for(let i=0;i<18;i++){const d=DIRS[ri(6)];part('spa
 const spying=()=>useKind==='spy'&&pl.useT>0&&third===0&&!title;
 // things used in the air
 function useItemMore(h,s){const id=s.id,k=bs(id),nw=useItemNew(h,s);if(nw!==undefined)return nw;
-  if(k===BOAT||k===CBOAT){const r=rayBlock(eyePos(),dirOf(yaw,pitch),5,1);if(!r)return false;mkBoat([r.at[0],r.at[1]+(LIQ[r.b]?-.1:0),r.at[2]],yaw,vr(id),k===CBOAT);useUp(h);doSwing();sfx('place',r.at,.8,{b:PLANKS});return true}
+  if(k===BOAT||k===CBOAT){const r=rayBlock(eyePos(),dirOf(yaw,pitch),5,1);if(!r)return false;const P=[r.at[0],r.at[1]+(LIQ[r.b]?-.1:0),r.at[2]];if(!isFree(...P,.6875,.5625)){const n=r.n||[0,0,0];for(let i=0;i<3;i+=2)P[i]+=n[i]*.69;if(!isFree(...P,.6875,.5625))return false}mkBoat(P,yaw,vr(id),k===CBOAT);useUp(h);doSwing();sfx('place',r.at,.8,{b:PLANKS});return true}
   if(k===SPAWNEGG){const r=rayBlock(eyePos(),dirOf(yaw,pitch),reachB(),1);if(!r||r.b!==WATER)return false;const m=spawnMob(FR[vr(id)],r.p[0]+.5,r.p[1]+.05,r.p[2]+.5,{yaw:yaw+Math.PI,nm:s.nm});if(m){useUp(h);doSwing()}return !!m}
   if(id===CARROD){const m=pl.ride;if(!m||m.k!=='pig'||m.boost>0)return false;m.boost=m.boostN=140+ri(841);const d=(s.d||0)+7;if(survival()&&d>=IT[CARROD].dur)turnInto(h,ROD);else wearHand(h,7);doSwing();return true}
   if(id===SPYGLASS){startUse(h,1200,'spy');sfx('spy',pos,.6);return true}

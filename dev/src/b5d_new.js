@@ -35,7 +35,7 @@ let artBusy=false;
 // the whole picture comes down when one part of it goes
 function artGone(x,y,z,m){if(artBusy)return;const[X,Y,Z]=paintCell(x,y,z,m),r=F4[CCW4[m&3]],t=tiles.get(gk(X,Y,Z)),A=t&&ARTS[t.a];if(!A)return;artBusy=true;for(let j=0;j<A[2];j++)for(let i=0;i<A[1];i++){const a=X+r[0]*i,c=Z+r[1]*i;if(a===x&&Y+j===y&&c===z)continue;if(get(a,Y+j,c)===PAINT&&metaAt(a,Y+j,c)===(m&3|i<<2|j<<4))setBlock(a,Y+j,c,AIR)}artBusy=false}
 // before somebody in creative mode takes one away: nothing falls out
-function noSpill(x,y,z,b,m){const p=b===PAINT?paintCell(x,y,z,m):[x,y,z],t=tiles.get(gk(...p));if(t){if(t.s)t.s.fill(null);t.nd=1}}
+function noSpill(x,y,z,b,m){const p=b===PAINT?paintCell(x,y,z,m):[x,y,z],t=tiles.get(gk(...p));if(t){if(t.s&&b!==DPOT)t.s.fill(null);t.nd=1}}
 // ---------- what hoppers and comparators see ----------
 function boxNew(x,y,z,b){switch(b){case DPOT:return boxL([chestRec(x,y,z).s]);case WSHELF:{const t=chestRec(x,y,z);return{n:3,get:i=>t.s[i],set:(i,v)=>setSlot(t,i,v),may:()=>true,out:()=>true}}
   case CHSHELF:{const t=chestRec(x,y,z);return{n:6,get:i=>t.s[i],set:(i,v)=>{setSlot(t,i,v);t.l=i+1;shelfMeta(x,y,z,t)},may:(i,s)=>!t.s[i]&&isBookish(s.id),out:()=>true}}}return null}
@@ -87,14 +87,14 @@ function crossFire(h){const s=held(h),ld=s.ld,E=s.e||{},e=eyePos();delete s.ld;h
 // ---------- spears ----------
 const spearT=()=>{const s=held(0);return s&&isSpear(s.id)?IT[s.id]:null},SPM=[.7,.82,.82,.95,.7,1.075];
 // everything along the point, near ones first; too close does not count
-function inLine(R,g,near){const o=eyePos(),d=dirOf(yaw,pitch),h=rayBlock(o,d,R,2),L=[];const mx=h?h.t:R;for(const m of mobs){if(m.dead||m===pl.ride)continue;const r=rayBox(o,d,entBox(m,g),mx);if(r&&r[0]>=near)L.push([r[0],m])}return L.sort((a,b)=>a[0]-b[0]).map(q=>q[1])}
+function inLine(R,box,near){const o=eyePos(),d=dirOf(yaw,pitch),h=rayBlock(o,d,R,2),L=[];const mx=h?h.t:R;for(const m of mobs){if(m.dead||m===pl.ride)continue;const r=rayBox(o,d,entBox(m,box(m)),mx);if(r&&r[0]>=near)L.push([r[0],m])}return L.sort((a,b)=>a[0]-b[0]).map(q=>q[1])}
 function jab(){const s=held(0),t=IT[s.id],c=charge(),E=s.e||{};doSwing();sfx('jab',pos,.6);if(aimMob&&aimMob.t){hitThing(aimMob);pl.atkT=0;return}
-  let n=(t.dmg+(hasEf('strength')?3*hasEf('strength'):0)-(hasEf('weak')?4:0))*(.2+c*c*.8);const L=inLine(creative()?5.5:4.5,helpBox(aimMob||{})||0,1);pl.atkT=0;if(E.lunge&&c>.9&&pl.food>6&&!pl.ride){const f=dirOf(yaw,Math.max(-.2,pitch)),k=.38+.3*E.lunge;vel[0]+=f[0]*k;vel[1]+=f[1]*k*.7+(pl.ground?.08:0);vel[2]+=f[2]*k;exhaust(4*E.lunge);wearHand(0)}
+  let n=(t.dmg+(hasEf('strength')?3*hasEf('strength'):0)-(hasEf('weak')?4:0))*(.2+c*c*.8);const L=inLine(creative()?5.5:4.5,helpBox,1);pl.atkT=0;if(E.lunge&&c>.9&&pl.food>6&&!pl.ride){const f=dirOf(yaw,Math.max(-.2,pitch)),k=.38+.3*E.lunge;vel[0]+=f[0]*k;vel[1]+=f[1]*k*.7+(pl.ground?.08:0);vel[2]+=f[2]*k;exhaust(4*E.lunge);wearHand(0)}
   if(!L.length){if(survival())missT=10;return}let hit=0;for(const m of L){let x=0;if(E.sharp)x+=.5*E.sharp+.5;if(E.smite&&m.i.undead)x+=2.5*E.smite;if(E.bane&&(kindOf(m)==='spider'||m.k==='bee'))x+=2.5*E.bane;if(hurtMob(m,Math.max(0,n+x*c),pos,'me',.4+(E.knock||0)*.4)){hit++;if(E.fire)m.fire=Math.max(m.fire||0,E.fire*80)}}
   if(hit){sfx(c>.85?'hit':'hitweak',L[0].p,.8);wearHand(0);exhaust(.1);buzz(12)}}
 const speedOf=()=>pl.ride?[pl.ride.p[0]-pl.ride.pp[0],pl.ride.p[1]-pl.ride.pp[1],pl.ride.p[2]-pl.ride.pp[2]]:[pos[0]-ppos[0],pos[1]-ppos[1],pos[2]-ppos[2]];
 // with the point held out the speed of both decides
-function spearTick(used,s){if(used<8)return;const d=dirOf(yaw,pitch),v=speedOf();for(const m of inLine(4.5,.15,.6)){if(tickN-(m.spT??-99)<10)continue;const w=[m.p[0]-m.pp[0],m.p[1]-m.pp[1],m.p[2]-m.pp[2]],sp=((v[0]-w[0])*d[0]+(v[1]-w[1])*d[1]+(v[2]-w[2])*d[2])*20;if(sp<4.4)continue;const E=s.e||{},n=fl(sp*SPM[s.id-SPEAR0])+(E.sharp?.5*E.sharp+.5:0);m.spT=tickN;if(hurtMob(m,n,pos,'me',sp>5?.8+(E.knock||0)*.4:.2)){sfx('hitkb',m.p,1);buzz(24);wearHand(useHand);if(E.fire)m.fire=Math.max(m.fire||0,E.fire*80);for(let i=0;i<10;i++)part('crit',m.p[0]+rr(-.3,.3),m.p[1]+rr(.4,m.h),m.p[2]+rr(-.3,.3),rr(-.12,.12),rr(0,.18),rr(-.12,.12),12);adv('charge')}}}
+function spearTick(used,s){if(used<8)return;const d=dirOf(yaw,pitch),v=speedOf();for(const m of inLine(4.5,()=>.15,.6)){if(tickN-(m.spT??-99)<10)continue;const w=[m.p[0]-m.pp[0],m.p[1]-m.pp[1],m.p[2]-m.pp[2]],sp=((v[0]-w[0])*d[0]+(v[1]-w[1])*d[1]+(v[2]-w[2])*d[2])*20;if(sp<4.4)continue;const E=s.e||{},n=fl(sp*SPM[s.id-SPEAR0])+(E.sharp?.5*E.sharp+.5:0);m.spT=tickN;if(hurtMob(m,n,pos,'me',sp>5?.8+(E.knock||0)*.4:.2)){sfx('hitkb',m.p,1);buzz(24);wearHand(useHand);if(E.fire)m.fire=Math.max(m.fire||0,E.fire*80);for(let i=0;i<10;i++)part('crit',m.p[0]+rr(-.3,.3),m.p[1]+rr(.4,m.h),m.p[2]+rr(-.3,.3),rr(-.12,.12),rr(0,.18),rr(-.12,.12),12);adv('charge')}}}
 // ---------- a hand that keeps doing something; true: it was one of these ----------
 let holdOff=false; // the button must be let go before the next use
 function usingNew(left,s){const used=pl.useMax-left;switch(useKind){
