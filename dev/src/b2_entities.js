@@ -1,6 +1,6 @@
 // ---------- Particles ----------
 const PT=[];let partK=1; // partK: share of particles to show (settings)
-const PINFO={crumb:{g:.04,s:.1},smoke:{g:-.004,s:.18,t:'smoke',sh:1},puff:{g:-.002,s:.17,t:'puff',sh:1},flame:{g:0,s:.12,t:'flame',k:3,sh:1},crit:{g:.02,s:.13,t:'crit',k:3},heart:{g:0,s:.7,t:'heart',k:3,f:.86},dmgh:{g:.02,s:.38,t:'heart_d',k:3,f:.7},angry:{g:0,s:.2,t:'angry',k:3},bubble:{g:-.002,s:.09,t:'bubble'},splash:{g:.04,s:.1,t:'splash'},spark:{g:0,s:.06,t:'spark',k:3},happy:{g:-.001,s:.13,t:'spark',k:3},note:{g:-.004,s:.22,t:'note_p',k:3},lava:{g:.03,s:.12,t:'spark',k:3},sweep:{g:0,s:1,t:'sweep',k:3},boom:{g:0,s:1.6,t:'puff',k:3},redp:{g:-.0005,s:.11,t:'spark',k:3},ench:{g:0,s:.1,t:'crit',k:3},drip:{g:.02,s:.09,t:'splash'},snow:{g:.02,s:.09,t:'flake'}};
+const PINFO={crumb:{g:.04,s:.1},smoke:{g:-.004,s:.18,t:'smoke',sh:1},puff:{g:-.002,s:.17,t:'puff',sh:1},flame:{g:0,s:.12,t:'flame',k:3,sh:1},crit:{g:.02,s:.13,t:'crit',k:3},heart:{g:0,s:.7,t:'heart',k:3,f:.86},dmgh:{g:.02,s:.38,t:'heart_d',k:3,f:.7},angry:{g:0,s:.2,t:'angry',k:3},bubble:{g:-.002,s:.09,t:'bubble'},splash:{g:.04,s:.1,t:'splash'},spark:{g:0,s:.06,t:'spark',k:3},happy:{g:-.001,s:.13,t:'spark',k:3},note:{g:-.004,s:.22,t:'note_p',k:3},lava:{g:.03,s:.12,t:'spark',k:3},sweep:{g:0,s:1,t:'sweep',k:3},boom:{g:0,s:1.6,t:'puff',k:3},redp:{g:-.0005,s:.11,t:'spark',k:3},ench:{g:0,s:.1,t:'crit',k:3},drip:{g:.02,s:.09,t:'splash'},snow:{g:.02,s:.09,t:'flake'},fw:{g:.0045,s:.32,t:'fwsp',k:3,f:.9},flash:{g:0,s:3,t:'orb',k:3,sh:1}};
 function part(n,x,y,z,vx=0,vy=0,vz=0,life=16,o){if(PT.length>1400||(partK<1&&Math.random()>partK))return null;const i=PINFO[n],q={n,x,y,z,px:x,py:y,pz:z,vx,vy,vz,a:0,l:Math.max(2,life*(.7+Math.random()*.6)|0),g:i.g,s:i.s*(.8+Math.random()*.4),t:i.t?T[i.t]:0,u:0,v:0,w:16,k:i.k||0,sh:i.sh||0,f:i.f||0,tn:WHITE,...o};PT.push(q);return q}
 const crumbTile=(b,m)=>{const t=FT[(b<<8|m)*6];return t};
 const tintAt=(ti,x,z)=>{if(!ti)return WHITE;const b=ti<4?biomeAt(x,z):null,c=ti===1?b.g:ti===2?b.l:ti===3?WATC.def:TCOL[ti];return[c[0]/255,c[1]/255,c[2]/255,1]};
@@ -11,7 +11,7 @@ function burst(b,m,x,y,z){if(b===AIR||LIQ[b]||b===FIRE)return;const S=selBoxes(b
 function chips(b,m,h){const[x,y,z]=h.p,n=h.n,a=h.box||[0,0,0,1,1,1],q=[x+lerp(a[0],a[3],Math.random()),y+lerp(a[1],a[4],Math.random()),z+lerp(a[2],a[5],Math.random())];for(let i=0;i<3;i++)if(n[i])q[i]=[x,y,z][i]+(n[i]>0?a[i+3]+.06:a[i]-.06);crumb(b,m,q[0],q[1],q[2],n[0]*.02+rr(-.02,.02),.05+n[1]*.02,n[2]*.02+rr(-.02,.02),16)}
 function puffs(b,p,n){if(!b||LIQ[b])return;for(let i=0;i<n;i++)crumb(b,0,p[0]+rr(-.3,.3),p[1]+.05,p[2]+rr(-.3,.3),rr(-.08,.08),rr(.04,.12),rr(-.08,.08),14)}
 const smokeAt=(x,y,z,n=6,s=.4,k='smoke')=>{for(let i=0;i<n;i++)part(k,x+rr(-s,s),y+rr(-s,s),z+rr(-s,s),rr(-.02,.02),rr(.01,.05),rr(-.02,.02),20)};
-function partTick(){for(let i=PT.length-1;i>=0;i--){const q=PT[i];if(++q.a>=q.l){PT[i]=PT[PT.length-1];PT.pop();continue}q.px=q.x;q.py=q.y;q.pz=q.z;if(q.n==='sweep'||q.n==='boom')continue;q.vy-=q.g;
+function partTick(){for(let i=PT.length-1;i>=0;i--){const q=PT[i];if(++q.a>=q.l){PT[i]=PT[PT.length-1];PT.pop();continue}q.px=q.x;q.py=q.y;q.pz=q.z;if(q.n==='sweep'||q.n==='boom')continue;if(q.n==='fw'){const k=q.a/q.l;if(q.fc&&k>.5){q.tn=q.fc;q.fc=null}if(k>.7)q.s*=.84;if(q.tw&&k>.55)q.k=q.a&1?3:0;if(q.tr&&q.a%3===0&&k<.8)part('fw',q.x,q.y,q.z,0,0,0,10,{tn:q.tn,s:q.s*.6})}q.vy-=q.g;
     let nx=q.x+q.vx,ny=q.y+q.vy,nz=q.z+q.vz;if(q.g>.01){const b=get(fl(nx),fl(ny),fl(nz));if(SOLID[b]){const S=solidBoxes(fl(nx),fl(ny),fl(nz)),lx=nx-fl(nx),ly=ny-fl(ny),lz=nz-fl(nz);if(S&&S.some(a=>lx>a[0]&&lx<a[3]&&ly>a[1]&&ly<a[4]&&lz>a[2]&&lz<a[5])){ny=q.y;q.vy=0;q.vx*=.6;q.vz*=.6;nx=q.x+q.vx;nz=q.z+q.vz;if(SOLID[get(fl(nx),fl(ny),fl(nz))]){nx=q.x;nz=q.z}}}}
     if(q.n==='bubble'&&!WLOG[get(fl(nx),fl(ny),fl(nz))]){q.a=q.l;continue}q.x=nx;q.y=ny;q.z=nz;if(q.f){q.vx*=q.f;q.vy*=q.f;q.vz*=q.f}else{q.vx*=.96;q.vy*=.98;q.vz*=.96}}}
 // ---------- Entities other than creatures ----------
@@ -21,7 +21,7 @@ const chunkIn=p=>chunkAt(fl(p[0]),fl(p[2]))!==null;
 function spawnItem(s,p,v,delay=10){if(!s||s.n<=0)return null;return mkE('item',p,v||[rr(-.1,.1),.2,rr(-.1,.1)],.125,.25,{s:{...s},delay,rot:Math.random()*6.28,bob:Math.random()*6.28})}
 const dropAt=(id,n,x,y,z)=>{const m=maxStack(id);while(n>0){const k=Math.min(n,m);spawnItem({id,n:k},[x+.5+rr(-.25,.25),y+.4,z+.5+rr(-.25,.25)]);n-=k}};
 function spawnXP(p,n){while(n>0){const k=n>=149?149:n>=73?73:n>=37?37:n>=17?17:n>=7?7:n>=3?3:1;n-=k;mkE('xp',p,[rr(-.1,.1),rr(.1,.25),rr(-.1,.1)],.15,.3,{n:k})}}
-const same=(a,b)=>a&&b&&a.id===b.id&&!a.d&&!b.d&&!a.e&&!b.e&&!a.nm&&!b.nm;
+const same=(a,b)=>a&&b&&a.id===b.id&&!a.d&&!b.d&&!a.e&&!b.e&&!a.nm&&!b.nm&&exEq(a,b);
 const FALLBOX=.49;
 // how a ray meets boxes: distance and side
 function rayBox(o,d,a,max){let t0=0,t1=max,f=-1;for(let i=0;i<3;i++){if(Math.abs(d[i])<1e-9){if(o[i]<a[i]||o[i]>a[i+3])return null;continue}let u=(a[i]-o[i])/d[i],v=(a[i+3]-o[i])/d[i],s=i*2+1;if(u>v){const q=u;u=v;v=q;s=i*2}if(u>t0){t0=u;f=s}if(v<t1)t1=v;if(t0>t1)return null}return[t0,f]}
@@ -40,7 +40,7 @@ function flyTick(e){ // arrows, snowballs, eggs
   if(e.stuck){const s=e.stuck;if(get(s[0],s[1],s[2])!==s[3]){e.stuck=null;e.v=[rr(-.05,.05),.05,rr(-.05,.05)];e.sage=0}else{if(++e.sage>1200)e.dead=true;return}}
   if(e.t==='arrow'&&e.fire>0&&!(e.fire=e.fire-1))e.fire=0;
   const sp=Math.hypot(...e.v);if(sp>1e-4){const d=e.v.map(v=>v/sp);let hit=rayBlock(e.p,d,sp,2),best=hit?hit.t:sp,who=null;
-    for(const m of mobs){if(m.dead||m===e.by&&e.age<5)continue;const r=rayBox(e.p,d,entBox(m,.3),best);if(r&&r[0]<best){best=r[0];who=m}}
+    for(const m of mobs){if(m.dead||m===e.by&&e.age<5||e.hs&&e.hs.includes(m))continue;const r=rayBox(e.p,d,entBox(m,.3),best);if(r&&r[0]<best){best=r[0];who=m}}
     if(e.by!=='me'||e.age>4){if(!gone()){const r=rayBox(e.p,d,[pos[0]-.6,pos[1]-.3,pos[2]-.6,pos[0]+.6,pos[1]+pl.h+.3,pos[2]+.6],best);if(r&&r[0]<best&&!(e.by==='me'&&e.t!=='arrow')){best=r[0];who='me'}}}
     if(who){hitWith(e,who,sp);if(e.dead)return}else if(hit){const at=hit.at;
         if(e.t==='arrow'){e.p=[at[0]-d[0]*.05,at[1]-d[1]*.05,at[2]-d[2]*.05];e.stuck=[...hit.p,hit.b];e.dir=d;e.sage=0;e.shake=7;sfx('arrowhit',e.p);if(hit.b===TNT&&e.fire){setBlock(...hit.p,AIR);primeTNT(hit.p[0],hit.p[1],hit.p[2])}if(hit.b===TARGET)hitTarget(hit.p,at,20);const q=e.p.map(fl);if(get(...q)===WBUTTON)pressButton(...q);return}
@@ -52,7 +52,7 @@ function smash(e,at,who){e.dead=true;if(e.xpb){spawnXP(at,3+ri(5)+ri(5));splashA
 function hitWith(e,who,sp){const from=[e.p[0]-e.v[0]*3,e.p[1],e.p[2]-e.v[2]*3];
   if(e.t==='arrow'){let n=Math.ceil(sp*e.dmg);if(e.crit)n+=ri(fl(n/2)+2);const kb=.4+(e.punch||0)*.5;
     if(who==='me'){const r=hurt(n,'arrow',from,{kb,by:e.nm,scale:e.nm?1:0});if(r==='block'){e.v=e.v.map(v=>-v*.1);e.by='x';e.age=0;return}if(r)prick(e.by);if(r&&e.fire)pl.fire=Math.max(pl.fire,100);if(r&&e.slow)addEf('slow',30,0);if(e.by&&e.by.i)petsHelp(e.by);sfx('arrowhit',e.p);e.dead=true}
-    else{if(hurtMob(who,n,from,e.by==='me'?'me':e.by&&e.by.i?e.by:null,kb,{arrow:1})){if(e.fire)who.fire=Math.max(who.fire||0,100);if(e.by==='me')sfx('ding',pos,.35)}sfx('arrowhit',e.p);e.dead=true}}
+    else{if(hurtMob(who,n,from,e.by==='me'?'me':e.by&&e.by.i?e.by:null,kb,{arrow:1})){if(e.fire)who.fire=Math.max(who.fire||0,100);if(e.by==='me')sfx('ding',pos,.35)}sfx('arrowhit',e.p);if(e.prc>0){e.prc--;(e.hs||(e.hs=[])).push(who)}else e.dead=true}}
   else if(e.t==='potion')smash(e,e.p.slice(),who);else{if(who!=='me'){hurtMob(who,0,from,e.by==='me'?'me':e.by&&e.by.i?e.by:null,.4,{soft:1})}else knock((pos[0]-from[0])*.3,(pos[2]-from[2])*.3,.4);smash(e,e.p)}}
 // ---------- every other thing ----------
 // a dropped thing that touches a cactus is lost
@@ -84,7 +84,7 @@ function primeTNT(x,y,z,fuse=80,p){const a=Math.random()*6.28;sfx('fuse',[x+.5,y
 function tntTick(e){e.v[1]-=.04;moveBox(e,e.v[0],e.v[1],e.v[2]);const k=.98*(e.ground?.7:1);e.v[0]*=k;e.v[1]*=e.ground?-.5*.98:.98;e.v[2]*=k;if(tickN%2===0)part('smoke',e.p[0],e.p[1]+1,e.p[2],0,.03,0,12);if(--e.fuse<=0){e.dead=true;explode(e.p[0],e.p[1]+.06,e.p[2],4)}}
 let uidN=0;
 function entTick(){for(let i=0;i<ents.length;i++){const e=ents[i];if(e.uid===undefined)e.uid=uidN++;if(e.dead)continue;e.pp[0]=e.p[0];e.pp[1]=e.p[1];e.pp[2]=e.p[2];if(!chunkIn(e.p))continue;e.age++;if(e.hp<4)e.hp=Math.min(4,e.hp+.1);
-    switch(e.t){case'item':itemTick(e);break;case'xp':xpTick(e);break;case'arrow':case'snowball':case'egg':case'potion':flyTick(e);break;case'bobber':bobTick(e);break;case'fall':fallTick(e);break;case'tnt':tntTick(e);break;case'boat':boatTick(e);break;case'cart':cartTick(e);break}
+    switch(e.t){case'item':itemTick(e);break;case'xp':xpTick(e);break;case'arrow':case'snowball':case'egg':case'potion':flyTick(e);break;case'bobber':bobTick(e);break;case'fall':fallTick(e);break;case'tnt':tntTick(e);break;case'boat':boatTick(e);break;case'cart':cartTick(e);break;case'stand':standTick(e);break;case'rocket':rocketTick(e);break}
     if(e.p[1]<-40)e.dead=true;if(!e.dead&&e.t!=='xp'){const x=fl(e.p[0]),y=fl(e.p[1]+.01),z=fl(e.p[2]),b=get(x,y,z);if(b===WPLATE||b===GPLATE)pressPlate(x,y,z);else if(b===TRIPW)pullTrip(x,y,z)}}
   for(let i=ents.length-1;i>=0;i--)if(ents[i].dead){ents[i]=ents[ents.length-1];ents.pop()}
   for(let i=takeA.length-1;i>=0;i--)if(++takeA[i].a>3)takeA.splice(i,1)}
@@ -95,7 +95,7 @@ function explode(x,y,z,pw,o={}){const c=[x,y,z],S=new Set(),wet=WLOG[get(fl(x),f
     while(s>0){const bx=fl(X),by=fl(Y),bz=fl(Z),b=get(bx,by,bz);if(b!==AIR){s-=(resOf(b,metaAt(bx,by,bz))+.3)*.3;if(s>0&&by>0&&by<H&&!LIQ[b])S.add(gk(bx,by,bz))}X+=dx*.3;Y+=dy*.3;Z+=dz*.3;s-=.225}}
   const R=pw*2,hit=(p,w,h,f)=>{const d=Math.hypot(p[0]-x,p[1]-y,p[2]-z)/R;if(d>1)return;const e=exposure(c,p[0]-w,p[1],p[2]-w,p[0]+w,p[1]+h,p[2]+w),im=(1-d)*e;if(im<=0)return;let dx=p[0]-x,dy=p[1]+h*.85-y,dz=p[2]-z,n=Math.hypot(dx,dy,dz)||1;f(fl((im*im+im)/2*7*R+1),[dx/n*im,dy/n*im,dz/n*im])};
   if(!pl.dead)hit(pos,.3,pl.h,(n,v)=>{const r=hurt(n,'explosion',c,{mob:o.mob,scale:o.mob,by:o.by,kb:0});if(r!=='block'&&!(creative()&&pl.fly))for(let i=0;i<3;i++)vel[i]+=v[i]});
-  for(const m of mobs)if(m!==o.self)hit(m.p,m.w,m.h,(n,v)=>{hurtMob(m,n,null,o.mine?'me':null,0);for(let i=0;i<3;i++)m.v[i]+=v[i]});for(const e of ents)if(e.t!=='xp')hit(e.p,e.w,e.h,(n,v)=>{if(e.t==='item'&&n>5){e.dead=true;return}for(let i=0;i<3;i++)e.v[i]+=v[i]});
+  for(const m of mobs)if(m!==o.self)hit(m.p,m.w,m.h,(n,v)=>{hurtMob(m,n,null,o.mine?'me':null,0);for(let i=0;i<3;i++)m.v[i]+=v[i]});for(const e of ents)if(e.t!=='xp')hit(e.p,e.w,e.h,(n,v)=>{if(e.t==='item'&&n>5){e.dead=true;return}if(e.t==='stand'){if(n>4)breakStand(e);return}for(let i=0;i<3;i++)e.v[i]+=v[i]});
   const L=[...S];for(let i=L.length-1;i>0;i--){const j=ri(i+1),q=L[i];L[i]=L[j];L[j]=q}
   const got=new Map();for(const k of L){const[bx,by,bz]=unpack(k),b=get(bx,by,bz),m=metaAt(bx,by,bz);if(b===AIR)continue;if(b===TNT){setBlock(bx,by,bz,AIR);primeTNT(bx,by,bz,10+ri(20));continue}
     if(!rules.noDrops&&Math.random()<(o.keep?1:1/pw))for(const[id,n]of dropsOf(b,m,{tool:'pick',tier:4},{}))got.set(id,(got.get(id)||0)+n);setBlock(bx,by,bz,AIR);if(Math.random()<.12)smokeAt(bx+.5,by+.5,bz+.5,1,.3)}

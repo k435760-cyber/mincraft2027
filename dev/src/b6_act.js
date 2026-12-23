@@ -2,7 +2,7 @@
 const inv=new Array(36).fill(null),arm=[null,null,null,null],off=[null];let sel=0,hudDirty=true;
 const held=h=>h?off[0]:inv[sel],setHeld=(h,s)=>{if(h)off[0]=s;else inv[sel]=s;hudDirty=true};
 const mk=(id,n=1,d)=>d?{id,n,d}:{id,n};
-const canMerge=(a,b)=>!!a&&!!b&&a.id===b.id&&maxStack(a.id)>1&&!a.d&&!b.d&&!a.e&&!b.e&&(a.nm||'')===(b.nm||'');
+const canMerge=(a,b)=>!!a&&!!b&&a.id===b.id&&maxStack(a.id)>1&&!a.d&&!b.d&&!a.e&&!b.e&&(a.nm||'')===(b.nm||'')&&exEq(a,b);
 // puts a stack away: first onto equal ones (hand, offhand, bar, bag), then into empty places; returns what did not fit
 function addStack(s,A=inv){let n=s.n;const mx=maxStack(s.id);
   if(mx>1)for(const i of [sel,-1,...A.keys()]){if(n<=0)break;const q=i<0?off[0]:A[i];if(q&&canMerge(q,s)&&q.n<mx){const k=Math.min(mx-q.n,n);q.n+=k;n-=k;if(i>=0)bump[i]=tickN}}
@@ -28,7 +28,7 @@ let aim=null,aimMob=null,aimPt=null; // the block and the creature under the cro
 const reachB=()=>creative()?5:4.5,reachM=()=>creative()?5:3;
 let tapDir=null; // touch: the direction of the finger instead of the crosshair
 function findAim(){const o=eyePos(),d=tapDir||dirOf(yaw,pitch),R=reachB();const h=gone()||pl.sleep?null:rayBlock(o,d,R,0);aim=h;aimMob=null;let best=h?h.t:R;const mr=Math.min(best,reachM());let bd=mr;
-  if(!gone()&&!pl.sleep){for(const m of mobs){if(m.dead||m===pl.ride)continue;const r=rayBox(o,d,entBox(m,.1),bd);if(r&&r[0]<=bd){bd=r[0];aimMob=m}}for(const e of ents){if(e.t!=='boat'&&e.t!=='cart'||e===pl.ride)continue;const r=rayBox(o,d,entBox(e),bd);if(r&&r[0]<=bd){bd=r[0];aimMob=e}}}
+  if(!gone()&&!pl.sleep){for(const m of mobs){if(m.dead||m===pl.ride)continue;const r=rayBox(o,d,entBox(m,helpBox(m)),bd);if(r&&r[0]<=bd){bd=r[0];aimMob=m}}for(const e of ents){if(e.t!=='boat'&&e.t!=='cart'&&e.t!=='stand'||e===pl.ride||e.dead)continue;const r=rayBox(o,d,entBox(e),bd);if(r&&r[0]<=bd){bd=r[0];aimMob=e}}}
   if(aimMob)aim=null;aimPt=[o,d]}
 // ---------- swinging, hitting ----------
 let swing=0,swingOn=false,pswing=0,equip=1,pequip=1,shown=null; // swing 0..1, equip: how far the held thing is raised
@@ -39,40 +39,40 @@ let eoff=1,poff=1,shownO=0;
 const cool=()=>{const t=curTool();return 20/(t?t.aspd:4)}; // ticks between full-strength blows
 const charge=()=>clamp((pl.atkT+.5)/cool(),0,1);
 function attack(){ // left button on a creature, or into the air
-  if(gone()||pl.sleep||pl.useT>0)return;doSwing();const m=aimMob;if(!m){pl.atkT=0;if(survival())missT=10;return}
+  if(gone()||pl.sleep||pl.useT>0)return;if(spearT()){jab();return}doSwing();const m=aimMob;if(!m){pl.atkT=0;if(survival())missT=10;return}
   if(m.t){hitThing(m);pl.atkT=0;return}
   const s=held(0),t=curTool(),c=charge();let n=(t?t.dmg:1)+(hasEf('strength')?3*hasEf('strength'):0)-(hasEf('weak')?4:0);n*=.2+c*c*.8;const e=(s&&s.e)||{};let x=0;if(e.sharp)x+=.5*e.sharp+.5;if(e.smite&&m.i.undead)x+=2.5*e.smite;if(e.bane&&(kindOf(m)==='spider'||m.k==='bee'))x+=2.5*e.bane;x*=c;pl.atkT=0;
   const strong=.2+c*c*.8>=.848,fast=pl.sprint,crit=strong&&pl.fallD>0&&!pl.ground&&!pl.ladder&&!(pl.water>0)&&!pl.ef.blind&&!fast&&!pl.fly;if(crit)n*=1.5;n+=x;if(n<=0)return;
   const swp=strong&&!crit&&!fast&&pl.ground&&t&&t.tool==='sword';const kb=(e.knock||0)+(strong&&fast?1:0);if(e.fire&&!m.fire)m.fire=1;
-  const ok=hurtMob(m,n,pos,'me',.4);if(ok){if(kb){const f=dirOf(yaw,0);m.v[0]=m.v[0]/2+f[0]*kb*.5;m.v[2]=m.v[2]/2+f[2]*kb*.5;if(m.ground)m.v[1]=Math.min(.4,m.v[1]/2+kb*.5);vel[0]*=.6;vel[2]*=.6;pl.sprint=false;sfx('hitkb',m.p,.8)}
+  const ok=hurtMob(m,n,pos,'me',.4);if(ok){buzz(crit||kb?22:12);if(kb){const f=dirOf(yaw,0);m.v[0]=m.v[0]/2+f[0]*kb*.5;m.v[2]=m.v[2]/2+f[2]*kb*.5;if(m.ground)m.v[1]=Math.min(.4,m.v[1]/2+kb*.5);vel[0]*=.6;vel[2]*=.6;pl.sprint=false;sfx('hitkb',m.p,.8)}
     if(e.fire)m.fire=Math.max(m.fire,e.fire*80);if(crit){sfx('crit',m.p,.8);for(let i=0;i<14;i++)part('crit',m.p[0]+rr(-.4,.4),m.p[1]+Math.random()*m.h,m.p[2]+rr(-.4,.4),rr(-.15,.15),rr(0,.2),rr(-.15,.15),12)}else sfx(strong?'hit':'hitweak',m.p,.8);
     if(x>0)for(let i=0;i<8;i++)part('ench',m.p[0]+rr(-.4,.4),m.p[1]+Math.random()*m.h,m.p[2]+rr(-.4,.4),rr(-.1,.1),rr(0,.2),rr(-.1,.1),12);
     if(swp){for(const q of mobs)if(q!==m&&!q.dead&&Math.abs(q.p[0]-m.p[0])<m.w+1+q.w&&Math.abs(q.p[2]-m.p[2])<m.w+1+q.w&&Math.abs(q.p[1]-m.p[1])<1.2&&dist3(q.p,pos)<3.2&&!(q.owner))hurtMob(q,1+(e.sweep?n*e.sweep/(e.sweep+1):0),pos,'me',.4);const f=dirOf(yaw,0);part('sweep',pos[0]+f[0]*1.1,pos[1]+.9,pos[2]+f[2]*1.1,0,0,0,4,{l:4});sfx('sweep',m.p,.8)}
     if(t&&HITWEAR[t.tool])wearHand(0,HITWEAR[t.tool]);exhaust(.1);for(const w of mobs)if(w.k==='wolf'&&w.owner&&!w.sit&&w!==m&&!m.owner&&!m.dead&&!m.i.boom&&!m.made)w.tgt=m}else sfx('hitweak',m.p,.5)}
 let missT=0;const HITWEAR={sword:1,pick:2,axe:2,shovel:2,hoe:2};
-function hitThing(e){if(e.t==='boat'||e.t==='cart'){sfx('hit',e.p,.6);e.hp=(e.hp??4)-(creative()?9:(curTool()?curTool().dmg:1)*(.2+charge()**2*.8));e.rock=10;if(e.hp<0)breakThing(e)}}
+function hitThing(e){if(e.t==='stand'){hitStand(e);return}if(e.t==='boat'||e.t==='cart'){sfx('hit',e.p,.6);e.hp=(e.hp??4)-(creative()?9:(curTool()?curTool().dmg:1)*(.2+charge()**2*.8));e.rock=10;if(e.hp<0)breakThing(e)}}
 // ---------- mining ----------
 const mine={on:false,p:null,k:0,pk:0,wait:0,t:0};
 const sameP=(a,b)=>a&&b&&a[0]===b[0]&&a[1]===b[1]&&a[2]===b[2];
 const rate=(b,m)=>{const r=breakRate(b,m,curTool(),{eff:ench('eff'),haste:hasEf('haste'),water:pl.headW&&!armEnch('aqua'),air:!pl.ground&&!pl.fly&&!pl.ride});return hasEf('fatigue')?r*.3:r};
 function mineTick(down,long=true){mine.pk=mine.k;if(mine.wait>0)mine.wait--;if(missT>0)missT--;
   if(!down||!aim||pl.dead||pl.useT>0||pl.sleep){if(mine.p&&!down)mine.wait=Math.min(mine.wait,0);mine.p=null;mine.k=0;mine.pk=0;return}
-  const h=aim;if(creative()){if(mine.wait>0||!long)return;const t=curTool();if(t&&t.tool==='sword')return;doSwing();breakBlock(...h.p);mine.wait=5;return}
+  const h=aim;if(creative()){if(mine.wait>0||!long)return;const t=curTool();if(t&&(t.tool==='sword'||t.tool==='spear'))return;doSwing();breakBlock(...h.p);mine.wait=5;return}
   if(!sameP(mine.p,h.p)||mine.b!==h.b){mine.p=h.p.slice();mine.b=h.b;mine.k=0;mine.pk=0;mine.t=0}
-  if(missT>0)return;doSwing();if(mine.wait>0)return;const r=rate(h.b,h.m);mine.k+=r;if(mine.t++%4===0){blockSound('hit',h.b,[h.p[0]+.5,h.p[1]+.5,h.p[2]+.5],.35);}if(tickN%2===0)chips(h.b,h.m,h);
+  if(missT>0||spearT())return;doSwing();if(mine.wait>0)return;const r=rate(h.b,h.m);mine.k+=r;if(mine.t++%4===0){blockSound('hit',h.b,[h.p[0]+.5,h.p[1]+.5,h.p[2]+.5],.35);}if(tickN%2===0)chips(h.b,h.m,h);
   if(mine.k>=1){breakBlock(...h.p);mine.wait=r>=1?0:5;mine.p=null;mine.k=0;mine.pk=0}}
-function breakBlock(x,y,z){const b=get(x,y,z),m=metaAt(x,y,z);if(b===AIR||UNBREAK(b)&&survival()||b===FRAME&&frameOut(x,y,z))return;const s=held(0),t=curTool(),c=[x+.5,y+.5,z+.5],wl=WLOG[b]&&b!==WATER;burst(b,m,x,y,z);blockSound('break',b,c);
-  if(creative()){ // both halves go, nothing is dropped
+function breakBlock(x,y,z){const b=get(x,y,z),m=metaAt(x,y,z);if(b===AIR||UNBREAK(b)&&survival()||b===FRAME&&frameOut(x,y,z))return;const s=held(0),t=curTool(),c=[x+.5,y+.5,z+.5],wl=WLOG[b]&&b!==WATER;burst(b,m,x,y,z);blockSound('break',b,c);if(b!==FRAME&&hardOf(b,m)>0)buzz(b===STONE||hardOf(b,m)>1?14:9);
+  if(creative()){if(b===PAINT||b===DPOT||b===BANNER)noSpill(x,y,z,b,m); // both halves go, nothing is dropped
     if(b===BED2){const f=F4[m&3],q=m&4?-1:1;setBlock(x+f[0]*q,y,z+f[1]*q,AIR,0,1)}if(isDuo(b)&&m&8)setBlock(x,y-1,z,AIR,0,1);const T0=tiles.get(gk(x,y,z));if(T0&&T0.t!=='s'){(T0.s||[]).fill(null);T0.in=T0.fuel=T0.out=null}setBlock(x,y,z,wl?WATER:AIR,0,2);return}
-  stats.mined=(stats.mined||0)+1;const ok=canHarvest(b,m,t),e=s&&s.e||{};let ice=(b===ICE||b===FROSTED)&&!e.silk;
+  stats.mined=(stats.mined||0)+1;if(b===DPOT&&t&&HITWEAR[t.tool]&&!(s.e&&s.e.silk)){const q=tiles.get(gk(x,y,z));if(q)q.br=1}const ok=canHarvest(b,m,t),e=s&&s.e||{};let ice=(b===ICE||b===FROSTED)&&!e.silk;
   if(ok&&!rules.noDrops){for(const[id,n]of dropsOf(b,m,t,{silk:e.silk,fort:e.fortune||0}))if(n>0)dropAt(id,n,x,y,z);const xp=e.silk?0:oreXP(b);if(xp)spawnXP([x+.5,y+.4,z+.5],xp)}
-  if(t&&t.dur&&hardOf(b,m)>0&&t.tool!=='bow'&&t.tool!=='rod'&&t.tool!=='shield'&&t.tool!=='flint')wearHand(0,t.tool==='sword'?2:1);exhaust(.005);onBreak(b,m,ok);
+  if(t&&t.dur&&hardOf(b,m)>0&&t.tool!=='bow'&&t.tool!=='rod'&&t.tool!=='shield'&&t.tool!=='flint'&&t.tool!=='cross'&&t.tool!=='brush')wearHand(0,t.tool==='sword'?2:1);exhaust(.005);onBreak(b,m,ok);
   if(ice&&(SOLID[get(x,y-1,z)]||LIQ[get(x,y-1,z)]))setBlock(x,y,z,WATER,0,2);else{softCut=b===TRIPW&&s&&s.id===SHEARS;setBlock(x,y,z,wl?WATER:AIR,0,2);softCut=false}}
 // ---------- placing ----------
 const lookF=()=>{const d=dirOf(yaw,0);return Math.abs(d[0])>Math.abs(d[2])?(d[0]>0?0:1):d[2]>0?2:3}; // facing the player looks towards
 const lookD=()=>{const d=dirOf(yaw,pitch),a=d.map(Math.abs);return a[1]>=a[0]&&a[1]>=a[2]?(d[1]>0?2:3):a[0]>a[2]?(d[0]>0?0:1):d[2]>0?4:5};
 // nobody may stand where the block goes
-function bodyFree(b,m,x,y,z){const S=colBoxes(b,m,exW(b,m,x,y,z));if(!SOLID[b]||!S.length)return true;const hit=(p,w,h)=>S.some(a=>p[0]-w<x+a[3]&&p[0]+w>x+a[0]&&p[1]<y+a[4]&&p[1]+h>y+a[1]&&p[2]-w<z+a[5]&&p[2]+w>z+a[2]);const E=1e-4;if(hit([pos[0],pos[1]+E,pos[2]],.3-E,pl.h-2*E))return false;for(const q of mobs)if(!q.dead&&hit(q.p,q.w-.01,q.h-.01))return false;for(const e of ents)if((e.t==='boat'||e.t==='cart'||e.t==='tnt')&&hit(e.p,e.w-.01,e.h-.01))return false;return true}
+function bodyFree(b,m,x,y,z){const S=colBoxes(b,m,exW(b,m,x,y,z));if(!SOLID[b]||!S.length)return true;const hit=(p,w,h)=>S.some(a=>p[0]-w<x+a[3]&&p[0]+w>x+a[0]&&p[1]<y+a[4]&&p[1]+h>y+a[1]&&p[2]-w<z+a[5]&&p[2]+w>z+a[2]);const E=1e-4;if(hit([pos[0],pos[1]+E,pos[2]],.3-E,pl.h-2*E))return false;for(const q of mobs)if(!q.dead&&hit(q.p,q.w-.01,q.h-.01))return false;for(const e of ents)if((e.t==='boat'||e.t==='cart'||e.t==='tnt'||e.t==='stand')&&hit(e.p,e.w-.01,e.h-.01))return false;return true}
 // returns true when something was put down
 function placeItem(h,hit){const s=held(h);if(!s||!hit)return false;let id=s.id;const bi=bs(id),v=vr(id);let b=isBlk(id)?bi:PLACES[id]||0;if(!b)return false;
   let[x,y,z]=hit.p,f=hit.f;const tb=hit.b,tm=hit.m;let into=REPL[tb]===1&&!(b===tb&&b!==SNOWLAYER)&&!(b===VINE&&tb===VINE);const fr=[hit.at[0]-x,hit.at[1]-y,hit.at[2]-z];
@@ -88,8 +88,8 @@ function placeItem(h,hit){const s=held(h);if(!s||!hit)return false;let id=s.id;c
     case LOG:m=v|(f<2?1:f>3?2:0)<<3;break;case DEEPSLATE:case HAY:m=f<2?1:f>3?2:0;break;case LEAVES:m=v|8;break;
     case SLAB_S:case SLAB_P:m=v<<2|(upper?1:0);break;case STAIRS_W:case STAIRS_S:m=lf|(upper?4:0)|v<<3;break;
     case FURNACE:case SMOKER:case BLAST:case JACKO:m=F2D[OP4[lf]];break;case PUMPKIN:m=v?1+F2D[OP4[lf]]:0;break;case BARREL:m=OPP[lookD()];break;
-    case CHEST:{m=F2D[OP4[lf]];if(!pl.sneak)for(const side of[8,16]){const q=m|side,[dx,dz]=chestSide(q);if(get(x+dx,y,z+dz)===CHEST&&(metaAt(x+dx,y,z+dz)&31)===m){setBlock(x+dx,y,z+dz,CHEST,m|(24-side),1);m=q;break}}break}
-    case TORCH:case REDTORCH:{const o=f===3?-1:f===2?0:[1,2,0,0,3,4][f];const L=o>=0?[o,0,1,2,3,4]:[0,1,2,3,4];m=-1;for(const q of L)if(stays(x,y,z,b,q)){m=q;break}if(m<0)return false;break}
+    case CHEST:case CCHEST:{m=F2D[OP4[lf]];const hi=b===CCHEST?v<<5:0;if(!pl.sneak)for(const side of[8,16]){const q=m|side,[dx,dz]=chestSide(q);if(get(x+dx,y,z+dz)===b&&(metaAt(x+dx,y,z+dz)&31)===m){setBlock(x+dx,y,z+dz,b,m|(24-side)|hi,1);m=q;break}}m|=hi;break}
+    case TORCH:case CTORCH:case REDTORCH:{const o=f===3?-1:f===2?0:[1,2,0,0,3,4][f];const L=o>=0?[o,0,1,2,3,4]:[0,1,2,3,4];m=-1;for(const q of L)if(stays(x,y,z,b,q)){m=q;break}if(m<0)return false;break}
     case LADDER:{m=f===2||f===3?-1:[1,2,0,0,3,4][f];if(m<0||!stays(x,y,z,b,m)){m=-1;for(const q of[1,2,3,4])if(stays(x,y,z,b,q)){m=q;break}}if(m<0)return false;break}
     case LEVER:case BUTTON:m=f;if(!stays(x,y,z,b,m))return false;break;
     case DOOR:case IRONDOOR:case CDOOR:{if(y+1>=H||!REPL[get(x,y+1,z)])return false;const n=OP4[lf],lx=F4[CW4[lf]],rx=F4[CCW4[lf]];const D=(a,q)=>{const k=get(x+a[0],y,z+a[1]);return k===b&&!(metaAt(x+a[0],y,z+a[1])&8)?metaAt(x+a[0],y,z+a[1]):-1};
@@ -131,7 +131,7 @@ function railOn(x,y,z,m,R=GRAIL){if(powered(x,y,z))return true;const along=m===1
 // ---------- using things ----------
 let useWait=0;
 // right button; h 0 main hand, 1 other hand. Returns true when the hand did something
-function useTick(down,first,long=true){if(useWait>0)useWait--;if(pl.useT>0){if(!down)releaseUse();else keepUsing();return}if(!down||gone()||pl.sleep)return;if((useWait>0||!long)&&!first)return;useWait=4;doUse()}
+function useTick(down,first,long=true){if(useWait>0)useWait--;if(pl.useT>0){if(!down)releaseUse();else keepUsing();return}if(!down)holdOff=false;if(!down||gone()||pl.sleep||holdOff)return;if((useWait>0||!long)&&!first)return;useWait=4;doUse()}
 function doUse(){if(mine.p)return;const m=aimMob;for(const h of[0,1]){if(m&&(m.t?useThing(m,h):useMob(m,h))){doSwing();return}}
   const on=!m&&aim;if(on&&!(pl.sneak&&(held(0)||held(1)))&&useBlock(on)){doSwing();return}
   for(const h of[0,1]){const s=held(h);if(!s)continue;if(on){if(useOn(h,s,on)){doSwing();equipDip(h);return}if(isBlk(s.id)&&bs(s.id)!==LILYPAD||PLACES[s.id]&&!(IT[s.id]&&IT[s.id].food))return}if(useItem(h,s))return}}
@@ -147,7 +147,7 @@ function useMob(m,h){const s=held(h),id=s?s.id:0;if(m.dead)return false;const c=
 // blocks that answer to a click
 function useBlock(a){const[x,y,z]=a.p,b=a.b,m=a.m,s=held(0),id=s?s.id:0;switch(b){
   case TABLE:openUI('craft',{at:gk(x,y,z)});return true;case FURNACE:case FURNACE_ON:case SMOKER:case SMOKER_ON:case BLAST:case BLAST_ON:openUI('furnace',{at:gk(x,y,z)});return true;
-  case CHEST:{const o=[[x,z]];if(m&24){const[dx,dz]=chestSide(m);if(get(x+dx,y,z+dz)===CHEST)o.push([x+dx,z+dz])}for(const[X,Z]of o)if(OPQ[get(X,y+1,Z)]){sfx('locked',[x+.5,y+.5,z+.5],.4);return true}openUI('chest',{at:gk(x,y,z)});return true}
+  case CHEST:case CCHEST:{const o=[[x,z]];if(m&24){const[dx,dz]=chestSide(m);if(get(x+dx,y,z+dz)===b)o.push([x+dx,z+dz])}for(const[X,Z]of o)if(OPQ[get(X,y+1,Z)]){sfx('locked',[x+.5,y+.5,z+.5],.4);return true}openUI('chest',{at:gk(x,y,z)});return true}
   case BARREL:openUI('chest',{at:gk(x,y,z)});return true;case ENCHTABLE:openUI('enchant',{at:gk(x,y,z)});return true;case ANVIL:openUI('anvil',{at:gk(x,y,z)});return true;
   case DOOR:{const y0=m&8?y-1:y,lm=metaAt(x,y0,z),op=!(lm&4);swingDoor(x,y0,z,op);return true}case IRONDOOR:return false;
   case TRAPDOOR:setBlock(x,y,z,b,m^4,3);sfx(m&4?'doorclose':'dooropen',[x+.5,y+.5,z+.5],.8);return true;
@@ -197,7 +197,7 @@ function useBucket(h,id,s){const o=eyePos(),d=dirOf(yaw,pitch);if(id===BUCKET){c
 let useKind='',useHand=0,useId=0;
 function startUse(h,t,k){pl.useT=t;pl.useMax=t;useKind=k;useHand=h;useId=held(h).id;pl.sprint=false}
 const endUse=()=>{pl.useT=0;pl.useMax=0;useKind='';pl.blockT=0};
-function keepUsing(){const s=held(useHand);if(!s||s.id!==useId||ui.open){endUse();return}const left=--pl.useT;if(useKind==='block')pl.blockT++;
+function keepUsing(){const s=held(useHand);if(!s||s.id!==useId||ui.open){endUse();return}const left=--pl.useT;if(useKind==='block')pl.blockT++;if(usingNew(left,s))return;
   if(useKind==='eat'||useKind==='drink'){if(left%4===0&&pl.useMax-left>7){sfx(useKind==='eat'?'eat':'drink',pos,.5);if(useKind==='eat'){const e=eyePos(),d=dirOf(yaw,pitch);for(let i=0;i<4;i++)part('crumb',e[0]+d[0]*.4+rr(-.1,.1),e[1]-.25,e[2]+d[2]*.4+rr(-.1,.1),d[0]*.03+rr(-.03,.03),.08,d[2]*.03+rr(-.03,.03),12,{t:tileOf(s.id),u:4+ri(6),v:5+ri(5),w:2,s:.03})}}
     if(left<=0){const t=IT[s.id],id=s.id;if(bs(id)===POTION){drinkPot(useHand,vr(id));endUse();return}if(id===MILK){pl.ef={};pl.abs=0;turnInto(useHand,BUCKET)}else{eat(t);if(useKind==='eat')sfx('burp',pos,.4);if(t.cure)delete pl.ef[t.cure];stats.eaten=(stats.eaten||0)+1;if(t.left&&!creative())turnInto(useHand,t.left);else useUp(useHand);onEat(id)}endUse()}}}
 function releaseUse(cancel){if(pl.useT<=0)return;const n=pl.useMax-pl.useT,s=held(useHand);if(useKind==='bow'&&!cancel&&s){let p=n/20;p=Math.min(1,(p*p+p*2)/3);if(p>=.1){const inf=s.e&&s.e.inf;if(creative()||inf&&countOf(ARROW)||takeOne(ARROW)){const e=eyePos();shoot('arrow',[e[0],e[1]-.1,e[2]],dirOf(yaw,pitch),p*3,1,{dmg:2+(s.e&&s.e.power?.5*s.e.power+.5:0),crit:p>=1,by:'me',pick:!(creative()||inf),fire:s.e&&s.e.flame?2000:0,punch:s.e&&s.e.punch||0});sfx('bow',pos,1,{hi:.8+p*.4});wearHand(useHand);stats.shots=(stats.shots||0)+1}}}endUse()}

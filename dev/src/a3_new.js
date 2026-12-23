@@ -1,0 +1,34 @@
+// ---------- The newest blocks ----------
+const CHSHELF=334,DPOT=335,CBARS=336,CCHAIN=337,CLANT=338,CTORCH=339,CCHEST=340,WSHELF=341,BANNER=342,LODE=343,HONEYBL=344,PSNOW=345,PAINT=346,SUSP=347;
+const CROSSBOW=572,STAR=573,BUNDLE=574,SPEAR0=575,BRUSH=581,ASTAND=582,SHERD=583,PSBUCKET=584,PATN=585,WBOOK=533,SBOOK=563;
+def(CHSHELF,'조각된 책장',['chs_s','chs_s','chs_s'],{sh:'chshelf',h:1.5,...AX,op:15,fl:[30,20],im:()=>2});
+def(DPOT,'무늬 항아리','dpot_s',{sh:'dpot',h:0,mat:'stone',flat:1,icon:'dpot_i',im:()=>2,iv:()=>0});
+const CUR=m=>'cop'+(m&3);
+def(CBARS,'구리 창살',m=>CUR(m)+'_bars',{sh:'pane',h:5,res:6,...PK(1),mat:'metal',flat:1,vn:c8('구리 창살'),icon:v=>CUR(v)+'_bars',iv:m=>m&7});
+def(CCHAIN,'구리 사슬',m=>CUR(m>>2)+'_chain',{sh:'chain',h:5,res:6,...PK(1),mat:'metal',flat:1,vn:c8('구리 사슬'),icon:v=>CUR(v)+'_chain_i',im:v=>v<<2,iv:m=>m>>2&7});
+def(CLANT,'구리 랜턴',m=>CUR(m>>1)+'_lant',{sh:'lantern',h:3.5,tool:'pick',em:15,mat:'metal',flat:1,vn:c8('구리 랜턴'),icon:v=>CUR(v)+'_lant_i',im:v=>v<<1,iv:m=>m>>1&7});
+def(CTORCH,'구리 횃불','ctorch',{sh:'torch',h:0,em:14,frag:1,mat:'wood',flat:1});
+def(CCHEST,'구리 상자',m=>{const n=CUR(m>>5);return[n+'_chest_t',n+'_chest_t',n+'_chest_s']},{sh:'chest',h:3,res:6,...PK(1),mat:'metal',vn:c8('구리 상자'),im:v=>v<<5|4,iv:m=>m>>5&7});
+def(WSHELF,'벽 선반',m=>wood_(m>>2&7)+'_planks',{sh:'wshelf',h:2,res:3,...AX,fl:[5,20],vn:wn('벽 선반'),im:v=>v<<2|2,iv:m=>m>>2&7});
+def(BANNER,'현수막','oak_side',{sh:'banner',h:1,...AX,frag:1,stack:16,flat:1,icon:'banner_i',vn:cn('현수막'),im:v=>0,iv:()=>0});
+def(LODE,'자석돌',['lode_t','lode_t','lode_s'],{h:3.5,...PK(1)});
+def(HONEYBL,'꿀 블록','honeyb',{sh:'honeyb',h:0,op:1,kind:9,mat:'cloth'});
+def(PSNOW,'가루눈','psnow',{h:.25,tr:1,op:1,mat:'snow'});
+def(PAINT,'그림','paint_b',{sh:'paint',h:0,mat:'wood',frag:1,flat:1,icon:'paint_i',im:()=>2,iv:()=>0});
+def(SUSP,'수상한 모래',m=>(m&1?'sus_g':'sus_s')+(m>>1&3),{h:.25,mat:'sand',tool:'shovel',grav:1,vn:['수상한 모래','수상한 자갈'],iv:m=>m&1});
+// ---------- The newest things ----------
+reg(CROSSBOW,'쇠뇌','xbow0',{tool:'cross',tier:0,speed:1,dur:465,dmg:1,aspd:4,ench:1,fuel:15});
+reg(STAR,'폭죽 별','fw_star');reg(ROCKET,'폭죽 로켓','fw_rocket');
+reg(BUNDLE,'꾸러미','bundle',{stack:1,vn:['꾸러미',...DYES.map(d=>d.n+' 꾸러미')]});
+const SPEARS=[['wood','나무',59,1,.65,'wood',15],['stone','돌',131,2,.75,'stone',5],['copper','구리',190,2,.85,'copper',13],['iron','철',250,3,.95,'iron',14],['gold','금',32,1,.95,'gold',22],['diamond','다이아몬드',1561,4,1.05,'diamond',10]];
+SPEARS.forEach(([k,n,dur,dmg,t,mt,en],i)=>reg(SPEAR0+i,n+' 창',k+'_spear',{tool:'spear',tier:0,speed:1.5,dur,dmg,aspd:1/t,mt,ench:en,fuel:i?0:10}));
+const isSpear=id=>id>=SPEAR0&&id<SPEAR0+6;
+reg(BRUSH,'솔','brush',{tool:'brush',tier:0,speed:1,dur:64,dmg:1,aspd:4});
+reg(ASTAND,'갑옷 거치대','astand_i',{stack:16});
+reg(SHERD,'도자기 조각','sherd0',{vn:SHPAT.map(s=>s[0]+' 무늬 도자기 조각'),tv:SHPAT.map((_,i)=>'sherd'+i)});
+reg(PSBUCKET,'가루눈 양동이','psbucket',{stack:1});
+const STARS_=[{s:0,c:[14]},{s:1,c:[4,1],w:1},{s:2,c:[3],f:[0],t:1},{s:3,c:[5,13],w:1},{s:1,c:[11,9],f:[2],t:1},{s:0,c:[6,2,4]}];
+const PATNN=['꽃','해골','고래','번개','나침반','왕관'];
+reg(PATN,'현수막 도안','patn',{stack:1,vn:PATNN.map(n=>'현수막 도안: '+n)});
+reg(WBOOK,'책과 깃펜','wbook',{stack:1});reg(SBOOK,'쓴 책','sbook',{stack:16});
+reg(EMAP,'빈 지도','map_e');reg(MAP,'지도','map_f');

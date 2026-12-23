@@ -23,7 +23,7 @@ addEventListener('mousedown',e=>{eatClick=false;if(!bindFor)return;e.preventDefa
 addEventListener('click',e=>{if(eatClick){eatClick=false;e.preventDefault();e.stopImmediatePropagation()}},true);
 // ---------- the whole screen ----------
 const fullEl=()=>document.fullscreenElement||document.webkitFullscreenElement||null,canFull=()=>!!(document.fullscreenEnabled||document.webkitFullscreenEnabled);
-function toggleFull(){const d=document.documentElement;try{if(fullEl()){(document.exitFullscreen||document.webkitExitFullscreen).call(document);return}const r=(d.requestFullscreen||d.webkitRequestFullscreen).call(d,{navigationUI:'hide'});if(r&&r.catch)r.catch(()=>note('전체 화면으로 바꾸지 못했어요','bad'))}catch(e){note('전체 화면으로 바꾸지 못했어요','bad')}}
+function toggleFull(){const d=document.documentElement;try{if(fullEl()){(document.exitFullscreen||document.webkitExitFullscreen).call(document);return}const r=(d.requestFullscreen||d.webkitRequestFullscreen).call(d,{navigationUI:'hide'});if(r&&r.then&&touchDev)r.then(()=>{const o=screen.orientation;if(o&&o.lock)return o.lock('landscape')}).catch(()=>{});if(r&&r.catch)r.catch(()=>note('전체 화면으로 바꾸지 못했어요','bad'))}catch(e){note('전체 화면으로 바꾸지 못했어요','bad')}}
 // inside the whole screen some browsers also hand over Esc, Ctrl+W and the like
 function fullNow(){const on=!!fullEl(),k=navigator.keyboard;if(k&&k.lock)try{if(on)k.lock(['Escape','Tab','KeyW','KeyQ','KeyS','KeyD','KeyA','KeyE','KeyF','KeyR','KeyT','KeyN','KeyL','F1','F2','F3','F5','F11']).catch(()=>{});else k.unlock()}catch(e){}const b=$('o_full');if(b)b.textContent=on?'켬':'끔'}
 document.addEventListener('fullscreenchange',fullNow);document.addEventListener('webkitfullscreenchange',fullNow);

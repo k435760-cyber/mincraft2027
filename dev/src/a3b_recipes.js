@@ -91,7 +91,7 @@ const rint=(a,b)=>a+(Math.random()*(b-a+1)|0);
 const fortN=(n,f)=>f?n*Math.max(1,(Math.random()*(f+2)|0)):n; // how fortune multiplies ore drops
 function dropsOf(b,m,t,o={}){
   const V=(i,v)=>i+1000*v,sh=t&&t.tool==='shears',silk=o.silk,f=o.fort||0,R=Math.random;
-  if(silk&&b===SNOWLAYER)return[[b,(m&7)+1]];if(silk&&(!B[b].sh||[COBWEB,PANE,SPANE,CAMPFIRE,AMCLUST,SLIMEB,MUD].includes(b))&&![FARMLAND,DSLAB_S,DSLAB_P,DCSLAB,SPAWNER,TNT,FURNACE_ON,SMOKER_ON,BLAST_ON,LAMP_ON].includes(b)){if(b===AMETHYST&&m)return[];const v=B[b].iv?itemVar(b,m):b===LOG||b===LEAVES?m&7:b===PLANKS||b===WOOL||b===TERRA_D||b===CONCRETE||b===STAINED||b===STONEV||b===MINERAL?m:b===PUMPKIN?(m?1:0):0;return[[V(b,v),1]]}
+  if(silk&&b===SNOWLAYER)return[[b,(m&7)+1]];if(silk&&(!B[b].sh||[COBWEB,PANE,SPANE,CAMPFIRE,AMCLUST,SLIMEB,MUD,CHSHELF].includes(b))&&![PSNOW,SUSP,FARMLAND,DSLAB_S,DSLAB_P,DCSLAB,SPAWNER,TNT,FURNACE_ON,SMOKER_ON,BLAST_ON,LAMP_ON].includes(b)){if(b===AMETHYST&&m)return[];const v=B[b].iv?itemVar(b,m):b===LOG||b===LEAVES?m&7:b===PLANKS||b===WOOL||b===TERRA_D||b===CONCRETE||b===STAINED||b===STONEV||b===MINERAL?m:b===PUMPKIN?(m?1:0):0;return[[V(b,v),1]]}
   switch(b){
     case GRASS:case SNOWGRASS:case FARMLAND:case PATH:case PODZOL:return[[DIRT,1]];case STONE:return[[COBBLE,1]];case DEEPSLATE:return[[COBDEEP,1]];
     case COAL_ORE:return[[COAL,fortN(1,f)]];case DIAMOND_ORE:return[[DIAMOND,fortN(1,f)]];case EMERALD_ORE:return[[EMERALD,fortN(1,f)]];case IRON_ORE:return[[RAWIRON,fortN(1,f)]];case GOLD_ORE:return[[RAWGOLD,fortN(1,f)]];case COPPER_ORE:return[[RAWCOPPER,fortN(rint(2,5),f)]];
@@ -106,7 +106,7 @@ function dropsOf(b,m,t,o={}){
     case CARROTS:case POTATOES:{const it=b===CARROTS?CARROT:POTATO;if(m<7)return[[it,1]];let n=1;for(let i=0;i<4+f;i++)if(R()<.5714286)n++;const L=[[it,n]];if(b===POTATOES&&R()<.02)L.push([BADPOTATO,1]);return L}
     case BEETROOTS:{if(m<3)return[[BEETSEEDS,1]];let n=1;for(let i=0;i<3+f;i++)if(R()<.5714286)n++;return[[BEETROOT,1],[BEETSEEDS,n]]}
     case PUMPKIN_STEM:case MELON_STEM:return R()<.2?[[b===PUMPKIN_STEM?PUMPSEEDS:MELONSEEDS,1]]:[];case MELON:return[[MELONS,Math.min(9,rint(3,7)+(f?rint(0,f):0))]];case PUMPKIN:return[[V(PUMPKIN,m?1:0),1]];
-    case GLASS:case PANE:case SPANE:case BLUEICE:case STAINED:case ICE:case FROSTED:case PACKED_ICE:case BEDROCK:case WATER:case LAVA:case SPAWNER:case FIRE:case CAKE:case PISTON_HEAD:return[];case BOOKSHELF:return[[BOOK,3]];case COBWEB:return sh?[[COBWEB,1]]:[[STRING,1]];
+    case GLASS:case PANE:case SPANE:case BLUEICE:case STAINED:case ICE:case FROSTED:case PACKED_ICE:case BEDROCK:case WATER:case LAVA:case SPAWNER:case FIRE:case CAKE:case PISTON_HEAD:case PSNOW:case SUSP:case BANNER:case PAINT:case DPOT:return[];case CHSHELF:return[];case BOOKSHELF:return[[BOOK,3]];case COBWEB:return sh?[[COBWEB,1]]:[[STRING,1]];
     case SNOWLAYER:return[[SNOWBALL,(m&7)+1]];case SNOWBLOCK:return[[SNOWBALL,4]];case CAMPFIRE:return[[CHARCOAL,2]];case REDWIRE:return[[REDSTONE,1]];case MAGMA:return[[MAGMA,1]];
     case LOG:return[[V(LOG,m&7),1]];case PLANKS:case WOOL:case CARPET:case TERRA_D:case CONCRETE:case STONEV:case FLOWERS:case WALL:case FENCE:case MINERAL:return[[V(b,m),1]];case SAPLING:return[[V(SAPLING,m&7),1]];
     case SLAB_S:case SLAB_P:return[[V(b,m>>2),1]];case DSLAB_S:return[[V(SLAB_S,m>>2),2]];case DSLAB_P:return[[V(SLAB_P,m>>2),2]];case STAIRS_W:case STAIRS_S:case GATE:return[[V(b,m>>3),1]];

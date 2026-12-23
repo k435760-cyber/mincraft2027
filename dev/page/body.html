@@ -1,6 +1,6 @@
 <body>
 <canvas id="gl"></canvas>
-<div id="vig"></div>
+<div id="vig"></div><div id="frost"></div>
 <div id="dark"></div><div id="spy" hidden></div>
 <div id="hudbox">
   <div id="cross"></div>
@@ -16,11 +16,16 @@
 <div id="resume" hidden>화면을 클릭하면 계속해요</div>
 <i id="ins"></i>
 <div id="touch">
-  <div id="joy"><div id="knob"></div></div>
+  <div id="joyz"></div>
+  <div id="joy"><i id="jlock"></i><div id="knob"></div></div>
   <button type="button" class="tb" id="tSneak" aria-label="웅크리기"></button>
   <button type="button" class="tb" id="tJump" aria-label="점프"></button>
   <button type="button" class="tb" id="tBreak" aria-label="캐기, 공격"></button>
   <button type="button" class="tb" id="tPlace" aria-label="놓기, 쓰기"></button>
+  <button type="button" class="tb s off" id="tRun" aria-label="달리기"></button>
+  <button type="button" class="tb s off" id="tDrop" aria-label="버리기"></button>
+  <button type="button" class="tb s off" id="tSwap" aria-label="양손 바꾸기"></button>
+  <button type="button" class="tb s off" id="tPick" aria-label="블록 고르기"></button>
   <button type="button" class="tb s" id="tInv" aria-label="가방"></button>
   <button type="button" class="tb s" id="tCam" aria-label="시점"></button>
   <button type="button" class="tb s" id="tChat" aria-label="채팅"></button>
@@ -32,6 +37,7 @@
   <div id="pan" class="pan"><div class="ph"><b id="ptt"></b><button type="button" id="bookB">조합법</button><button type="button" id="pX" aria-label="닫기">×</button></div><div id="ptop"></div><div id="pinv"></div></div>
 </div>
 <canvas id="cur"></canvas>
+<i id="pcur" hidden></i>
 <div id="tip" hidden></div>
 <div id="menu" hidden></div>
 <div id="toasts" aria-live="polite"></div>

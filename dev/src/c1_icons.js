@@ -35,15 +35,18 @@ function icon(id,S){const k=id*1024+S;let c=icons.get(k);if(c)return c;c=mkCv(S)
   else{const m=mTr(mSc(mRy(mRx(mId(),30*DEG),45*DEG),.625),-.5,-.5,-.5);paintQuads(g,collect(()=>drawQ(m,itemQuads(id))),S/2,S/2,S)}
   if(icons.size>3000)icons.clear();icons.set(k,c);return c}
 // needles of the compass and the clock are drawn on top
-function needle(g,id,x,y,S){const u=S/16;let a;if(id===CLOCK)a=(sunAngle(dayT)*Math.PI*2);else{const w=worldSpawn,dx=w[0]+.5-pos[0],dz=w[2]+.5-pos[2];a=-angDiff(Math.atan2(-dx,-dz),yaw)}
+function needle(g,id,x,y,S,lo){const u=S/16;let a;if(id===CLOCK)a=(sunAngle(dayT)*Math.PI*2);else{const w=lo||worldSpawn,dx=w[0]+.5-pos[0],dz=w[2]+.5-pos[2];a=-angDiff(Math.atan2(-dx,-dz),yaw)}
   g.save();g.translate(x+S/2,y+S/2);g.rotate(a);g.fillStyle=id===CLOCK?'#ffe27a':'#e23a2e';g.fillRect(-u*.75,-u*4,u*1.5,u*4);g.fillStyle=id===CLOCK?'#3a4a8a':'#d8d8d8';g.fillRect(-u*.75,0,u*1.5,u*3);g.restore()}
 const glintC=new Map();
 function glint(S){let c=glintC.get(S);if(c)return c;c=mkCv(S);const g=c.getContext('2d'),q=g.createLinearGradient(0,0,S,S);for(let i=0;i<=8;i++)q.addColorStop(i/8,i%2?'rgba(190,110,255,.62)':'rgba(120,60,220,.22)');g.fillStyle=q;g.fillRect(0,0,S,S);glintC.set(S,c);return c}
 const shineC=new Map();
-const shiny=s=>!!s.e||s.id===EGAPPLE;
+const shiny=s=>!!s.e||s.id===EGAPPLE||!!s.lo;
+// things whose picture depends on what they carry
+function ownIcon(s,S){const b=bs(s.id);if(b===BANNER){const c=mkCv(S),g=c.getContext('2d'),u=S/16;g.imageSmoothingEnabled=false;g.fillStyle='#17120e';g.fillRect(u*3,0,u*10,u*15);g.fillStyle='#8a6234';g.fillRect(u*3,0,u*10,u);g.drawImage(flagCv(vr(s.id),s.pt),u*4,u,u*8,u*13);return c}if(b===STAR&&s.fw){const q=DYES[s.fw.c[0]].c;return tileC(T.fw_star,[q[0]/200,q[1]/200,q[2]/200,1])}return null}
+const ownIc=new Map(),iconOf=(s,S)=>{const b=bs(s.id);if(b===CROSSBOW&&s.ld)return icon(dispId(s),S);if(b!==BANNER&&!(b===STAR&&s.fw))return icon(s.id,S);const k=s.id+'|'+S+'|'+JSON.stringify(s.pt||s.fw&&s.fw.c[0]||0);let c=ownIc.get(k);if(!c){if(ownIc.size>400)ownIc.clear();ownIc.set(k,c=ownIcon(s,S))}return c};
 // a stack at x,y in size S: picture, wear, count
-function drawStack(g,s,x,y,S,f){if(!s)return;const ic=icon(s.id,S);g.drawImage(ic,x,y);if(shiny(s)){const k=s.id*1024+S;let c=shineC.get(k);if(!c){c=mkCv(S);const q=c.getContext('2d');q.drawImage(ic,0,0);q.globalCompositeOperation='source-atop';q.drawImage(glint(S),0,0);shineC.set(k,c)}g.drawImage(c,x,y)}
-  if(s.id===COMPASS||s.id===CLOCK)needle(g,s.id,x,y,S);const u=S/16,t=IT[s.id];if(t&&t.dur&&s.d>0){const r=clamp(1-s.d/t.dur,0,1);g.fillStyle='#000';g.fillRect(x+2*u,y+13*u,13*u,2*u);g.fillStyle=`hsl(${r*120|0} 100% 48%)`;g.fillRect(x+2*u,y+13*u,Math.max(1,Math.round(13*r))*u,u)}
+function drawStack(g,s,x,y,S,f){if(!s)return;const ic=iconOf(s,S);g.drawImage(ic,x,y,S,S);if(shiny(s)){const k=s.id*1024+S;let c=shineC.get(k);if(!c){c=mkCv(S);const q=c.getContext('2d');q.drawImage(ic,0,0);q.globalCompositeOperation='source-atop';q.drawImage(glint(S),0,0);shineC.set(k,c)}g.drawImage(c,x,y)}
+  if(s.id===COMPASS||s.id===CLOCK)needle(g,s.id,x,y,S,s.lo);if(s.c&&bs(s.id)===BUNDLE){const u=S/16,k=clamp(bundleW(s)/64,0,1);g.fillStyle='#000';g.fillRect(x+2*u,y+13*u,13*u,2*u);g.fillStyle=k>=1?'#e2553a':'#5a8cf0';g.fillRect(x+2*u,y+13*u,Math.max(1,Math.round(13*k))*u,u)}const u=S/16,t=IT[s.id];if(t&&t.dur&&s.d>0){const r=clamp(1-s.d/t.dur,0,1);g.fillStyle='#000';g.fillRect(x+2*u,y+13*u,13*u,2*u);g.fillStyle=`hsl(${r*120|0} 100% 48%)`;g.fillRect(x+2*u,y+13*u,Math.max(1,Math.round(13*r))*u,u)}
   if(s.n>1||f&&f.n){const T0=f&&f.n!==undefined?String(f.n):String(s.n),fs=Math.max(8,Math.round(S*(S>=40*(devicePixelRatio||1)?.5:.42)/12)*12)||12;g.font=fs+'px CubePixel,Silkscreen,sans-serif';g.textAlign='right';g.textBaseline='alphabetic';const X=x+S+u*.8,Y=y+S+u*.2,o=Math.max(1,Math.round(fs/12));g.fillStyle='#1c1712';g.fillText(T0,X+o,Y+o);g.fillStyle=f&&f.col||'#fff';g.fillText(T0,X,Y)}}
 // ---------- the player's figure in the bag ----------
 function paintDoll(c,mx,my){const g=c.getContext('2d'),w=c.width,h=c.height;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);const S=h/2.5/16,hy=clamp(mx,-1.2,1.2),hp=clamp(my,-.7,.7);

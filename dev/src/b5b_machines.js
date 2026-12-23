@@ -30,8 +30,8 @@ function machTick(){while(afterMach.length)afterMach.shift()();for(const k of MT
 // ---------- measuring ----------
 const fillOf=L=>{let s=0,any=false;for(const q of L)if(q){s+=q.n/maxStack(q.id);any=true}return any?fl(1+s/L.length*14):0};
 // what a comparator reads from a block, -1 when there is nothing to read
-function signalOf(x,y,z){const b=get(x,y,z),m=metaAt(x,y,z);switch(b){case CAKE:return(7-m)*2;case CAULDRON:return m&3;case COMPOSTER:return Math.min(8,m);case HIVE:return m>>3&7;case CBULB:return m&8?15:0;
-  case JUKEBOX:{const t=tiles.get(gk(x,y,z));return t&&t.s[0]?1+vr(t.s[0].id)*2:0}case LECTERN:{const t=tiles.get(gk(x,y,z));return t&&t.s[0]?15:0}case DRAIL:{const c=cartOn(x,y,z);return c&&c.s?fillOf(c.s):0}}
+function signalOf(x,y,z){const b=get(x,y,z),m=metaAt(x,y,z),nw=b===CHSHELF||b===LECTERN||b===WSHELF?signalNew(x,y,z,b):-1;if(nw>=0)return nw;switch(b){case CAKE:return(7-m)*2;case CAULDRON:return m&3;case COMPOSTER:return Math.min(8,m);case HIVE:return m>>3&7;case CBULB:return m&8?15:0;
+  case JUKEBOX:{const t=tiles.get(gk(x,y,z));return t&&t.s[0]?1+vr(t.s[0].id)*2:0}case DRAIL:{const c=cartOn(x,y,z);return c&&c.s?fillOf(c.s):0}}
   const I=boxOf(x,y,z);return I?fillOf(Array.from({length:I.n},(_,i)=>I.get(i))):-1}
 function compOut(x,y,z,m){const f=OP4[m&3],d=F2D[f],X=x+F4[f][0],Z=z+F4[f][1];let r=fromDir(x,y,z,d);const q=signalOf(X,y,Z);if(q>=0)r=q;else if(r<15&&OPQ[get(X,y,Z)]){const X2=X+F4[f][0],Z2=Z+F4[f][1];let n=signalOf(X2,y,Z2);if(get(X2,y,Z2)===FRAME&&metaAt(X2,y,Z2)===d){const t=tiles.get(gk(X2,y,Z2));n=t&&t.s[0]?(t.r||0)+1:0}if(n>=0)r=n}
   if(!r)return 0;let s=0;for(const g of[CW4[m&3],CCW4[m&3]]){const a=x+F4[g][0],c=z+F4[g][1],b=get(a,y,c),n=metaAt(a,y,c);s=Math.max(s,b===REDWIRE?n&15:b===MINERAL&&n===5?15:givesStrong(b,n,F2D[OP4[g]]))}
@@ -57,7 +57,7 @@ function pullTrip(x,y,z){const m=metaAt(x,y,z);if(m&1||!tripLoad(x,y,z,m))return
 const boxL=A=>{const n=A.length*A[0].length,w=A[0].length;return{n,get:i=>A[fl(i/w)][i%w],set:(i,v)=>{A[fl(i/w)][i%w]=v},may:()=>true,out:()=>true}};
 function openChest(x,y,z){const r=chestRec(x,y,z),m=metaAt(x,y,z);if(get(x,y,z)===CHEST&&m&32)setBlock(x,y,z,CHEST,m&~32,1);return r}
 function boxOf(x,y,z){const b=get(x,y,z);switch(b){
-  case CHEST:{const m=metaAt(x,y,z),A=[openChest(x,y,z).s];if(m&24){const[dx,dz]=chestSide(m);if(get(x+dx,y,z+dz)===CHEST)A.push(openChest(x+dx,y,z+dz).s)}return boxL(A)}
+  case DPOT:case WSHELF:case CHSHELF:return boxNew(x,y,z,b);case CHEST:case CCHEST:{const m=metaAt(x,y,z),A=[openChest(x,y,z).s];if(m&24){const[dx,dz]=chestSide(m);if(get(x+dx,y,z+dz)===b)A.push(openChest(x+dx,y,z+dz).s)}return boxL(A)}
   case BARREL:case HOPPER:case DISPENSER:case DROPPER:return boxL([openChest(x,y,z).s]);
   case FURNACE:case FURNACE_ON:case SMOKER:case SMOKER_ON:case BLAST:case BLAST_ON:{const r=furnRec(gk(x,y,z)),K=['in','fuel','out'];return{n:3,get:i=>r[K[i]],set:(i,v)=>{r[K[i]]=v},may:(i,s,d)=>d===3?i===0:i===1&&(fuelOf(s.id)>0||s.id===BUCKET&&!r.fuel),out:i=>i===2||i===1&&!!r.fuel&&(r.fuel.id===BUCKET||r.fuel.id===WBUCKET)}}
   case BREWER:{const r=chestRec(x,y,z);return{n:5,get:i=>r.s[i],set:(i,v)=>{r.s[i]=v;brewLook(x,y,z)},may:(i,s,d)=>d===3?i===3&&isBrewStuff(s.id):i<3?!r.s[i]&&isBottle(s.id):i===4&&s.id===EMBER,out:i=>i<3}}
@@ -86,7 +86,7 @@ function fireBox(x,y,z,b,m){const t=chestRec(x,y,z),F=[];t.s.forEach((s,i)=>{if(
   if(k===SPLASH){shoot('potion',at,[D[0],D[1]+.1,D[2]],1.375,3,{by:'box',k:vr(id)});use();sfx('throw',c,.8);return}
   if(id===TNT){if(!SOLID[g]){primeTNT(X,Y,Z,80,[X+.5,Y,Z+.5]);use();return}}
   else if(id===WBUCKET||id===LBUCKET){if(holdsFl(g)||LIQ[g]){const L=id===WBUCKET?WATER:LAVA;if(g!==AIR&&!LIQ[g])popBlock(X,Y,Z,true);setBlock(X,Y,Z,L);plan(X,Y,Z,L,L===WATER?5:30);sfx(L===LAVA?'emptylava':'empty',at);use(BUCKET);return}}
-  else if(id===BUCKET){if(LIQ[g]&&metaAt(X,Y,Z)===0){setBlock(X,Y,Z,AIR);sfx(g===LAVA?'filllava':'fill',at);use(g===LAVA?LBUCKET:WBUCKET);return}}
+  else if(id===BUCKET){if(g===PSNOW){setBlock(X,Y,Z,AIR);use(PSBUCKET);return}if(LIQ[g]&&metaAt(X,Y,Z)===0){setBlock(X,Y,Z,AIR);sfx(g===LAVA?'filllava':'fill',at);use(g===LAVA?LBUCKET:WBUCKET);return}}
   else if(id===BOTTLE){if(g===WATER){use(POTION);sfx('fill',at);return}if(g===HIVE&&(metaAt(X,Y,Z)>>3&7)>=5){setBlock(X,Y,Z,HIVE,metaAt(X,Y,Z)&~56);use(HONEYB);return}}
   else if(id===FLINTSTEEL){let ok=true;if(g===TNT){setBlock(X,Y,Z,AIR);primeTNT(X,Y,Z)}else if(g===CANDLE&&!(metaAt(X,Y,Z)&4))setBlock(X,Y,Z,g,metaAt(X,Y,Z)|4);else if(g===AIR&&stays(X,Y,Z,FIRE,0))light(X,Y,Z);else ok=false;if(ok){sfx('flint',at);wearIn(t.s,i);return}sfx('click',c,.4,{hi:1.2});return}
   else if(id===BONEMEAL){if(bonemeal(-1,X,Y,Z,g,metaAt(X,Y,Z),2)){use();return}sfx('click',c,.4,{hi:1.2});return}
@@ -95,13 +95,14 @@ function fireBox(x,y,z,b,m){const t=chestRec(x,y,z),F=[];t.s.forEach((s,i)=>{if(
   else if(isCart(id)){const yy=isRail(g)?Y:isRail(get(X,Y-1,Z))?Y-1:-1;if(yy>=0){mkCart([X+.5,yy+.0625,Z+.5],0,CARTK(id));use();return}}
   else if(k===SPAWNEGG){spawnMob(FR[vr(id)],X+.5,Y,Z+.5,{});use();return}
   else if(IT[k]&&IT[k].armor!==undefined){const j=IT[k].armor;if(!arm[j]&&!gone()&&pos[0]+.3>X&&pos[0]-.3<X+1&&pos[2]+.3>Z&&pos[2]-.3<Z+1&&pos[1]<Y+1&&pos[1]+pl.h>Y){arm[j]={...s,n:1};use();sfx('equip',pos);hudDirty=true;return}}
+  else if(id===ROCKET){launch(at,s,{by:'box'});use();return}else if(id===PSBUCKET){if(REPL[g]){setBlock(X,Y,Z,PSNOW);use(BUCKET);return}}else if(id===ASTAND){if(isFree(X+.5,Y+.001,Z+.5,.25,1.97)){mkStand([X+.5,Y,Z+.5],[-Math.PI/2,Math.PI/2,0,0,Math.PI,0][d]);use();return}}
   toss({...s,n:1});use()}
 // a tool in a box wears down
 function wearIn(L,i){const s=L[i],t=IT[s.id],u=s.e&&s.e.unbreak||0;if(!t.dur||u&&Math.random()>=1/(u+1))return;const d=(s.d||0)+1;L[i]=d>=t.dur?null:{...s,d}}
 // ---------- copper turns green, honeycomb keeps it as it is ----------
 const CUSH={[COPPERB]:0,[CGRATE]:0,[CBULB]:0,[CSTAIRS]:3,[CSLAB]:2,[DCSLAB]:2,[CDOOR]:4,[CTRAP]:4},isCop=(b,m)=>CUSH[b]!==undefined||b===MINERAL&&m===7,cuOf=(b,m)=>b===MINERAL?0:m>>CUSH[b]&7;
 // the same block at another stage v (0..3, +4 waxed)
-function cuSet(x,y,z,v,q=0){let b=get(x,y,z),m=metaAt(x,y,z);if(b===MINERAL){b=COPPERB;m=0}const s=CUSH[b];m=m&~(7<<s)|v<<s;if(b===COPPERB&&m===0){b=MINERAL;m=7}if(b===CDOOR){const o=m&8?-1:1;if(get(x,y+o,z)===CDOOR)setBlock(x,y+o,z,CDOOR,metaAt(x,y+o,z)&~112|v<<4,1)}setBlock(x,y,z,b,m,q)}
+function cuSet(x,y,z,v,q=0){let b=get(x,y,z),m=metaAt(x,y,z);if(b===MINERAL){b=COPPERB;m=0}const s=CUSH[b];m=m&~(7<<s)|v<<s;if(b===COPPERB&&m===0){b=MINERAL;m=7}if(b===CDOOR){const o=m&8?-1:1;if(get(x,y+o,z)===CDOOR)setBlock(x,y+o,z,CDOOR,metaAt(x,y+o,z)&~112|v<<4,1)}if(b===CCHEST&&m&24){const[dx,dz]=chestSide(m);if(get(x+dx,y,z+dz)===CCHEST)setBlock(x+dx,y,z+dz,CCHEST,metaAt(x+dx,y,z+dz)&31|v<<5,1)}setBlock(x,y,z,b,m,q)}
 function ageCopper(x,y,z,b,m){const v=cuOf(b,m);if(v>2||b===CDOOR&&m&8||Math.random()>.0569)return;let eq=0,old=0;for(let dy=-4;dy<=4;dy++)for(let dz=-4+Math.abs(dy);dz<=4-Math.abs(dy);dz++){const r=4-Math.abs(dy)-Math.abs(dz);for(let dx=-r;dx<=r;dx++){if(!dx&&!dy&&!dz)continue;const q=get(x+dx,y+dy,z+dz);if(CUSH[q]===undefined&&q!==MINERAL)continue;const w=metaAt(x+dx,y+dy,z+dz);if(!isCop(q,w))continue;const k=cuOf(q,w);if(k>3)continue;if(k<v)return;if(k>v)old++;else eq++}}
   const p=(old+1)/(old+eq+1);if(Math.random()<p*p*(v===0?.75:1))cuSet(x,y,z,v+1,1)}
 // ---------- plants and crystals ----------
@@ -123,8 +124,8 @@ function cleanCopper(x,y,z){for(let i=0;i<40;i++){const b=get(x,y,z),m=metaAt(x,
 const PIMM=new Set([BEDROCK,OBSIDIAN,PISTON_HEAD,SPAWNER,ENCHTABLE,ANVIL,GRINDSTONE,LECTERN]),PCRUSH=new Set([LEAVES,DOOR,IRONDOOR,CDOOR,BED2,CAKE,PUMPKIN,JACKO,MELON,CACTUS,LADDER,LANTERN,CANDLE,AMCLUST,COCOA,BAMBOO,POT,BELL,DPLANT,LILYPAD,COBWEB,SUGARCANE]);
 const stuck=(b,x,y,z)=>PIMM.has(b)||b===PISTON&&metaAt(x,y,z)&8||KEEPT[b]||HARDN[b]<0,crush=b=>FRAG[b]===1||PCRUSH.has(b)||REPL[b]===1&&!LIQ[b];
 // way: it stands in the way (or is pushed itself), otherwise it only sticks to slime
-function moveSet(x,y,z,d,P,pull){const M=new Map(),C=[],Q=[[x,y,z,!pull]],D=DIRS[d];while(Q.length){const[X,Y,Z,way]=Q.pop(),k=gk(X,Y,Z);if(M.has(k))continue;const b=get(X,Y,Z);if(b===AIR||LIQ[b])continue;const no=X===P[0]&&Y===P[1]&&Z===P[2]||!loaded(X,Z)||Y+D[1]<1||Y+D[1]>=H||!crush(b)&&stuck(b,X,Y,Z);
-    if(no){if(way)return null;continue}if(crush(b)){if(way)C.push([X,Y,Z]);continue}if(b===GLAZED&&!way)continue;if(M.size>=12)return null;M.set(k,[X,Y,Z,b,metaAt(X,Y,Z)]);Q.push([X+D[0],Y+D[1],Z+D[2],true]);if(b===SLIMEB)for(let e=0;e<6;e++)if(e!==d)Q.push([X+DIRS[e][0],Y+DIRS[e][1],Z+DIRS[e][2],false])}
+function moveSet(x,y,z,d,P,pull){const M=new Map(),C=[],Q=[[x,y,z,!pull,0]],D=DIRS[d];while(Q.length){const[X,Y,Z,way,via]=Q.pop(),k=gk(X,Y,Z);if(M.has(k))continue;const b=get(X,Y,Z);if(b===AIR||LIQ[b])continue;if(!way&&(b===SLIMEB&&via===HONEYBL||b===HONEYBL&&via===SLIMEB))continue;const no=X===P[0]&&Y===P[1]&&Z===P[2]||!loaded(X,Z)||Y+D[1]<1||Y+D[1]>=H||!crush(b)&&stuck(b,X,Y,Z);
+    if(no){if(way)return null;continue}if(crush(b)){if(way)C.push([X,Y,Z]);continue}if(b===GLAZED&&!way)continue;if(M.size>=12)return null;M.set(k,[X,Y,Z,b,metaAt(X,Y,Z)]);Q.push([X+D[0],Y+D[1],Z+D[2],true,b]);if(b===SLIMEB||b===HONEYBL)for(let e=0;e<6;e++)if(e!==d)Q.push([X+DIRS[e][0],Y+DIRS[e][1],Z+DIRS[e][2],false,b])}
   return{L:[...M.values()],C}}
 // what stands in the path of a moving block is pushed out in front; slime throws it
 function shove(a,b,c,d,slime){const D=DIRS[d],i=d>>1,s=D[i],one=(p,v,w,h)=>{if(p[0]+w<=a||p[0]-w>=a+1||p[1]+h<=b||p[1]>=b+1||p[2]+w<=c||p[2]-w>=c+1)return;const lo=[a,b,c][i];p[i]=i===1?s>0?lo+1:lo-h:s>0?lo+1+w+.001:lo-w-.001;if(slime)v[i]=s;else if(v[i]*s<0)v[i]=0};

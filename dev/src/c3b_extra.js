@@ -1,10 +1,11 @@
 // ---------- Things on blocks that move or hang: pictures in frames, bells, books ----------
-let exT=-99,exL=[];
+let exT=-99,exL=[],setL=[];
 // a rope from an animal to the hand or the post that holds it
 function drawLeads(al){for(const m of mobs)if(m.lead&&!m.dead){const a=[lerp(m.pp[0],m.p[0],al),lerp(m.pp[1],m.p[1],al)+m.h*.62,lerp(m.pp[2],m.p[2],al)],q=m.lead==='me'?third?leadEnd(m,al):[CAM[0]+CAMR[0]*.32+CAMF[0]*.4-CAMU[0]*.3,CAM[1]+CAMR[1]*.32+CAMF[1]*.4-CAMU[1]*.3,CAM[2]+CAMR[2]*.32+CAMF[2]*.4-CAMU[2]*.3]:leadEnd(m,al);lightFor(a[0],a[1],a[2]);const N=16,d=Math.hypot(q[0]-a[0],q[1]-a[1],q[2]-a[2]),sag=Math.max(0,6-d)*.12;let p=a;for(let i=1;i<=N;i++){const k=i/N,b=[lerp(a[0],q[0],k),lerp(a[1],q[1],k)-Math.sin(k*Math.PI)*sag,lerp(a[2],q[2],k)];strip(p,b,.022,i&1?[.5,.36,.24,1]:[.38,.27,.18,1],0);p=b}
     if(m.lead!=='me'){const[x,y,z]=m.lead;lightFor(x+.5,y+.6,z+.5);LT=WHITE;bx(mTr(mSc(mId(),1),x+.5,y+.5,z+.5),-.19,-.06,-.19,.19,.18,.19,T.white,{tn:[.5,.36,.24,1]})}}}
-function drawExtras(al){drawLeads(al);if(tickN-exT>10||tickN<exT){exT=tickN;exL=[];for(const[k,t]of tiles)if(t.t==='i'&&t.s[0]){const p=unpack(k);if(Math.hypot(p[0]-CAM[0],p[1]-CAM[1],p[2]-CAM[2])<40)exL.push([p,t])}}
-  for(const[p,t]of exL){const s=t.s[0];if(!s||get(...p)!==FRAME)continue;const f=metaAt(...p)&7;lightFor(p[0]+.5,p[1]+.5,p[2]+.5);LK=0;LT=WHITE;let M=mTr(mId(),p[0]+.5,p[1]+.5,p[2]+.5);if(f===2)M=mRx(M,-Math.PI/2);else if(f===3)M=mRx(M,Math.PI/2);else M=mRy(M,[Math.PI/2,-Math.PI/2,0,0,0,Math.PI][f]);
+function drawExtras(al){drawLeads(al);if(tickN-exT>10||tickN<exT){exT=tickN;exL=[];setL=[];for(const[k,t]of tiles)if(t.f||t.t==='i'&&t.s.length===3||t.t==='k'&&t.s.length===3){const p=unpack(k);if(Math.hypot(p[0]-CAM[0],p[1]-CAM[1],p[2]-CAM[2])<48)setL.push([p,t])}else if(t.t==='i'&&t.s[0]){const p=unpack(k);if(Math.hypot(p[0]-CAM[0],p[1]-CAM[1],p[2]-CAM[2])<40)exL.push([p,t])}}
+  drawSets(al,setL);
+  for(const[p,t]of exL){const s=t.s[0];if(!s||get(...p)!==FRAME)continue;const f=metaAt(...p)&7;if(s.id===MAP&&MAPS.has(s.mp)){frameMaps.push([p,s,f,t.r]);continue}lightFor(p[0]+.5,p[1]+.5,p[2]+.5);LK=0;LT=WHITE;let M=mTr(mId(),p[0]+.5,p[1]+.5,p[2]+.5);if(f===2)M=mRx(M,-Math.PI/2);else if(f===3)M=mRx(M,Math.PI/2);else M=mRy(M,[Math.PI/2,-Math.PI/2,0,0,0,Math.PI][f]);
     M=mRz(mTr(M,0,0,-.5+(isFlat(s.id)?.09:.2)),-(t.r||0)*Math.PI/4);drawItem(mTr(mSc(isFlat(s.id)?M:mRy(M,Math.PI/4*0),isFlat(s.id)?.5:.42),-.5,-.5,-.5),s.id,{ench:!!s.e})}
   for(const[k,q]of bells){const p=unpack(k),a=Math.max(0,tickN-1+al-q.t);if(get(...p)!==BELL){bells.delete(k);continue}if(!(metaAt(...p)&32))continue;lightFor(p[0]+.5,p[1]+.5,p[2]+.5);LK=0;LT=WHITE;
     const w=Math.sin(a/Math.PI)/(4+a/3),v=F4[q.f]||F4[0];let M=mTr(mId(),p[0]+.5,p[1]+13/16,p[2]+.5);M=v[0]?mRz(M,-w*v[0]*1.6):mRx(M,w*v[1]*1.6);M=mTr(mSc(M,1/16),-8,-13,-8);bx(M,5,6,5,11,13,11,T.bell);bx(M,4,4,4,12,6,12,T.bell)}}

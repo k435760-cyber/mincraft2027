@@ -38,6 +38,8 @@ function exOf(b,m,g){const s=B[b].sh;
   return 0}
 const WX=[0,0,0],worldG=(dx,dy,dz)=>{const x=WX[0]+dx,y=WX[1]+dy,z=WX[2]+dz;gM=metaAt(x,y,z);return get(x,y,z)};
 const exW=(b,m,x,y,z)=>{if(!EXN[B[b].sh])return 0;WX[0]=x;WX[1]=y;WX[2]=z;return exOf(b,m,worldG)};
+// feet height of somebody whose boots carry them over loose snow; -9 while nobody like that moves
+let snowTop=-9;
 // ---------- boxes ----------
 // stairs: the solid half plus the step; the result is built for facing 3 (step at -z)
 function stairB(m,ex){const top=m&4,lo=top?[0,8,0,16,16,16]:[0,0,0,16,8,16],y0=top?0:8,y1=top?8:16,L=[lo];
@@ -53,13 +55,13 @@ const GRB=[[[4,4,2,12,16,14],[2,7,5,4,13,11],[12,7,5,14,13,11],[2,0,6,4,7,10],[1
 const BELB=[[[0,0,6,2,16,10],[14,0,6,16,16,10],[2,13,7,14,15,9]],[[7,13,7,9,16,9]],[[7,13,0,9,15,13]],[[7,13,0,9,15,16]]],COCB=[[6,7,1,10,12,5],[5,5,1,11,12,7],[4,3,1,12,12,9]];
 // collision boxes; fences, walls and gates are half a block higher than they look
 function colB(b,m,ex){const s=B[b].sh;switch(s){
-  case undefined:return FULLBOX;case'slab':return[(m&1)?[0,8,0,16,16,16]:[0,0,0,16,8,16]];case'stairs':return stairB(m,ex);case'low':return[[0,0,0,16,15,16]];case'h12':return[[0,0,0,16,12,16]];
+  case undefined:return FULLBOX;case'slab':return[(m&1)?[0,8,0,16,16,16]:[0,0,0,16,8,16]];case'stairs':return stairB(m,ex);case'low':return[[0,0,0,16,15,16]];case'chshelf':return FULLBOX;case'honeyb':return[[1,0,1,15,15,15]];case'dpot':return[[1,0,1,15,13,15],[3,13,3,13,16,13]];case'wshelf':return turnB([[0,0,11,16,16,16]],m&3);case'h12':return[[0,0,0,16,12,16]];
   case'layer':{const h=b===CARPET?1:(m&7)*2;return h?[[0,0,0,16,h,16]]:[]}case'cactus':return[[1,0,1,15,15,15]];case'chest':return chestB(m);case'cot':case'bed':return[[0,0,0,16,9,16]];
   case'door':return DOORB(m);case'trap':return m&4?turnB([[0,0,0,16,16,3]],m&3):[(m&8)?[0,13,0,16,16,16]:[0,0,0,16,3,16]];case'gate':return m&4?[]:turnB([[0,0,6,16,24,10]],m&3);
   case'fence':return[[6,0,6,10,24,10],...armB(ex,4,0,24)];case'wall':return[...(ex&16?[[4,0,4,12,24,12]]:[]),...armB(ex,ex&16?8:6,0,24),...(ex&16?[]:[[5,0,5,11,24,11]])];case'pane':return[[7,0,7,9,16,9],...armB(ex,2,0,16)];
   case'ladder':{const p=TSUP[m]||TSUP[1];return[p[0]<0?[0,0,0,3,16,16]:p[0]>0?[13,0,0,16,16,16]:p[2]<0?[0,0,0,16,16,3]:[0,0,13,16,16,16]]}
   case'lantern':return m&1?[[5,1,5,11,8,11],[6,8,6,10,10,10]]:[[5,0,5,11,7,11],[6,7,6,10,9,10]];
-  case'slimeb':return FULLBOX;case'mud':return[[0,0,0,16,14,16]];case'rod':return tipB([[6,0,6,10,16,10]],m&7);case'chain':return[m===1?[0,6.5,6.5,16,9.5,9.5]:m===2?[6.5,6.5,0,9.5,9.5,16]:[6.5,0,6.5,9.5,16,9.5]];case'candle':return[CANDB[m&3]];
+  case'slimeb':return FULLBOX;case'mud':return[[0,0,0,16,14,16]];case'rod':return tipB([[6,0,6,10,16,10]],m&7);case'chain':if(b===CCHAIN)m&=3;return[m===1?[0,6.5,6.5,16,9.5,9.5]:m===2?[6.5,6.5,0,9.5,9.5,16]:[6.5,0,6.5,9.5,16,9.5]];case'candle':return[CANDB[m&3]];
   case'cluster':{const k=m>>3&3,i=k?3:4;return tipB([[i,0,i,16-i,[3,4,5,7][k],16-i]],m&7)}case'cocoa':return turnB([COCB[Math.min(2,m>>2&3)]],m&3);case'bamboo':return[[6.5,0,6.5,9.5,16,9.5]];case'pot':return[[5,0,5,11,6,11]];
   case'hopper':return hopB(m);case'comp':return[[0,0,0,16,2,16]];case'half':return[[0,0,0,16,6,16]];case'lectern':return[[0,0,0,16,2,16],[4,2,4,12,14,12]];case'grind':return turnB(GRB[Math.min(2,m>>2&3)],m&3);case'cutter':return[[0,0,0,16,9,16]];
   case'brewer':return[[1,0,1,15,2,15],[7,2,7,9,14,9]];case'bell':return m>>2&3?turnB([[4,4,4,12,6,12],[5,6,5,11,13,11],...BELB[m>>2&3]],m&3):turnB([[0,0,4,16,16,12]],m&3);case'campfire':return[[0,0,0,16,7,16]];case'cake':return[[1+2*(m&7),0,1,15,8,15]];case'lily':return[[1,0,1,15,1.5,15]];
@@ -72,6 +74,7 @@ function selB(b,m,ex){const s=B[b].sh;switch(s){
   case'crop':return[[0,0,0,16,b===WHEAT?2+m*2:3+Math.min(7,m)*1.4,16]];case'torch':return m?tipB([[5.5,0,5.5,10.5,5,10.5]],2).map(()=>{const l=TLEAN[m]||TLEAN[0];return[5.5-l[0]*5.5,3,5.5-l[1]*5.5,10.5-l[0]*5.5,13,10.5-l[1]*5.5]}):[[6,0,6,10,10,10]];
   case'layer':return[[0,0,0,16,layerH(b,m),16]];case'gate':return turnB([[0,0,6,16,16,10]],m&3);case'fence':return[[6,0,6,10,16,10],...armB(ex,4,0,16)];case'wall':return[...(ex&16?[[4,0,4,12,16,12]]:[[5,0,5,11,14,11]]),...armB(ex,6,0,14)];
   case'sign':return m&16?turnB([[0,4.5,14,16,12.5,16]],m&3):[[4,0,4,12,16,12]];case'vine':{const L=[];for(let f=0;f<4;f++)if(m>>f&1)L.push(...turnB([[0,0,0,16,16,1]],f));return L.length?L:FULLBOX}
+  case'banner':return m&16?turnB([[0,0,14,16,12.5,16]],m&3):[[4,0,4,12,16,12]];case'paint':return turnB([[0,0,15,16,16,16]],m&3);
   case'wire':return[[1,0,1,15,1,15]];case'lever':return tipB([[5,0,4,11,6,12]],m&7);case'button':return tipB([[5,0,6,11,m&8?1:2,10]],m&7);case'plate':return[[1,0,1,15,1,15]];case'hook':return turnB([[5,0,10,11,10,16]],m&3);case'trip':return[m&4?[0,1,0,16,2.5,16]:[0,0,0,16,8,16]];case'frame':return tipB([[2,0,2,14,1,14]],m&7);case'rail':return[[0,0,0,16,2,16]];case'fire':return[[0,0,0,16,1,16]];
   case'composter':case'cauldron':case'hopper':return FULLBOX;case'cactus':return[[1,0,1,15,16,15]];
   default:return colB(b,m,ex)}}
@@ -79,7 +82,7 @@ const colC=new Map(),selC=new Map();
 const cached=(C,fn)=>(b,m,ex)=>{const k=(b*256+m)*256+ex;let v=C.get(k);if(!v)C.set(k,v=fn(b,m,ex).map(a=>a.map(q=>q/16)));return v};
 const colBoxes=cached(colC,colB),selBoxes=cached(selC,selB),FULL1=[[0,0,0,1,1,1]];
 // boxes at a world position; ground that is not loaded and the world border count as solid
-function solidBoxes(x,y,z){if(y<0)return FULL1;if(y>=H)return null;const c=chunkAt(x,z);if(!c)return FULL1;const i=(y<<8)|((z&15)<<4)|(x&15),b=c.b[i];if(!SOLID[b])return null;if(FULLC[b])return FULL1;return colBoxes(b,c.w[i],exW(b,c.w[i],x,y,z))}
+function solidBoxes(x,y,z){if(y<0)return FULL1;if(y>=H)return null;const c=chunkAt(x,z);if(!c)return FULL1;const i=(y<<8)|((z&15)<<4)|(x&15),b=c.b[i];if(!SOLID[b])return b===PSNOW&&snowTop>=y+1?FULL1:null;if(FULLC[b])return FULL1;return colBoxes(b,c.w[i],exW(b,c.w[i],x,y,z))}
 // does this side of the block carry a torch, a lever, a fence end and so on
 function sturdy(x,y,z,f){const b=get(x,y,z);if(holdsTorch(b))return true;const m=metaAt(x,y,z);if(isSlab(b))return f===2?(m&1)===1:f===3?(m&1)===0:false;if(isStairs(b))return f===2?!!(m&4):f===3?!(m&4):f===F2D[m&3];if(b===SNOWLAYER)return f===2&&(m&7)===7;if((b===FENCE||b===WALL)&&(f===2||f===3))return true;return(b===COMPOSTER||b===HOPPER)&&f===2||b===PISTON&&f!==(m&7)}
 // ---------- quads ----------
@@ -99,6 +102,12 @@ function modelQ(b,m,ex){const s=B[b].sh,k6=(b<<8|m)*6,ft=[0,1,2,3,4,5].map(f=>FT
     case'layer':return boxQ([0,0,0,16,layerH(b,m),16],ft,{ti});
     case'cactus':return[...boxQ([0,0,0,16,16,16],ft,{only:[2,3]}),...boxQ([1,0,0,15,16,16],ft,{only:[0,1]}),...boxQ([0,0,1,16,16,15],ft,{only:[4,5]})];
     case'chest':{const f=D2F[m&7]<0?2:D2F[m&7],a=[m&16?0:1,0,1,m&8?16:15,14,15],Q=boxQ(a,ft).filter(q=>!(q.f===0&&m&8)&&!(q.f===1&&m&16));Q.push(...boxQ(m&8?[15,7,0,16,11,1]:m&16?[0,7,0,1,11,1]:[7,7,0,9,11,1],'chest_lock',{uv:{5:[0,0,4,4],2:[0,0,2,1],0:[0,0,1,4],1:[2,0,3,4],3:[2,0,4,1]}}));Q.forEach(q=>{if(q.c!==3)q.c=-1});return turnQ(Q,f)}
+    case'chshelf':{const Q=boxQ([0,0,0,16,16,16],['chs_s','chs_s','chs_s','chs_s','chs_s',null]),X=[0,5,10,16];for(let i=0;i<6;i++){const c=i%3,u0=X[c],u1=X[c+1],y0=i<3?8:0;Q.push(...boxQ([16-u1,y0,0,16-u0,y0+8,16],m>>2>>i&1?'chs_f':'chs_e',{only:[5]}))}return turnQ(Q,m&3)}
+    case'honeyb':return[...boxQ([4,3,4,12,11,12],T.honeyb_in,{}).map(q=>({...q,c:-1})),...boxQ([1,0,1,15,15,15],c1,{k:9,ti:0}).map(q=>q.c===3?q:{...q,c:-1})];
+    case'dpot':return turnQ([...boxQ([1,0,1,15,13,15],[c1,c1,T.dpot_t,T.dpot_t,c1,c1]),...boxQ([5,13,5,11,14,11],c1,{only:[0,1,4,5]}),...boxQ([3,14,3,13,16,13],[c1,c1,T.dpot_t,T.dpot_t,c1,c1])],m&3);
+    case'wshelf':return turnQ([...boxQ([0,0,14,16,16,16],ft),...boxQ([0,0,11,16,2,14],ft,{only:[0,1,2,3,5]}),...boxQ([0,14,11,16,16,14],ft,{only:[0,1,2,3,5]}),...boxQ([0,2,12,1,14,14],ft,{only:[0,5]}),...boxQ([15,2,12,16,14,14],ft,{only:[1,5]})],m&3);
+    case'banner':{const Q=m&16?boxQ([1,11.5,14.5,15,13,16],T.oak_side):[...boxQ([7.3,0,7.3,8.7,28,8.7],T.oak_side,{uv:{0:[4,0,6,16],1:[4,0,6,16],4:[4,0,6,16],5:[4,0,6,16]}}),...boxQ([1,27,7.2,15,28.5,8.8],T.oak_side)];if(m&16)return turnQ(Q,m&3).map(q=>({...q,c:-1}));const a=(m&15)/16*Math.PI*2,c=Math.cos(a),n=Math.sin(a);Q.forEach(q=>q.c=-1);return mapQ(Q,(x,y,z)=>[8+(x-8)*c-(z-8)*n,y,8+(x-8)*n+(z-8)*c])}
+    case'paint':return turnQ(boxQ([0,0,15,16,16,16],c1),m&3);
     case'cot':return boxQ([0,0,0,16,9,16],ft).map(q=>q.f===2?q:({...q}));
     case'bed':{const hd=m&4,sd=hd?'bed_side_head':'bed_side_foot',Q=[...boxQ([0,3,0,16,9,16],[null,null,hd?'bed_top_head':'bed_top_foot','oak_planks',null,null],{ti}),...boxQ([0,0,0,16,9,16],[sd,sd,null,null,hd?null:'bed_end',hd?'bed_end':null],{ti,uv:{0:[16,7,0,16],1:[0,7,16,16],4:[0,7,16,16],5:[0,7,16,16]}})];Q.forEach(q=>{q.c=-1;if(q.f===3)q.ti=0});return turnQ(Q,m&3)}
     case'door':{const open=m&4,h=m&128,a=open?(h?[13,0,0,16,16,16]:[0,0,0,3,16,16]):[0,0,0,16,16,3],N=[0,0,16,16],F=[16,0,0,16],E=[0,0,3,16];return turnQ(boxQ(a,c1,{uv:open?{0:F,1:N,4:E,5:E,2:[0,13,16,16],3:[0,13,16,16]}:{5:h?N:F,4:h?F:N,0:E,1:E,2:[0,13,16,16],3:[0,13,16,16]}}),m&3)}
@@ -109,7 +118,7 @@ function modelQ(b,m,ex){const s=B[b].sh,k6=(b<<8|m)*6,ft=[0,1,2,3,4,5].map(f=>FT
     case'wall':{const t=ex&32?16:14;return[...(ex&16?boxQ([4,0,4,12,16,12],ft):[]),...(ex&16?armB(ex,6,0,t):(ex&3?[[0,0,5,16,t,11]]:[[5,0,0,11,t,16]])).flatMap(a=>boxQ(a,ft))]}
     case'pane':{const e=b===PANE?T.pane_edge:b===SPANE?T.stained_edge:c1,o={k:KIND[b]===9?9:0,ti},L=[[7,0,7,9,16,9],...armB(ex,2,0,16)],Q=[];L.forEach((a,i)=>{const x=a[3]-a[0]>2,z=a[5]-a[2]>2;Q.push(...boxQ(a,i?[z?c1:e,z?c1:e,e,e,x?c1:e,x?c1:e]:[ex&1?null:e,ex&2?null:e,e,e,ex&4?null:e,ex&8?null:e],i?{...o,uv:{2:[0,0,2,2],3:[0,0,2,2]}}:o))});return Q.map(q=>q.t===c1?q:{...q,uv:[7,16,9,16,9,0,7,0]})}
     case'sign':{const t=c1,Q=m&16?boxQ([0,4.5,14,16,12.5,16],t):[...boxQ([7.25,0,7.25,8.75,9,8.75],T.oak_side),...boxQ([0,8.5,7.2,16,16.5,8.8],t)];if(m&16)return turnQ(Q,m&3);const a=(m&15)/16*Math.PI*2,c=Math.cos(a),n=Math.sin(a);Q.forEach(q=>q.c=-1);return mapQ(Q,(x,y,z)=>[8+(x-8)*c-(z-8)*n,y,8+(x-8)*n+(z-8)*c])}
-    case'lantern':{const y=m&1?1:0,Q=[...boxQ([5,y,5,11,y+7,11],[c1,c1,T.lantern_top,T.lantern_top,c1,c1],{k:3,uv:{0:[0,0,16,16],1:[0,0,16,16],4:[0,0,16,16],5:[0,0,16,16],2:[0,0,16,16],3:[0,0,16,16]}}),...boxQ([6,y+7,6,10,y+9,10],T.lantern_top,{})];Q.push(...boxQ(m&1?[7.5,10,7.5,8.5,16,8.5]:[7,9,7.5,9,10,8.5],T.lantern_top));return Q}
+    case'lantern':{const LT_=b===CLANT?T['cop'+(m>>1&3)+'_lant_t']:T.lantern_top,y=m&1?1:0,Q=[...boxQ([5,y,5,11,y+7,11],[c1,c1,LT_,LT_,c1,c1],{k:3,uv:{0:[0,0,16,16],1:[0,0,16,16],4:[0,0,16,16],5:[0,0,16,16],2:[0,0,16,16],3:[0,0,16,16]}}),...boxQ([6,y+7,6,10,y+9,10],LT_,{})];Q.push(...boxQ(m&1?[7.5,10,7.5,8.5,16,8.5]:[7,9,7.5,9,10,8.5],LT_));return Q}
     case'campfire':{const L=[[1,0,0,5,4,16],[11,0,0,15,4,16],[0,3,11,16,7,15],[0,3,1,16,7,5]].flatMap(a=>boxQ(a,c1));return[...L,...boxQ([5,0,0,11,1,16],T.campfire_lit,{k:3}),...crossQ('fire0',{k:8,y:1,a:2})]}
     case'lily':return[flat([0,.25,16,16,.25,16,16,.25,0,0,.25,0],c1,2,null,{ti,k:0})];
     case'vine':{const L=[];for(let f=0;f<4;f++)if(m>>f&1)L.push(...turnQ([flat([16,0,.8,0,0,.8,0,16,.8,16,16,.8],c1,5,null,{ti,k:6})],f));return L}
@@ -121,7 +130,7 @@ function modelQ(b,m,ex){const s=B[b].sh,k6=(b<<8|m)*6,ft=[0,1,2,3,4,5].map(f=>FT
     case'button':return tipQ(boxQ([5,0,6,11,m&8?1:2,10],ft),m&7);case'plate':return boxQ([1,0,1,15,(b===GPLATE?m&15:m&8)?.5:1,15],ft);
     case'mud':return boxQ([0,0,0,16,16,16],ft);case'slimeb':return[...boxQ([3,3,3,13,13,13],c1,{k:9,ti:0}).map(q=>({...q,c:-1})),...boxQ([0,0,0,16,16,16],c1,{k:9,ti:0})];case'half':return boxQ([0,0,0,16,6,16],ft);
     case'rod':{const k=m&8?3:0;return tipQ([...boxQ([7,0,7,9,12,9],c1,{k}),...boxQ([6,12,6,10,16,10],c1,{k})],m&7)}
-    case'chain':{const o={k:0},Q=[flat([5.6,0,5.6,10.4,0,10.4,10.4,16,10.4,5.6,16,5.6],c1,2,[5,16,11,16,11,0,5,0],o),flat([10.4,0,5.6,5.6,0,10.4,5.6,16,10.4,10.4,16,5.6],c1,2,[5,16,11,16,11,0,5,0],o)];return m===1?tipQ(Q,0):m===2?tipQ(Q,4):Q}
+    case'chain':{if(b===CCHAIN)m&=3;const o={k:0},Q=[flat([5.6,0,5.6,10.4,0,10.4,10.4,16,10.4,5.6,16,5.6],c1,2,[5,16,11,16,11,0,5,0],o),flat([10.4,0,5.6,5.6,0,10.4,5.6,16,10.4,10.4,16,5.6],c1,2,[5,16,11,16,11,0,5,0],o)];return m===1?tipQ(Q,0):m===2?tipQ(Q,4):Q}
     case'candle':{const L=[];for(const[x,z,h]of CANDP[m&3]){L.push(...boxQ([x,0,z,x+2,h,z+2],c1,{ti}).map(q=>({...q,c:q.f===3?3:-1})),...boxQ([x+.75,h,z+.75,x+1.25,h+1,z+1.25],T.anvil,{only:[0,1,2,4,5]}));if(m&4)L.push(...boxQ([x+.5,h+.8,z+.5,x+1.5,h+2.6,z+1.5],T.torch,{k:3,only:[0,1,2,4,5],uv:{0:[7,6,8,8],1:[7,6,8,8],2:[7,6,8,7],4:[7,6,8,8],5:[7,6,8,8]}}))}return L.map(q=>q.c===3?q:{...q,c:-1})}
     case'cluster':return tipQ(crossQ(c1,{a:2,h:16}),m&7);
     case'cocoa':{const a=Math.min(2,m>>2&3),B0=COCB[a];return turnQ([...boxQ(B0,c1),flat([8,B0[4],0,8,B0[4],4,8,16,4,8,16,0],T.cocoa_stem,0,[6,4,10,4,10,0,6,0])],m&3)}

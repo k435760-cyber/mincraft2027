@@ -4,7 +4,7 @@ await click('새 세계');const lab=()=>p.evaluate(()=>[...document.querySelecto
 await click('쉬움');ok('modes and difficulties',await lab(),['서바이벌* 하드코어 크리에이티브','평화로움 쉬움* 보통 어려움']);await click('하드코어');ok('hardcore locks the difficulty at hard',await lab(),['서바이벌 하드코어* 크리에이티브','평화로움- 쉬움- 보통- 어려움*-']);await p.screenshot({path:D+'shots/hard_new.png'});
 await click('크리에이티브');ok('and gives it back',await lab(),['서바이벌 하드코어 크리에이티브*','평화로움 쉬움* 보통 어려움']);await click('하드코어');await p.fill('#nwSeed','12345');await p.fill('#nwName','한 목숨');await click('만들기');
 await p.waitForFunction(()=>!window.__e('loading')&&!window.__e('title'),null,{timeout:90000});await p.waitForTimeout(400);
-ok('hard world',await e('[world.hard,DIFF,MODE,world.mode,oneLife(),world.gen]'),[1,3,0,0,true,4]);
+ok('hard world',await e('[world.hard,DIFF,MODE,world.mode,oneLife(),world.gen]'),[1,3,0,0,true,5]);
 ok('commands are locked, help is not',await e(`(()=>{const n=()=>chatEl.lastChild.textContent;runChat('/gamemode creative');const a=MODE,t=n();runChat('/give diamond 5');const c=countOf(DIAMOND);runChat('/seed');return [a,t,c,n()]})()`),[0,'하드코어 세계에서는 명령어를 쓸 수 없어요',0,'시드: 12345']);
 await e(`rules.noMobs=true;mobs.length=0`);await p.screenshot({path:D+'shots/hard_play.png'});
 await e(`inv[0]=mk(DIAMOND,3);hurt(1000,'fall')`);await p.waitForTimeout(1100);ok('game over: no way back to life',await p.evaluate(()=>[document.querySelector('#menu h2').textContent,...[...document.querySelectorAll('#menu button')].map(b=>b.textContent)]),['게임 끝!','세계 구경하기','저장하고 나가기']);await p.screenshot({path:D+'shots/hard_dead.png'});

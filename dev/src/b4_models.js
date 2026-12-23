@@ -94,15 +94,15 @@ function drawFigure(M,o){const A=o.A,S=TT('p_skin'),pose=o.pose||0;const sn=pose
   const B0=mRx(mTr(M,0,24+Y,sn?-5:0),bA);bx(B0,-4,-12,-2,4,0,2,TT('p_shirt'));const ar=o.arm||[];if(ar[1])bx(B0,-4,-12,-2,4,0,2,armTile(IT[ar[1].id].mt),{g:.9});
   for(const s of[-1,1]){const i=s<0?0:1,it=o.item?o.item[s>0?0:1]:null,rgt=s>0;let ax=A[i?0:1]*.7,ay=0,az=s*(Math.cos(o.t*.09)*.05+.05);if(sn)ax-=.4*-1;if(it)ax=ax*.5+.31;
     const sw=rgt?o.sw:0;if(sw){const f=Math.sin(Math.sqrt(sw)*Math.PI*2)*.2;let g=1-sw;g*=g;g*=g;g=1-g;const a=Math.sin(g*Math.PI),b=Math.sin(sw*Math.PI)*.75;ax+=a*1.2+b;ay-=f*2;az-=Math.sin(sw*Math.PI)*-.4}
-    if(o.use==='bow'){ax=1.57+o.hp;ay=o.hy+(rgt?.1:-.5);az=0}else if(o.use==='block'&&(rgt?o.useHand===0:o.useHand===1)){ax=.94+ax*.2;ay=s*.52}else if(o.use==='eat'&&rgt){ax=1.15+Math.sin(o.t*1.6)*.12;ay=.35}else if(o.use==='rod'&&rgt)ax=1;if(o.ride)ax+=.6;
+    if(o.use==='bow'||o.use==='cross'){ax=1.57+o.hp;ay=o.hy+(rgt?.1:-.5);az=0}else if(o.use==='block'&&(rgt?o.useHand===0:o.useHand===1)){ax=.94+ax*.2;ay=s*.52}else if(o.use==='eat'&&rgt){ax=1.15+Math.sin(o.t*1.6)*.12;ay=.35}else if(o.use==='rod'&&rgt)ax=1;else if(o.use==='spear'&&rgt){ax=1.25+o.hp*.7;ay=-.15}else if(o.use==='brush'&&rgt){ax=1.1+Math.sin(o.t*.6)*.12;ay=Math.sin(o.t*.6)*.3}if(o.ride)ax+=.6;
     const sho=mTr(M,s*5,22+Y,sn?-4.4:0),q=flat&&!(sw||o.use&&o.use!=='')?stroke(sho,o.lm,rgt):mRx(mRz(mRy(sho,ay),az),ax);bx(q,s>0?-1:-3,-10,-2,s>0?3:1,2,2,[TT('p_sleeve'),TT('p_sleeve'),TT('p_sleeve'),S,TT('p_sleeve'),TT('p_sleeve')]);if(ar[1])bx(q,s>0?-1:-3,-3.5,-2,s>0?3:1,2,2,armTile(IT[ar[1].id].mt),{g:.95});
     if(it){if(it.id===SHIELD)shieldModel(o.use==='block'&&(rgt?0:1)===o.useHand?mRx(mTr(M,s*2.6,14+Y,-8.5),-.12):mRy(mTr(q,s*2.2,-6,0),-s*Math.PI/2));else drawItem(posed(mRx(mSc(mTr(q,s,-10,0),16),-Math.PI/2),'hand3',it.id),dispId(it,o),{ench:shiny(it)})}
     if(o.ride==='cart')continue; // hidden inside the cart
     const l=mRx(mTr(M,s*1.95,12+(sn?.2:0),sn?4*.9:0),o.ride?1.45:lerp(A[i],.3*Math.cos(o.lm/3+(i?0:Math.PI)),lw));const L1=o.ride?mRy(l,-s*.15):l;bx(L1,-2,-12,-2,2,0,2,[TT('p_pants'),TT('p_pants'),TT('p_pants'),TT('p_foot'),TT('p_pants'),TT('p_pants')]);if(ar[2])bx(L1,-2,-10,-2,2,0,2,armTile(IT[ar[2].id].mt),{g:.45});if(ar[3])bx(L1,-2,-12,-2,2,-6,2,armTile(IT[ar[3].id].mt),{g:.9})}
   if(ar[0])helmet(H,armTile(IT[ar[0].id].mt))}
 // a bow shows how far it is drawn, a rod whether its line is out
-const dispId=(it,o)=>{if(it.id===BOW&&o&&o.use==='bow'){const f=o.draw||0;return f>17?BOWP+2:f>13?BOWP+1:BOWP}if(it.id===ROD&&o&&o.cast)return RODC;return it.id};
-const BOWP=990,RODC=993;for(let i=0;i<3;i++)IT[BOWP+i]={id:BOWP+i,name:'',tile:'bow'+(i+1),tool:'bow'};IT[RODC]={id:RODC,name:'',tile:'rod1',tool:'rod'};
+const dispId=(it,o)=>{if(it.id===BOW&&o&&o.use==='bow'){const f=o.draw||0;return f>17?BOWP+2:f>13?BOWP+1:BOWP}if(it.id===ROD&&o&&o.cast)return RODC;if(it.id===CROSSBOW){if(it.ld)return it.ld.r?XBP+3:XBP+2;if(o&&o.use==='cross'&&o.draw>3)return o.draw>12?XBP+1:XBP}return it.id};
+const BOWP=990,RODC=993;for(let i=0;i<3;i++)IT[BOWP+i]={id:BOWP+i,name:'',tile:'bow'+(i+1),tool:'bow'};IT[RODC]={id:RODC,name:'',tile:'rod1',tool:'rod'};const XBP=994;for(let i=0;i<4;i++)IT[XBP+i]={id:XBP+i,name:'',tile:'xbow'+(i+1),tool:'cross'};
 function shieldModel(m){const gh=GHOST;GHOST=false;const e=TT('shield_b');bx(m,-6,-11,-2,6,11,-1,[e,e,e,e,e,TT('shield_f')],{fit:1});bx(m,-1,-3,-1,1,3,4,TT('oak_side'));GHOST=gh}
 // a helmet leaves the eyes free
 function helmet(H,t){bx(H,-4,5,-4,4,8,4,t,{g:.95});bx(H,-4.95,.5,-2.6,-4.05,4.1,4.95,t);bx(H,4.05,.5,-2.6,4.95,4.1,4.95,t);bx(H,-4.05,.5,4.05,4.05,4.1,4.95,t);bx(H,-4.95,.5,-4.95,-2.7,2.6,-2.6,t);bx(H,2.7,.5,-4.95,4.95,2.6,-2.6,t)}
@@ -120,7 +120,7 @@ function drawEnts(al){
     else if(e.t==='bobber'){bx(mTr(mSc(mId(),1),x,y,z),-.06,.02,-.06,.06,.14,.06,T.wool,{tn:colr(DYES[14].c)});bx(mTr(mId(),x,y,z),-.045,.14,-.045,.045,.2,.045,T.white);ropeTo(x,y+.2,z)}
     else if(e.t==='fall')drawQ(mTr(mId(),x-.5,y,z-.5),blockQuads(e.b,e.m));
     else if(e.t==='tnt'){const f=e.fuse-al+1;let s=1;if(f<10){const g=clamp(1-f/10,0,1);s=1+g**4*.3}const M=mTr(mSc(mTr(mId(),x,y+.49,z),s),-.5,-.5,-.5);drawQ(M,blockQuads(TNT,0),(e.fuse/5|0)%2===0?{k:11,tn:[1,1,1,.75]}:{})}
-    else if(e.t==='boat')drawBoat(e,x,y,z,al);else if(e.t==='cart')drawCart(e,x,y,z,al)}
+    else if(e.t==='boat')drawBoat(e,x,y,z,al);else if(e.t==='cart')drawCart(e,x,y,z,al);else if(e.t==='stand')drawStand(e,x,y,z,al);else if(e.t==='rocket'){LS=LB=15;const d=e.dir||[0,1,0],up=!e.str;let M=mTr(mId(),x,y,z);M=mRy(M,up?tickN*.3:Math.atan2(-d[0],-d[2]));if(!up)M=mRx(M,Math.asin(clamp(d[1],-1,1))-Math.PI/2);M=mRz(M,45*DEG);drawItem(mTr(mSc(M,.5),-.5,-.5,-.5),ROCKET)}}
   for(const q of takeA){const k=(q.a+al)/3,s=q.s,x=lerp(q.p[0],pos[0],k),y=lerp(q.p[1],pos[1]+.7,k),z=lerp(q.p[2],pos[2],k);lightFor(x,y,z);drawItem(posed(mRy(mTr(mId(),x,y+.1,z),q.rot),'ground',s.id),s.id)}}
 function ropeTo(x,y,z){const c=third?[lerp(ppos[0],pos[0],alpha),lerp(ppos[1],pos[1],alpha)+1.3,lerp(ppos[2],pos[2],alpha)]:[CAM[0]+CAMF[0]*.7+CAMR[0]*.42+CAMU[0]*-.05,CAM[1]+CAMF[1]*.7-.05*CAMU[1]+CAMR[1]*.42,CAM[2]+CAMF[2]*.7+CAMR[2]*.42];let a=[x,y,z];const N=12;for(let i=1;i<=N;i++){const k=i/N,b=[lerp(x,c[0],k),lerp(y,c[1],k*k*.5+k*.5),lerp(z,c[2],k)];strip(a,b,.008,[.05,.05,.05,1],0);a=b}}
 // a thin line that always faces the camera

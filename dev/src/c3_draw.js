@@ -60,14 +60,17 @@ const PI=Math.PI;
 function posedL(m,id){const q=POSE.hand1[isFlat(id)?isHandy(id)?'tool':'flat':'block'],[r,t,s]=q;m=mTr(m,-t[0]/16,t[1]/16,t[2]/16);if(isFlat(id))m=mRz(mRy(m,-90*DEG),25*DEG);else m=mRy(m,135*DEG);return mTr(mSc(m,s),-.5,-.5,-.5)}
 function drawHand(al){if(hideUI||spec()||third||pl.sleep||pl.dead||title||spying())return;const C=[CAMR[0],CAMU[0],-CAMF[0],CAM[0],CAMR[1],CAMU[1],-CAMF[1],CAM[1],CAMR[2],CAMU[2],-CAMF[2],CAM[2]];lightFor(...CAM);LK=0;LT=WHITE;if(pl.fire>0)LB=15;
   const B=mRy(mRx(C,(lerp(parmP,armP,al)-pitch)*.1),angDiff(parmY+angDiff(armY,parmY)*al,yaw)*.1),using=pl.useT>0;
-  if(!hideUI)for(const h of[0,1]){if(using&&useKind==='bow'&&h!==useHand)continue;const id=h?shownO:shown||0,s0=held(h),it=id?(s0&&s0.id===id?s0:{id}):null,i=h?-1:1;if(!it&&(h||riding()||pl.ef.invis))continue;const eq=1-(h?lerp(poff,eoff,al):lerp(pequip,equip,al)),sw=h?0:lerp(pswing,swing,al),q=Math.sqrt(sw),s1=Math.sin(q*PI);let M=B;
+  if(!hideUI)for(const h of[0,1]){if(using&&(useKind==='bow'||useKind==='cross')&&h!==useHand)continue;const id=h?shownO:shown||0,s0=held(h),it=id?(s0&&s0.id===id?s0:{id}):null,i=h?-1:1;if(!it&&(h||riding()||pl.ef.invis))continue;const eq=1-(h?lerp(poff,eoff,al):lerp(pequip,equip,al)),sw=h?0:lerp(pswing,swing,al),q=Math.sqrt(sw),s1=Math.sin(q*PI);let M=B;
     if(!it){M=mTr(M,.64-.3*s1,-.6+.4*Math.sin(q*2*PI)-.6*eq,-.72-.4*Math.sin(sw*PI));M=mRy(M,45*DEG);M=mRy(M,s1*70*DEG);M=mRz(M,-Math.sin(sw*sw*PI)*20*DEG);M=mRz(mTr(M,-1,3.6,3.5),120*DEG);M=mTr(mRy(mRx(M,200*DEG),-135*DEG),5.6,0,0);M=mSc(mTr(mSc(M,1/16),-5,2,0),1,-1,1);const v=T.p_sleeve;bx(M,-3,-10,-2,1,2,2,[v,v,v,T.p_skin,v,v]);const a=arm[1];if(a)bx(M,-3,-3.5,-2,1,2,2,armTile(IT[a.id].mt),{g:.95});continue}
     const use=using&&h===useHand?useKind:'',t=pl.useMax-pl.useT+al;
+    if(id===MAP&&it.mp&&MAPS.has(it.mp)){holdMap(M,h,it,i,eq,sw);continue}
+    if(id===CROSSBOW||isSpear(id)){drawItem(heldOwn(M,id,it,use,t,i,sw,eq),dispId(it,{use,draw:t}),{ench:shiny(it)});continue}
     if(id===SHIELD){const k=use==='block'?clamp((pl.blockT+al)/4,0,1):0;M=mTr(M,i*lerp(.62,.34,k),lerp(-.62,-.38,k)-.6*eq,lerp(-.86,-.8,k));M=mRz(mRy(mRx(M,lerp(-6,4,k)*DEG),i*lerp(-32,-14,k)*DEG),i*lerp(4,-7,k)*DEG);shieldModel(mSc(mRy(M,PI),1/22));continue}
     if(use==='eat'||use==='drink'){const f=pl.useT-al+1,g=f/pl.useMax;if(g<.8)M=mTr(M,0,Math.abs(Math.cos(f/4*PI)*.1),0);const k=1-Math.pow(clamp(g,0,1),27);M=mRz(mRx(mRy(mTr(M,k*.6*i,-k*.5,0),i*k*90*DEG),k*10*DEG),i*k*30*DEG)}
     else if(sw)M=mTr(M,-.4*s1*i,.2*Math.sin(q*2*PI),-.2*Math.sin(sw*PI));
     M=mTr(M,i*.56,-.52-.6*eq,-.72);
     if(use==='bow'){M=mRz(mRy(mRx(mTr(M,-.2785682*i,.18344387,.15731531),-13.935*DEG),35.3*i*DEG),-9.785*i*DEG);let p=t/20;p=Math.min(1,(p*p+p*2)/3);if(p>.1)M=mTr(M,0,Math.sin((t-.1)*1.3)*(p-.1)*.004,0);M=mRy(mSc(mTr(M,0,0,p*.04),1,1,1+p*.2),-45*i*DEG)}
+    else if(use==='brush')M=mRz(mRx(mTr(M,-.2*i+Math.sin(t*.63)*.1,.08,-.1),-18*DEG),Math.sin(t*.63)*24*DEG);
     else if(!use&&sw){M=mRy(M,i*(45-20*Math.sin(sw*sw*PI))*DEG);M=mRy(mRx(mRz(M,-20*s1*i*DEG),-80*s1*DEG),-45*i*DEG)}
     drawItem(h?posedL(M,id):posed(M,'hand1',id),dispId(it,{use,draw:t,cast:bob&&!bob.dead&&bob.hd===h}),{ench:shiny(it)})}
   // flames in front of the eyes
@@ -88,7 +91,7 @@ function common(P,sec){gl.useProgram(P.p);const U=P.u;if(U.sunDir)gl.uniform3fv(
 const setMvp=m=>gl.uniformMatrix4fv(P_.u.mvp,false,m);
 function drawFrame(al,now){
   resize();frameI++;const sec=now/1000%7200,w=cv.width,h=cv.height,V=camSet(al);sunAt(dayT+al);const X=fl(CAM[0]),Y=fl(CAM[1]),Z=fl(CAM[2]);underK=surf(X,Y,Z,false)>CAM[1]-Y?1:surf(X,Y,Z,true)>CAM[1]-Y?2:0;if(pl.ef.blind&&!title)underK=3;
-  const F=opt.fov*DEG*lerp(pfovM,fovM,al)*(underK===1?.87:1),asp=w/h,fv=fovNow=asp<1?2*Math.atan(Math.tan(F/2)*Math.min(1.25,1/Math.sqrt(asp))):F,mvp=mul(persp(fv,asp,.05,RD*16*2+260),V);mvpM=mvp;findVisible(mvp,CAM);triN=0;drawN=0;
+  const F=opt.fov*DEG*lerp(pfovM,fovM,al)*(underK===1?.87:1),asp=w/h,fv=fovNow=asp<1?2*Math.atan(Math.tan(F/2)*Math.min(1.25,1/Math.sqrt(asp))):F,mvp=mul(persp(fv,asp,.05,RD*16*2+260),V);mvpM=mvp;frameMaps=[];findVisible(mvp,CAM);triN=0;drawN=0;
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);
   const sh=opt.shadow&&!(opt.quality==='auto'&&autoQ)&&SUN[1]>.06&&rainK<.9&&underK<2;if(sh&&(!shOn||frameI%2===0))shadowPass();shOn=sh;
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -99,9 +102,9 @@ function drawFrame(al,now){
   gl.useProgram(P_.p);NAMES.length=0;const far=Math.min(96,RD*16)**2;
   if(opt.blob){gl.depthMask(false);for(const m of mobs)if((m.p[0]-CAM[0])**2+(m.p[2]-CAM[2])**2<1600&&!m.dead&&!mobFx(m,'invis'))spotShadow(lerp(m.pp[0],m.p[0],al),lerp(m.pp[1],m.p[1],al),lerp(m.pp[2],m.p[2],al),m.w*1.25*(m.age<0?.5:1),.5);for(const e of ents)if((e.t==='item'||e.t==='xp')&&(e.p[0]-CAM[0])**2+(e.p[2]-CAM[2])**2<600)spotShadow(lerp(e.pp[0],e.p[0],al),lerp(e.pp[1],e.p[1],al),lerp(e.pp[2],e.p[2],al),.16,.6);if(third&&!title&&!pl.sleep&&!pl.ef.invis&&!spec())spotShadow(lerp(ppos[0],pos[0],al),lerp(ppos[1],pos[1],al),lerp(ppos[2],pos[2],al),.42,.5);flushDyn(P_);gl.depthMask(true)}
   for(const m of mobs)if((m.p[0]-CAM[0])**2+(m.p[2]-CAM[2])**2<far&&seen(m.p,m.h+1))drawMob(m,al);drawEnts(al);drawExtras(al);drawSelf(al);flushDyn(P_);
-  drawTexts(mvp);gl.useProgram(P_.p);gl.depthMask(false);drawCracks(al);drawOutline();flushDyn(P_);gl.depthMask(true);if(underK===1)drawParts(al),flushDyn(P_);
+  drawTexts(mvp);drawPics(mvp,al);gl.useProgram(P_.p);gl.depthMask(false);drawCracks(al);drawOutline();flushDyn(P_);gl.depthMask(true);if(underK===1)drawParts(al),flushDyn(P_);
   drawSections(P_,true);gl.depthMask(false);if(underK!==1)drawParts(al);if(underK<1)precip(sec);drawBolt();flushDyn(P_);gl.depthMask(true);
-  drawHand(al);if(dyN){gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniform1f(U.shOn,0);flushDyn(P_,mul(persp(70*DEG,asp,.05,100),V))}
+  drawHand(al);if(dyN){gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniform1f(U.shOn,0);const HM=mul(persp(70*DEG,asp,.05,100),V);flushDyn(P_,HM);drawHandMaps(HM)}
   gl.disable(gl.BLEND);gl.bindVertexArray(null);if(shotCb){const f=shotCb;shotCb=null;f()}}
 // the slow look around behind the title: above the ground where the player stands
 let ttlY=0;function titleCam(){const x=fl(pos[0]),z=fl(pos[2]);let t=SEA;for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++)t=Math.max(t,topAt(x+i*5,z+j*5)-Math.max(0,Math.hypot(i,j)*5-8)*.35);t+=4;ttlY=Math.abs(ttlY-t)>20||!ttlY?t:lerp(ttlY,t,.03);return[pos[0],ttlY,pos[2]]}

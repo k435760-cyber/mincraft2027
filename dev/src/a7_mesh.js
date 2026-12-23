@@ -49,7 +49,7 @@ function meshSec(c,s){
       let ex=0;if(EXN[B[b].sh]){pgI=i;ex=exOf(b,m,padG)}
       const Q=modelOf(b,m,ex),own=PL[i],low=OPA[b]===15,O=KIND[b]===9?OUTT:OUT,sway=sh===1||sh===2,lit=EML[k0]>9?1:0;let jx=0,jz=0;
       if(sh===1&&(b===TALLGRASS||b===FERN||b===FLOWERS||b===FLOWER_Y||b===FLOWER_R||b===DPLANT)){const h=ih(c.cx*16+x,0,c.cz*16+z,3);jx=((h*16|0)-7.5)*6;jz=((h*256|0)%16-7.5)*6}
-      for(let q=0;q<Q.length;q+=25){const f=Q[q+21],cf=Q[q+22];let L=own;if(cf>=0){const n=i+OF[cf];if(OPQ[PB[n]]||b===SLIMEB&&PB[n]===b)continue;L=PL[n]}else if(low)L=PL[i+PA];
+      for(let q=0;q<Q.length;q+=25){const f=Q[q+21],cf=Q[q+22];let L=own;if(cf>=0){const n=i+OF[cf];if(OPQ[PB[n]]||(b===SLIMEB||b===HONEYBL)&&PB[n]===b)continue;L=PL[n]}else if(low)L=PL[i+PA];
         const kind=Q[q+23],col=tr(Q[q+24],cj),ls=(L>>4)*17,lb=lit?Math.max(220,(L&15)*17):(L&15)*17;if(O.n>=O.max)break;let o=O.n*40,cb=O.n*80;O.n++;
         for(let k=0;k<4;k++){const sw=kind===6&&(sway?k>1:1)?1:0;O.i[o]=x*256+Q[q+k*3]+jx;O.i[o+1]=y*256+Q[q+k*3+1];O.i[o+2]=z*256+Q[q+k*3+2]+jz;O.i[o+3]=f|kind<<3|sw<<7;O.u[o+4]=Q[q+12+k*2];O.u[o+5]=Q[q+13+k*2];
           const c0=cb+12;O.c[c0]=ls;O.c[c0+1]=lb;O.c[c0+2]=255;O.c[c0+3]=0;O.c[c0+4]=col[0];O.c[c0+5]=col[1];O.c[c0+6]=col[2];O.c[c0+7]=255;o+=10;cb+=20}}
