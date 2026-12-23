@@ -3,7 +3,9 @@ let AC=null,busS=null,busM=null,noiseB=null,rainG=null,voices=0;
 function audioOn(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();const cp=AC.createDynamicsCompressor();cp.threshold.value=-14;cp.ratio.value=5;cp.connect(AC.destination);busS=AC.createGain();busS.connect(cp);busM=AC.createGain();busM.connect(cp);
     const n=AC.sampleRate;noiseB=AC.createBuffer(1,n*2,n);const d=noiseB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
     const s=AC.createBufferSource();s.buffer=noiseB;s.loop=true;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=1500;f.Q.value=.35;rainG=AC.createGain();rainG.gain.value=0;s.connect(f);f.connect(rainG);rainG.connect(busS);s.start();setVol()}catch(e){AC=null;return}}
-  if(AC.state==='suspended')AC.resume().catch(()=>{})}
+  soundUp()}
+// phones also know the state 'interrupted' (a call, the lock screen), so everything but running and closed is woken
+const soundUp=()=>{if(AC&&AC.state!=='running'&&AC.state!=='closed')AC.resume().catch(()=>{})};
 function setVol(){if(!AC)return;busS.gain.value=opt.vol*opt.vol*.9;busM.gain.value=opt.vol*opt.music*opt.music*.8}
 const audible=()=>AC&&AC.state==='running'&&opt.vol>0;
 let sP=0,sV=1; // side and strength of the sound that is being made
@@ -61,7 +63,8 @@ function nearTick(){if(title)return;const X=fl(pos[0]),Y=fl(pos[1]+1),Z=fl(pos[2
 const topY=(x,y,z)=>{const m=metaAt(x,y,z);return m===0?[.5,.72,.5]:[.5-TLEAN[m][0]*.27,.92,.5-TLEAN[m][1]*.27]};
 const NEAR_=[];NEAR_[TORCH]=(x,y,z)=>{const t=topY(x,y,z);part('smoke',x+t[0],y+t[1],z+t[2],0,.012,0,16,{s:.09});part('flame',x+t[0],y+t[1],z+t[2],0,.004,0,14,{s:.1})};
 NEAR_[REDTORCH]=(x,y,z)=>{const t=topY(x,y,z);part('redp',x+t[0]+rr(-.1,.1),y+t[1]+rr(-.1,.1),z+t[2]+rr(-.1,.1),0,0,0,16,{tn:[1,.15,.08,1]})};
-NEAR_[REDWIRE]=(x,y,z)=>{const m=metaAt(x,y,z);if(m&&Math.random()<.35)part('redp',x+Math.random(),y+.07,z+Math.random(),0,0,0,14,{tn:[.4+m/25,.1,.06,1]})};NEAR_[REPEATER]=(x,y,z)=>{if(metaAt(x,y,z)&16)part('redp',x+rr(.3,.7),y+.4,z+rr(.3,.7),0,0,0,14,{tn:[1,.15,.08,1]})};
+NEAR_[REDWIRE]=(x,y,z)=>{const m=metaAt(x,y,z);if(m&&Math.random()<.35)part('redp',x+Math.random(),y+.07,z+Math.random(),0,0,0,14,{tn:[.4+m/25,.1,.06,1]})};NEAR_[CANDLE]=(x,y,z)=>{const m=metaAt(x,y,z);if(!(m&4))return;const[a,b,h]=CANDP[m&3][ri((m&3)+1)];if(Math.random()<.4)part('smoke',x+(a+1)/16,y+(h+2.6)/16,z+(b+1)/16,0,.01,0,14,{s:.07});part('flame',x+(a+1)/16,y+(h+2)/16,z+(b+1)/16,0,.001,0,10,{s:.06})};NEAR_[BREWER]=(x,y,z)=>{const t=tiles.get(gk(x,y,z));if(t&&t.bt>0)part('smoke',x+rr(.4,.6),y+.9,z+rr(.4,.6),0,.01,0,16,{s:.1})};NEAR_[COMPARATOR]=(x,y,z)=>{if(metaAt(x,y,z)&8)part('redp',x+rr(.3,.7),y+.3,z+rr(.3,.7),0,0,0,14,{tn:[1,.15,.08,1]})};
+NEAR_[REPEATER]=(x,y,z)=>{if(metaAt(x,y,z)&16)part('redp',x+rr(.3,.7),y+.4,z+rr(.3,.7),0,0,0,14,{tn:[1,.15,.08,1]})};
 const oven=(x,y,z)=>{const t=tiles.get(gk(x,y,z));if(!t||t.t!=='f'||t.burn<=0)return;const f=F4[D2F[metaAt(x,y,z)&7]]||F4[2],s=rr(-.3,.3),px=x+.5+f[0]*.53+(f[0]?0:s),pz=z+.5+f[1]*.53+(f[1]?0:s),py=y+rr(.05,.4);part('smoke',px,py,pz,0,.01,0,14,{s:.12});part('flame',px,py,pz,0,0,0,10,{s:.09});if(ri(9)===0)sfx('crackle',[x+.5,y+.5,z+.5],.6)};NEAR_[FURNACE_ON]=NEAR_[SMOKER_ON]=NEAR_[BLAST_ON]=oven;
 NEAR_[CAMPFIRE]=(x,y,z)=>{part('smoke',x+rr(.3,.7),y+rr(.6,1),z+rr(.3,.7),rr(-.003,.003),.055,rr(-.003,.003),70,{s:.34,g:0,sh:0,tn:[1.6,1.6,1.6,1]});if(ri(4)===0)sfx('crackle',[x+.5,y+.5,z+.5],.7);if(ri(5)===0)part('lava',x+.5,y+.5,z+.5,rr(-.06,.06),.14,rr(-.06,.06),20,{tn:[1,.55,.1,1]})};
 NEAR_[FIRE]=(x,y,z)=>{part('smoke',x+Math.random(),y+rr(.5,1),z+Math.random(),0,.03,0,24,{s:.26});if(ri(7)===0)sfx('crackle',[x+.5,y+.5,z+.5],.9)};
@@ -74,7 +77,7 @@ for(const b of[STONE,DEEPSLATE])NEAR_[b]=(x,y,z)=>{if(ri(26)===0&&get(x,y-1,z)==
 // ---------- quiet music, composed on the fly ----------
 let mus={t:0,end:0,wait:20};
 function piano(f,t,v,d=3){const o=AC.createOscillator(),o2=AC.createOscillator(),g=AC.createGain(),g2=AC.createGain(),b=AC.createBiquadFilter();b.type='lowpass';b.frequency.value=Math.min(4200,f*5);o.type='triangle';o.frequency.value=f;o2.type='sine';o2.frequency.value=f*2.003;g2.gain.value=.22;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.018);g.gain.exponentialRampToValueAtTime(v*.32,t+.5);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(b);o2.connect(g2);g2.connect(b);b.connect(g);g.connect(busM);if(mus.dl)g.connect(mus.dl);o.start(t);o2.start(t);o.stop(t+d+.05);o2.stop(t+d+.05)}
-function musicTick(){if(!AC||AC.state!=='running'||!opt.music||!opt.vol)return;const now=AC.currentTime;
+function musicTick(){if(!AC||AC.state!=='running'||!opt.music||!opt.vol)return;const now=AC.currentTime;if(discNear()){mus.on=false;mus.wait=now+25;return}
   if(!mus.dl){const d=AC.createDelay(1),fb=AC.createGain(),w=AC.createGain(),b=AC.createBiquadFilter();d.delayTime.value=.43;fb.gain.value=.42;w.gain.value=.5;b.type='lowpass';b.frequency.value=1800;d.connect(b);b.connect(fb);fb.connect(d);b.connect(w);w.connect(busM);mus.dl=d}
   if(!mus.on){if(now<mus.wait)return;const night=!title&&isNight();Object.assign(mus,{on:true,t:now+.3,i:0,beat:rr(.58,.86),key:[196,220,174.6,164.8,185][ri(5)],mi:night||Math.random()<.3,prog:Array.from({length:4},()=>ri(5)),bars:14+ri(14),last:4,rest:Math.random()});mus.prog[0]=0}
   const SC=mus.mi?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11],PR=[0,5,3,4,2],hz=(d,o)=>mus.key*2**(o+fl(d/7)+SC[(d%7+7)%7]/12);

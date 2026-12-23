@@ -11,41 +11,44 @@ document.addEventListener('pointerlockerror',lockFail);
 document.addEventListener('pointerlockchange',()=>{if(softLock)return;locked=document.pointerLockElement===cv;if(locked){everLocked=true;skipM=2}else if(playing()&&!touchMode){menuAt=performance.now();show('pause')}});
 let skipM=0;
 const look=(dx,dy,k)=>{yaw-=dx*k;pitch=clamp(pitch-dy*k*(opt.invert?-1:1),-Math.PI/2,Math.PI/2);if(yaw>1e4||yaw<-1e4)yaw%=Math.PI*2};
-const mouseK=()=>{const f=opt.sens*.6+.2;return f*f*f*1.2*DEG};
+const mouseK=()=>{const f=opt.sens*.6+.2;return f*f*f*(spying()?.15:1.2)*DEG};
 document.addEventListener('mousemove',e=>{mouseX=e.clientX;mouseY=e.clientY;if(!locked||!playing()||pl.dead||pl.sleep)return;if(skipM>0){skipM--;return}if(Math.abs(e.movementX)>700||Math.abs(e.movementY)>700)return;look(e.movementX,e.movementY,mouseK())});
-cv.addEventListener('mousedown',e=>{audioOn();if(touchMode)return;e.preventDefault();if(!playing()||pl.dead)return;if(!locked){relock();return}if(e.button===0){mL=true;mLn++}else if(e.button===2){mR=true;mRn++}else if(e.button===1)pickBlock()});
-document.addEventListener('mouseup',e=>{if(e.button===0)mL=false;else if(e.button===2)mR=false});
+cv.addEventListener('mousedown',e=>{audioOn();if(touchMode)return;e.preventDefault();if(!playing()||pl.dead)return;if(!locked){relock();return}const c=kc('Mouse'+e.button);if(!mouseAct(c,true))keyDown(c,e)});
+// the three things that mouse buttons do; also when a key was chosen for them
+function mouseAct(c,down){if(c==='Mouse0'){mL=down;if(down)mLn++}else if(c==='Mouse2'){mR=down;if(down)mRn++}else if(c==='Mouse1'){if(down)pickBlock()}else return false;return true}
+document.addEventListener('mouseup',e=>{const c=kc('Mouse'+e.button);if(!mouseAct(c,false))keys.delete(c)});
 document.addEventListener('contextmenu',e=>{if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName||''))e.preventDefault()});cv.addEventListener('auxclick',e=>e.preventDefault());
 document.addEventListener('wheel',e=>{if(!playing()||!e.deltaY)return;const n=performance.now();if(n-wheelT>220)wheelA=0;wheelT=n;wheelA+=e.deltaMode?Math.sign(e.deltaY)*50:e.deltaY;while(Math.abs(wheelA)>=40){const s=Math.sign(wheelA);pickSlot(sel+s);wheelA=Math.abs(wheelA)>=90?0:wheelA-s*40}},{passive:true});
 // ---------- keys ----------
 const typing=e=>e.target&&(e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT'&&e.target.type!=='range'&&e.target.type!=='file');
-document.addEventListener('keydown',e=>{const c=e.code;if(typing(e))return;
-  if(/^F\d+$/.test(c)){if(c==='F1'||c==='F2'||c==='F3'||c==='F5'){e.preventDefault();if(e.repeat)return;if(c==='F2')takeShot();else if(title||loading)return;else if(c==='F1'){hideUI=!hideUI;document.body.classList.toggle('nohud',hideUI)}else if(c==='F3')dbgOn=!dbgOn;else third=(third+1)%3}return}
+document.addEventListener('keydown',e=>{modK=e.ctrlKey||e.metaKey;if(typing(e))return;if(/^F([1-5]|11)$/.test(e.code)&&!title&&!loading)e.preventDefault();const c=kc(e.code);if(c)keyDown(c,e)});
+function keyDown(c,e){
+  if(/^F\d+$/.test(c)){if(c==='F11'&&canFull()){e.preventDefault();if(!e.repeat)toggleFull();return}if(c==='F1'||c==='F2'||c==='F3'||c==='F5'){e.preventDefault();if(e.repeat)return;if(c==='F2')takeShot();else if(title||loading)return;else if(c==='F1'){hideUI=!hideUI;document.body.classList.toggle('nohud',hideUI)}else if(c==='F3')dbgOn=!dbgOn;else third=(third+1)%3}return}
   if(loading){if(c==='Space'||c.startsWith('Arrow'))e.preventDefault();return}
   if(scr){if(c==='Escape'&&!e.repeat&&performance.now()-menuAt>250){e.preventDefault();if(scr==='ask')scrA[4](false);else if(scr==='sign')SCR.sign.done();else if(scr!=='dead'&&scr!=='title')back()}return}
-  if(ui.open){if(c==='Escape'||c==='KeyE'){e.preventDefault();if(!e.repeat)closeUI()}else if(uiKey(e))e.preventDefault();return}
+  if(ui.open){if(c==='Escape'||c==='KeyE'){e.preventDefault();if(!e.repeat)closeUI()}else if(uiKey(e,c))e.preventDefault();return}
   if(title||chatOn)return;
   if(c==='Space'||c.startsWith('Arrow')||c==='Tab'||c==='AltLeft'||c==='Slash'||c==='Quote'||(e.ctrlKey||e.metaKey)&&!e.altKey)e.preventDefault();
   if(c==='Escape'){if(!e.repeat){menuAt=performance.now();show('pause')}return}
   if(pl.dead)return;if(pl.sleep){if(c==='ShiftLeft'||c==='KeyE'||c==='Space')wake();return}
-  if(e.repeat){if(c==='KeyQ')dropHeld(e.ctrlKey||e.metaKey);return}
+  if(playing()&&/^Mouse/.test(c)){e.preventDefault();if(!e.repeat)mouseAct(c,true);return}if(e.repeat){if(c==='KeyQ')dropHeld(e.ctrlKey||e.metaKey);return}
   const now=e.timeStamp||performance.now();switch(c){
-    case'KeyE':openUI('inv');return;case'KeyT':openChat('');return;case'Slash':openChat('/');return;case'KeyL':show('goals');return;case'KeyQ':dropHeld(e.ctrlKey||e.metaKey);return;case'KeyF':swapHands();return;
+    case'KeyE':openBag();return;case'KeyT':openChat('');return;case'Slash':openChat('/');return;case'KeyL':show('goals');return;case'KeyQ':dropHeld(e.ctrlKey||e.metaKey);return;case'KeyF':swapHands();return;
     case'KeyW':if(now-wTap<300)sprintT=true;wTap=now;break;case'KeyR':sprintT=true;break;case'Space':if(creative()&&now-spTap<300){toggleFly();spTap=-999}else spTap=now;break}
-  if(c.startsWith('Digit')&&c!=='Digit0')pickSlot(+c[5]-1);keys.add(c)});
-document.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='AltLeft')e.preventDefault()});
+  if(c.startsWith('Digit')&&c!=='Digit0')pickSlot(+c[5]-1);keys.add(c)}
+document.addEventListener('keyup',e=>{modK=e.ctrlKey||e.metaKey;const c=kc(e.code);if(!mouseAct(c,false))keys.delete(c);if(e.code==='AltLeft')e.preventDefault()});
 addEventListener('blur',releaseKeys);
-addEventListener('beforeunload',e=>{if(!title&&!loading){saveWorld();if(keys.has('ControlLeft')||keys.has('MetaLeft')){e.preventDefault();e.returnValue=''}}});
+addEventListener('beforeunload',e=>{if(!title&&!loading){saveWorld();if(modK||keys.has('ControlLeft')||keys.has('MetaLeft')){e.preventDefault();e.returnValue=''}}});
 // ---------- what keys do ----------
 function pickSlot(i){i=(i%9+9)%9;if(i===sel)return;sel=i;if(useHand===0)endUse();mine.p=null;mine.k=0;hudDirty=true}
-function toggleFly(){if(!creative()||pl.ride)return;pl.fly=!pl.fly;if(pl.fly&&pl.ground)vel[1]=.12;tb.sneak=false;touchState()}
-function dropHeld(all){const s=held(0);if(!s||pl.dead)return;const n=all?s.n:1;throwOut({...s,n});s.n-=n;if(s.n<=0)setHeld(0,null);hudDirty=true;if(!swingOn)doSwing()}
+function toggleFly(){if(MODE!==1||pl.ride)return;pl.fly=!pl.fly;if(pl.fly&&pl.ground)vel[1]=.12;tb.sneak=false;touchState()}
+function dropHeld(all){const s=held(0);if(!s||gone())return;const n=all?s.n:1;throwOut({...s,n});s.n-=n;if(s.n<=0)setHeld(0,null);hudDirty=true;if(!swingOn)doSwing()}
 function swapHands(){const a=inv[sel];inv[sel]=off[0];off[0]=a;endUse();hudDirty=true;sfx('equip',pos,.4)}
 // the item that a block in the world would be
-function itemOfB(b,m){switch(b){case LOG:case LEAVES:case SAPLING:return b+1000*(m&7);case SLAB_S:case SLAB_P:return b+1000*(m>>2);case DSLAB_S:return SLAB_S+1000*(m>>2);case DSLAB_P:return SLAB_P+1000*(m>>2);case STAIRS_W:case STAIRS_S:case GATE:case BED2:return b+1000*(m>>3);case TRAPDOOR:case DOOR:return b+1000*(m>>4&7);case SIGN:return b+1000*(m>>5);
+function itemOfB(b,m){switch(b){case LOG:case LEAVES:case SAPLING:return b+1000*(m&7);case SLAB_S:case SLAB_P:return b+1000*(m>>2);case DCSLAB:return CSLAB+1000*(m>>2&7);case TRIPW:return STRING;case COCOA:return COCOAB;case BERRY:return BERRIES;case POT:return POTP[m]||POT;case FRAME:{const t=aim&&tiles.get(gk(...aim.p));return t&&t.s[0]?t.s[0].id:FRAME}case DSLAB_S:return SLAB_S+1000*(m>>2);case DSLAB_P:return SLAB_P+1000*(m>>2);case STAIRS_W:case STAIRS_S:case GATE:case BED2:return b+1000*(m>>3);case TRAPDOOR:case DOOR:return b+1000*(m>>4&7);case SIGN:return b+1000*(m>>5);
   case PLANKS:case FENCE:case WALL:case WOOL:case CARPET:case TERRA_D:case CONCRETE:case STAINED:case STONEV:case MINERAL:case FLOWERS:return b+1000*m;case PUMPKIN:return b+(m?1000:0);case PISTON:return b+(m&16?1000:0);case PISTON_HEAD:return PISTON+(m&16?1000:0);
-  case FURNACE_ON:return FURNACE;case SMOKER_ON:return SMOKER;case BLAST_ON:return BLAST;case LAMP_ON:return LAMP;case REDTORCH_OFF:return REDTORCH;case REDWIRE:return REDSTONE;case WHEAT:return SEEDS;case CARROTS:return CARROT;case POTATOES:return POTATO;case BEETROOTS:return BEETSEEDS;case PUMPKIN_STEM:return PUMPSEEDS;case MELON_STEM:return MELONSEEDS;case WATER:case LAVA:case FIRE:return 0;default:return b}}
-function pickBlock(){let id=0;if(aimMob)id=aimMob.t==='boat'?BOAT:aimMob.t==='cart'?MINECART:SPAWNEGG+1000*FR.indexOf(aimMob.k);else if(aim)id=itemOfB(aim.b,aim.m);if(!id)return;const i=inv.findIndex(s=>s&&s.id===id);if(i>=0&&i<9){pickSlot(i);return}let j=sel;if(inv[j])for(let k=0;k<9;k++)if(!inv[k]){j=k;break}
+  case FURNACE_ON:return FURNACE;case SMOKER_ON:return SMOKER;case BLAST_ON:return BLAST;case LAMP_ON:return LAMP;case REDTORCH_OFF:return REDTORCH;case REDWIRE:return REDSTONE;case WHEAT:return SEEDS;case CARROTS:return CARROT;case POTATOES:return POTATO;case BEETROOTS:return BEETSEEDS;case PUMPKIN_STEM:return PUMPSEEDS;case MELON_STEM:return MELONSEEDS;case WATER:case LAVA:case FIRE:return 0;default:return b+1000*itemVar(b,m)}}
+function pickBlock(){let id=0;if(aimMob)id=aimMob.t==='boat'?(aimMob.s?CBOAT:BOAT)+1000*(aimMob.wv||0):aimMob.t==='cart'?CARTI[aimMob.k||0]:SPAWNEGG+1000*FR.indexOf(aimMob.k);else if(aim)id=itemOfB(aim.b,aim.m);if(!id)return;const i=inv.findIndex(s=>s&&s.id===id);if(i>=0&&i<9){pickSlot(i);return}let j=sel;if(inv[j])for(let k=0;k<9;k++)if(!inv[k]){j=k;break}
   if(i>=9){const a=inv[j];inv[j]=inv[i];inv[i]=a}else if(creative())inv[j]={id,n:maxStack(id)};else return;pickSlot(j);bump[j]=tickN;hudDirty=true}
 // ---------- once a step: keys become wishes ----------
 function inputTick(){const on=playing()&&!pl.dead&&!pl.sleep,k=c=>keys.has(c)?1:0;const id=held(0)?held(0).id:0;if(id!==lastHeld){lastHeld=id;pl.atkT=0}
@@ -68,7 +71,7 @@ function setTouch(on){if(touchMode===on)return;touchMode=on;if(on){unlockPtr();r
 function touchLook(){const c=document.body.classList;c.toggle('tm',touchMode);c.toggle('tap',opt.touch==='tap');c.toggle('left',opt.left)}
 addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.pointerType==='pen')setTouch(true);else if(e.pointerType==='mouse'&&touchMode&&!touchDev)setTouch(false)},{capture:true,passive:true});
 addEventListener('touchmove',e=>{const t=e.target;if(!(t.closest&&t.closest('.scroll,textarea,input,#menu,#chatlog')))e.preventDefault()},{passive:false});addEventListener('gesturestart',e=>e.preventDefault());addEventListener('dblclick',e=>e.preventDefault());
-const fing=new Map(),holdUse=()=>{for(const h of[0,1]){const s=held(h),t=s&&IT[s.id];if(t&&(t.food&&(pl.food<20||t.always||creative())||t.drink||s.id===BOW&&(creative()||countOf(ARROW))||s.id===SHIELD&&h===0))return true}return false};
+const fing=new Map(),holdUse=()=>{for(const h of[0,1]){const s=held(h),t=s&&IT[bs(s.id)];if(t&&(bs(s.id)===POTION||s.id===SPYGLASS||t.food&&(pl.food<20||t.always||creative())||t.drink||s.id===BOW&&(creative()||countOf(ARROW))||s.id===SHIELD&&h===0))return true}return false};
 cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;e.preventDefault();audioOn();if(!playing()||pl.dead)return;try{cv.setPointerCapture(e.pointerId)}catch(_){}const f={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,mv:false};fing.set(e.pointerId,f);
   if(opt.touch==='tap')f.tm=setTimeout(()=>{if(f.mv||tapHold||!playing())return;f.hold=true;buzz(10);if(holdUse()&&!aimAt(f)){mR=true;mRn++;f.use=true}else{tapHold=f;mL=true;mLn++}},280)});
 const aimAt=f=>{tapDir=dirAt(f.x,f.y);findAim();const m=aimMob;tapDir=null;return !!m};
@@ -87,7 +90,7 @@ cv.addEventListener('pointerup',fingEnd);cv.addEventListener('pointercancel',fin
   let jt=-999;hold('tJump',()=>{const n=performance.now();if(creative()&&n-jt<300){toggleFly();jt=-999}else jt=n;tb.jump=true},()=>tb.jump=false);
   hold('tSneak',()=>{if(pl.fly||pl.ride||pl.water>0)tb.down=true;else{tb.sneak=!tb.sneak;touchState()}},()=>tb.down=false);
   hold('tBreak',()=>{mL=true;mLn++},()=>mL=false);hold('tPlace',()=>{mR=true;mRn++},()=>mR=false);
-  const tap=(id,f)=>$(id).addEventListener('click',e=>{e.preventDefault();buzz(6);f()});tap('tMenu',()=>{if(playing())show('pause')});tap('tInv',()=>{if(playing()&&!pl.dead&&!pl.sleep)openUI('inv')});tap('tChat',()=>openChat(''));tap('tCam',()=>third=(third+1)%3);tap('wake',wake);
+  const tap=(id,f)=>$(id).addEventListener('click',e=>{e.preventDefault();buzz(6);f()});tap('tMenu',()=>{if(playing())show('pause')});tap('tInv',()=>{if(playing()&&!pl.dead&&!pl.sleep)openBag()});tap('tChat',()=>openChat(''));tap('tCam',()=>third=(third+1)%3);tap('wake',wake);
   const B0=$('bar');let bt=0,bi=-1,bid=null;const at=e=>{const r=B0.getBoundingClientRect();return clamp(fl((e.clientX-r.left)/r.width*9),0,8)};
   B0.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||bid!==null)return;e.preventDefault();audioOn();if(!playing())return;bid=e.pointerId;try{B0.setPointerCapture(bid)}catch(_){}bi=at(e);pickSlot(bi);buzz(6);bt=setTimeout(()=>{if(bi===sel&&held(0)){dropHeld(true);buzz(25)}},520)});
   B0.addEventListener('pointermove',e=>{if(e.pointerId!==bid)return;const i=at(e);if(i!==bi){bi=i;clearTimeout(bt);pickSlot(i)}});const up=e=>{if(e.pointerId===bid){bid=null;clearTimeout(bt)}};B0.addEventListener('pointerup',up);B0.addEventListener('pointercancel',up)}

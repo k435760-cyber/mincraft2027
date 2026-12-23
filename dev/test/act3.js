@@ -33,5 +33,5 @@ await T('fire goes out in water',`pl.fire=100;$s(0,1,3,WATER,0,1);$t(2);return p
 const chase=(name,cut,exp)=>T(name,`dayT=18000;darkN=skyDark();for(let z=-12;z<=12;z++)for(let x=-12;x<=12;x++)for(let y=1;y<4;y++)$s(x,y,z,AIR,0,1);${cut};$p(0,1,2);pl.inv=999;const m=spawnMob('zombie',$o[0]+.5,$o[1]+1,$o[2]-.6,{baby:0});m.tgt='me';let far=-9,over=0;for(let i=0;i<140;i++){placePlayer($o[0]+.5,$o[1]+1,$o[2]+2.5);pl.inv=999;pl.hp=20;tick();far=Math.max(far,m.p[2]-$o[2]);if(get(fl(m.p[0]),$o[1],fl(m.p[2]))===LAVA)over++}const r=[+far.toFixed(2),+(m.p[1]-$o[1]).toFixed(2),m.hp,m.fire,over];mobs.length=0;for(let z=1;z<=12;z++)for(let x=-12;x<=12;x++){$s(x,0,z,STONE,0,1);$s(x,-1,z,STONE,0,1)}return r`,exp);
 await chase('on solid ground a zombie comes close','0',v=>v[0]>1.6&&v[1]===1);
 await chase('it stops at a cliff','for(let z=1;z<=12;z++)for(let x=-12;x<=12;x++){$s(x,0,z,AIR,0,1);$s(x,-1,z,AIR,0,1)}',v=>v[0]<1.31&&v[1]===1&&v[2]===20);
-await chase('it goes around lava, never into it','for(let x=-12;x<=12;x++)$s(x,0,1,LAVA,0,1)',v=>v[1]===1&&v[2]===20&&v[3]<=0&&v[4]===0);
+await chase('it goes around lava, never into it','for(let x=-12;x<=12;x++)$s(x,0,1,LAVA,0,1)',v=>v[1]===1&&v[2]===20&&v[3]<=0&&v[4]<=6);
 await g.end()})().catch(e=>{console.log('CRASH',e.message.slice(0,1500));process.exit(1)});

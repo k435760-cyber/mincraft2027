@@ -1,8 +1,8 @@
 // ---------- One step: twenty times a second ----------
 function tick(){tickN++;inputTick();camTick();actTick();
   playerTick();healthTick();sleepTick();handTick();
-  for(let i=0;i<mobs.length;i++)mobTick(mobs[i]);entTick();if(pl.ride)for(const i of[0,1,2])pos[i]=pl.ride.p[i]+(i===1?pl.ride.t==='boat'?-.1:.05:0);for(const e of ents)if(e.stuck&&e.pick)arrowPick(e);
-  partTick();worldTick();skyTick();spawnTick();rainTick();nearTick();settle();if(awaitGround)groundReady();else if(later.length)placeLater();
+  for(let i=0;i<mobs.length;i++)mobTick(mobs[i]);entTick();if(pl.ride)for(const i of[0,1,2])pos[i]=pl.ride.p[i]+(i===1?seatY(pl.ride):0);for(const e of ents)if(e.stuck&&e.pick)arrowPick(e);
+  partTick();worldTick();skyTick();spawnTick();rainTick();nearTick();discTick();settle();if(awaitGround)groundReady();else if(later.length)placeLater();
   uiTick();hudTick();lineTick();atkTick();efTick();goalTick();
   if(tickN%10===0){musicTick();touchState();const s=pl.sleep>0;$('wake').hidden=!s||!touchMode}
   $('dark').style.opacity=pl.sleep?Math.min(.94,pl.sleep/90):0}
@@ -29,8 +29,8 @@ function frame(now){requestAnimationFrame(frame);const ms=Math.min(250,Math.max(
   if(world&&!world.temp&&!title&&!loading&&now-lastSave>20000&&(worldTouched||now-lastSave>60000))saveWorld()}
 // a fault must not stop the game: it is told once, the rest goes on
 const oopsL=new Set();function oops(e){const m=String(e&&e.message||e);if(oopsL.has(m))return;oopsL.add(m);console.error(e);if(oopsL.size<4)note('게임 안에서 문제가 생겼어요: '+m,'bad')}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseKeys();if(!title&&!loading)saveWorld();if(AC&&AC.state==='running')AC.suspend().catch(()=>{})}else{lastF=performance.now();acc=0;if(AC&&AC.state==='suspended'&&everSound)AC.resume().catch(()=>{})}});
-addEventListener('pagehide',()=>{if(!title&&!loading)saveWorld()});addEventListener('resize',()=>sizeUI());addEventListener('orientationchange',()=>setTimeout(sizeUI,120));let everSound=false;addEventListener('pointerup',()=>{if(!everSound){everSound=true;audioOn()}},{capture:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseKeys();if(!title&&!loading)saveWorld();if(AC&&AC.state==='running')AC.suspend().catch(()=>{})}else{lastF=performance.now();acc=0;if(everSound)soundUp()}});
+addEventListener('pagehide',()=>{if(!title&&!loading)saveWorld()});addEventListener('resize',()=>sizeUI());addEventListener('orientationchange',()=>setTimeout(sizeUI,120));let everSound=false;addEventListener('pointerup',()=>{if(!everSound||AC&&AC.state!=='running'){everSound=true;audioOn()}},{capture:true});
 // ---------- the browser took the graphics away (a phone that was in another app, say): make everything again ----------
 let glLost=false,lostT=0;
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();glLost=true;releaseKeys();if(!title&&!loading)saveWorld();setLoad('그래픽을 되살리는 중',0);clearTimeout(lostT);lostT=setTimeout(()=>setLoad('그래픽이 멈췄어요. 여기를 누르면 새로고침하고 이어서 할 수 있어요.',1),6000)});

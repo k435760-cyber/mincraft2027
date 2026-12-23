@@ -1,6 +1,6 @@
 // ---------- Moving boxes through the world (20 steps a second; speeds are blocks per step) ----------
-let tickN=0,dayT=1000,DIFF=2,MODE=0,alpha=0; // DIFF 0 peaceful 1 easy 2 normal 3 hard; MODE 0 survival 1 creative
-const creative=()=>MODE===1,survival=()=>MODE===0;
+let tickN=0,dayT=1000,DIFF=2,MODE=0,alpha=0; // DIFF 0 peaceful 1 easy 2 normal 3 hard; MODE 0 survival 1 creative 3 only watching
+const creative=()=>MODE===1||MODE===3,survival=()=>MODE===0,spec=()=>MODE===3,gone=()=>pl.dead||MODE===3; // gone: nothing touches the player
 const EPS=1e-7;
 function boxesIn(x0,y0,z0,x1,y1,z1){const L=[];for(let y=fl(y0-.51);y<=fl(y1);y++)for(let z=fl(z0);z<=fl(z1);z++)for(let x=fl(x0);x<=fl(x1);x++){const S=solidBoxes(x,y,z);if(!S)continue;for(const a of S){const b=[a[0]+x,a[1]+y,a[2]+z,a[3]+x,a[4]+y,a[5]+z];if(b[0]<x1&&b[3]>x0&&b[1]<y1&&b[4]>y0&&b[2]<z1&&b[5]>z0)L.push(b)}}return L}
 const isFree=(x,y,z,w,h)=>boxesIn(x-w+EPS,y+EPS,z-w+EPS,x+w-EPS,y+h-EPS,z+w-EPS).length===0;
@@ -33,20 +33,20 @@ const exhaust=n=>{if(survival())pl.exh=Math.min(40,pl.exh+n)};
 function placePlayer(x,y,z){pos[0]=ppos[0]=x;pos[1]=ppos[1]=y;pos[2]=ppos[2]=z;vel.fill(0);pl.fallD=0;pl.ground=false}
 function moveRel(v,a,f,s){let n=f*f+s*s;if(n<1e-7)return;n=n>1?a/Math.sqrt(n):a;const S=Math.sin(yaw),C=Math.cos(yaw);v[0]+=(-S*f+C*s)*n;v[2]+=(-C*f-S*s)*n}
 const HTS=[1.8,1.5,.6],EYES=[1.62,1.27,.4];
-function setPose(w){const fit=k=>isFree(pos[0],pos[1],pos[2],.3,HTS[k]);let k=w;if(HTS[k]>pl.h&&!fit(k))k=pl.h>=1.5||fit(1)?1:2;if(k<2&&!fit(k)&&HTS[k]>.6&&pl.h<=.6)k=2;pl.pose=k;pl.h=HTS[k]}
+function setPose(w){if(spec()){pl.pose=0;pl.h=HTS[0];return}const fit=k=>isFree(pos[0],pos[1],pos[2],.3,HTS[k]);let k=w;if(HTS[k]>pl.h&&!fit(k))k=pl.h>=1.5||fit(1)?1:2;if(k<2&&!fit(k)&&HTS[k]>.6&&pl.h<=.6)k=2;pl.pose=k;pl.h=HTS[k]}
 function climbable(){const x=fl(pos[0]),y=fl(pos[1]),z=fl(pos[2]),b=get(x,y,z);if(b===LADDER||(b===VINE&&metaAt(x,y,z)))return true;return b===TRAPDOOR&&(metaAt(x,y,z)&4)&&get(x,y-1,z)===LADDER}
-const slipOf=b=>b===ICE||b===PACKED_ICE?.98:.6;
+const slipOf=b=>b===ICE||b===PACKED_ICE||b===FROSTED?.98:b===BLUEICE?.989:b===SLIMEB?.8:.6;
 function jumpNow(){vel[1]=.42+.1*hasEf('jump');if(pl.sprint){vel[0]-=Math.sin(yaw)*.2;vel[2]-=Math.cos(yaw)*.2}exhaust(pl.sprint?.2:.05);pl.jumped=true}
 // one move; a web around the body holds it back and takes the speed away
-function mvPl(){if(!pl.web){moveBox(pl,vel[0],vel[1],vel[2],.6);return}pl.web=false;moveBox(pl,vel[0]*.25,vel[1]*.05,vel[2]*.25,.6);vel.fill(0)}
+function mvPl(){if(spec()){for(let i=0;i<3;i++)pos[i]+=vel[i];pl.ground=pl.hitX=pl.hitZ=pl.hitY=pl.web=pl.thorn=false;return}if(pl.thorn){pl.thorn=false;pl.fallD=0;moveBox(pl,vel[0]*.8,vel[1]*.75,vel[2]*.8,.6);vel.fill(0);return}if(pl.ground&&!pl.sneak&&Math.abs(vel[1])<.1&&get(fl(pos[0]),fl(pos[1]-.2),fl(pos[2]))===SLIMEB){const k=.4+Math.abs(vel[1])*.2;vel[0]*=k;vel[2]*=k}if(!pl.web){moveBox(pl,vel[0],vel[1],vel[2],.6);return}pl.web=false;moveBox(pl,vel[0]*.25,vel[1]*.05,vel[2]*.25,.6);vel.fill(0)}
 function playerTick(){
-  ppos[0]=pos[0];ppos[1]=pos[1];ppos[2]=pos[2];pl.peye=pl.eye;pl.pwalk=pl.walk;pl.pbob=pl.bob;pl.plimb=pl.limb;pl.pbody=pl.bodyYaw;pl.stepped=0;
+  ppos[0]=pos[0];ppos[1]=pos[1];ppos[2]=pos[2];pl.peye=pl.eye;pl.pwalk=pl.walk;pl.pbob=pl.bob;pl.plimb=pl.limb;pl.pbody=pl.bodyYaw;pl.plow=pl.low||0;pl.low=clamp(pl.plow+(pl.pose===2?.09:-.09),0,1);pl.stepped=0;
   if(pl.dead)return;const c0=chunkAt(fl(pos[0]),fl(pos[2]));if(!c0)return; // wait for the ground
   if(pl.sleep){vel.fill(0);return}
   if(pl.ride){rideTick();return}
   let f=inp.f,s=inp.s,jump=inp.jump;const busy=pl.useT>0;
   // fluids
-  const was=pl.water>0;pl.water=pl.fly?fluidIn(pl,false,0):fluidIn(pl,false,.014);pl.lava=fluidIn(pl,true,pl.fly?0:.0023);if(pl.water>0){if(!was&&!pl.fly&&tickN>40)splashIn(pos,vel,true);pl.fallD=0;if(pl.fire>0){pl.fire=0;sfx('fizz',pos,.5)}}if(pl.lava>0)pl.fallD*=.5;
+  if(spec()){pl.fly=true;pl.fire=0}const was=pl.water>0;pl.water=spec()?0:pl.fly?fluidIn(pl,false,0):fluidIn(pl,false,.014);pl.lava=spec()?0:fluidIn(pl,true,pl.fly?0:.0023);if(pl.water>0){if(!was&&!pl.fly&&tickN>40)splashIn(pos,vel,true);pl.fallD=0;if(pl.fire>0){pl.fire=0;sfx('fizz',pos,.5)}}if(pl.lava>0)pl.fallD*=.5;
   const ey=pos[1]+pl.eye,ex=fl(pos[0]),eyI=fl(ey),ez=fl(pos[2]),hs=surf(ex,eyI,ez,false);pl.headW=hs>0&&ey<eyI+hs+.02;const hl=surf(ex,eyI,ez,true);pl.headL=hl>0&&ey<eyI+hl;
   // sneaking, sprinting, swimming
   const canSprint=f>.1&&!busy&&(pl.food>6||creative())&&!pl.ef.blind;
@@ -63,7 +63,7 @@ function playerTick(){
   const spd=.1*(pl.sprint?1.3:1)*(1+.2*hasEf('speed'))*Math.max(0,1-.15*hasEf('slow'));
   const x0=pos[0],y0=pos[1],z0=pos[2];
   if(pl.fly){const vy=vel[1];moveRel(vel,pl.sprint?.1:.05,f,s);const vyy=vel[1];mvPl();hitStop(vyy);vel[0]*=.91;vel[2]*=.91;vel[1]=vy*.6;if(pl.ground){pl.fly=false}pl.fallD=0}
-  else if(pl.water>0){const k=pl.sprint?.9:.8;moveRel(vel,.02,f,s);
+  else if(pl.water>0){let k=pl.sprint?.9:.8,a=.02,g=bootE('depth')/3;if(!pl.ground)g*=.5;k+=(.54600006-k)*g;a+=(spd-a)*g;if(hasEf('grace'))k=.96;moveRel(vel,a,f,s);
     if(pl.swim){const d=dirOf(yaw,pitch)[1],q=d<-.2?.085:.06;if(d<=0||jump||WLOG[get(fl(pos[0]),fl(pos[1]+.9),fl(pos[2]))])vel[1]+=(d-vel[1])*q}
     const vy=vel[1];mvPl();hitStop(vy);if((pl.hitX||pl.hitZ)&&pl.ladder)vel[1]=.2;vel[0]*=k;vel[1]*=.8;vel[2]*=k;if(!pl.swim)vel[1]-=.005;hopOut(y0)}
   else if(pl.lava>0){moveRel(vel,.02,f,s);const vy=vel[1];mvPl();hitStop(vy);vel[0]*=.5;vel[2]*=.5;vel[1]*=pl.lava>.4?.5:.8;vel[1]-=.02;hopOut(y0)}
@@ -72,13 +72,13 @@ function playerTick(){
     let dx=vel[0],dz=vel[2];if(pl.sneak&&pl.ground&&vel[1]<=0){ // do not walk off an edge
       const ok=(a,b)=>boxesIn(pos[0]+a-.3,pos[1]-.6,pos[2]+b-.3,pos[0]+a+.3,pos[1]-.001,pos[2]+b+.3).length>0,st=v=>Math.abs(v)<.05?0:v-Math.sign(v)*.05;while(dx&&!ok(dx,0))dx=st(dx);while(dz&&!ok(0,dz))dz=st(dz);while(dx&&dz&&!ok(dx,dz)){dx=st(dx);dz=st(dz)}vel[0]=dx;vel[2]=dz}
     const vy=vel[1];autoJump(dx,dz,f,s);mvPl();hitStop(vy);if((pl.hitX||pl.hitZ||jump)&&(pl.ladder||climbable()))vel[1]=.2;
-    vel[1]-=.08;vel[1]*=.98;vel[0]*=k;vel[2]*=k}
+    vel[1]-=GRV();vel[1]*=.98;vel[0]*=k;vel[2]*=k;if(pl.ef.glide)pl.fallD=0}
   for(let i=0;i<3;i++)if(Math.abs(vel[i])<.003)vel[i]=0;
   // the world ends at its border
   const lim=v=>clamp(v,.5,W-.5);pos[0]=lim(pos[0]);pos[2]=lim(pos[2]);
   const dx=pos[0]-x0,dy=pos[1]-y0,dz=pos[2]-z0,d=Math.hypot(dx,dz);
   // falling and landing
-  if(pl.ground){if(pl.fallD>0){landed(pl.fallD);pl.fallD=0}}else if(dy<0&&!pl.fly&&!(pl.water>0))pl.fallD-=dy;
+  if(pl.ground){if(pl.fallD>0){if(!(fluidIn(pl,false,0)>0))landed(pl.fallD);pl.fallD=0}}else if(dy<0&&!pl.fly&&!(pl.water>0))pl.fallD-=dy;
   // effort
   if(pl.swim||pl.headW)exhaust(.01*Math.hypot(dx,dy,dz));else if(pl.water>0)exhaust(.01*d);else if(pl.ground&&pl.sprint)exhaust(.1*d);
   stats.dist=(stats.dist||0)+d;
@@ -88,33 +88,43 @@ function playerTick(){
   const lim2=Math.min(1,d*4);pl.limbA+=(lim2-pl.limbA)*.4;pl.limb+=pl.limbA;
   if(d>.01){const a=Math.atan2(-dx,-dz);let q=angDiff(a,yaw);if(Math.abs(q)>Math.PI*.55)q=angDiff(a+Math.PI,yaw);pl.bodyYaw+=angDiff(yaw+clamp(q,-.9,.9),pl.bodyYaw)*.3}
   const q=angDiff(pl.bodyYaw,yaw);if(Math.abs(q)>.9)pl.bodyYaw=yaw+Math.sign(q)*.9;
-  touchBlocks();if(pos[1]<-20)hurt(4,'void')}
-function hitStop(vy){if(pl.hitX)vel[0]=0;if(pl.hitZ)vel[2]=0;pl.soft=Math.hypot(vel[0],vel[2])>.12;if(vy!==0&&(pl.ground||pl.hitY&&vy>0))vel[1]=0}
+  if(spec()){if(pos[1]<-20)pos[1]=-20;return}touchBlocks();if(pl.ground&&!pl.fly)frostWalk();if(pos[1]<-20)hurt(4,'void')}
+// how fast one falls: slower with the potion of slow falling
+const GRV=()=>pl.ef.glide&&vel[1]<=0?.01:.08;
+function hitStop(vy){if(pl.hitX)vel[0]=0;if(pl.hitZ)vel[2]=0;pl.soft=Math.hypot(vel[0],vel[2])>.12;if(vy!==0&&(pl.ground||pl.hitY&&vy>0)){vel[1]=0;if(vy<0&&pl.ground&&!pl.sneak)vel[1]=-vy*bounceOf(pos)}}
+// slime blocks and beds throw back what lands on them
+const bounceOf=p=>{const u=get(fl(p[0]),fl(p[1]-.2),fl(p[2]));return u===SLIMEB?1:u===BED||u===BED2?.66:0};
 function hopOut(y0){if(!(pl.hitX||pl.hitZ))return;const y=y0+vel[1]+.6;if(isFree(pos[0],y,pos[2],.3,pl.h)&&!wetBox(pos[0],y,pos[2],.3,pl.h))vel[1]=.3}
 const wetBox=(x,y,z,w,h)=>{for(let Y=fl(y);Y<=fl(y+h-.001);Y++)for(let Z=fl(z-w);Z<=fl(z+w-.001);Z++)for(let X=fl(x-w);X<=fl(x+w-.001);X++){const b=get(X,Y,Z);if(WLOG[b]||b===LAVA)return true}return false};
 function autoJump(dx,dz,f,s){if(!opt.autoJump||!pl.ground||pl.sneak||pl.jumpT>0||(!f&&!s)||inp.jump)return;const n=Math.hypot(dx,dz);if(n<.02)return;const X=dx/n*.45,Z=dz/n*.45;
   const low=boxesIn(pos[0]+X-.28,pos[1]+.61,pos[2]+Z-.28,pos[0]+X+.28,pos[1]+1,pos[2]+Z+.28);if(!low.length)return;let top=0;for(const b of low)top=Math.max(top,b[4]-pos[1]);if(top>1.2)return;if(isFree(pos[0]+X,pos[1]+top+.01,pos[2]+Z,.28,1.75)&&isFree(pos[0],pos[1]+top+.01,pos[2],.28,1.75)){jumpNow();pl.jumpT=10}}
-function landed(d){const x=fl(pos[0]),y=fl(pos[1]-.2),z=fl(pos[2]),b=get(x,y,z);let n=Math.ceil(d-3-hasEf('jump')-1e-4);if(b===HAY)n=Math.ceil(n*.2);if(b===BED2||b===BED)n=Math.ceil(n*.5);const ff=armEnch('feather');if(n>0&&ff)n=Math.max(0,Math.round(n*(1-.12*ff)));
+function landed(d){const x=fl(pos[0]),y=fl(pos[1]-.2),z=fl(pos[2]),b=get(x,y,z);let n=Math.ceil(d-3-hasEf('jump')-1e-4);if(b===HAY)n=Math.ceil(n*.2);if(b===BED2||b===BED)n=Math.ceil(n*.5);if(b===SLIMEB&&!pl.sneak)n=0;
   if(d>1.2)puffs(b,[pos[0],pos[1]+.05,pos[2]],Math.min(20,d*3|0));if(n>0&&survival()){sfx(n>4?'fallbig':'fall',pos);hurt(n,'fall')}else if(d>.9)stepSound(b);if(b===FARMLAND&&d>.75&&Math.random()<d-.5)setBlock(x,y,z,DIRT)}
+// shoes that freeze the water one walks over
+const bootE=k=>arm[3]&&arm[3].e&&arm[3].e[k]||0;let frostAt=0;
+function frostWalk(){const l=bootE('frost');if(!l)return;const x=fl(pos[0]),y=fl(pos[1]),z=fl(pos[2]),k=gk(x,y,z);if(k===frostAt)return;frostAt=k;const R=Math.min(16,2+l);
+  for(let dz=-R;dz<=R;dz++)for(let dx=-R;dx<=R;dx++){const X=x+dx,Z=z+dz;if((X+.5-pos[0])**2+(Z+.5-pos[2])**2+(y-.5-pos[1])**2>=R*R||get(X,y-1,Z)!==WATER||metaAt(X,y-1,Z)||get(X,y,Z)!==AIR||mobs.some(m=>!m.dead&&Math.abs(m.p[0]-X-.5)<.5+m.w&&Math.abs(m.p[2]-Z-.5)<.5+m.w&&m.p[1]<y&&m.p[1]+m.h>y-1))continue;setBlock(X,y-1,Z,FROSTED,0,1);plan(X,y-1,Z,FROSTED,60+ri(61))}}
 // blocks that do something to whoever stands in them
 function touchBlocks(){const x0=fl(pos[0]-.299),x1=fl(pos[0]+.299),y0=fl(pos[1]),y1=fl(pos[1]+pl.h-.01),z0=fl(pos[2]-.299),z1=fl(pos[2]+.299);let fireIn=false;
-  for(let y=y0-1;y<=y1;y++)for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++){const b=get(x,y,z);if(!b)continue;if(y<y0){if(b===MAGMA&&pl.ground&&!pl.sneak&&pos[1]-y<=1.01)hurt(1,'hot');else if(b===CACTUS&&pl.ground&&pos[1]-y<1)hurt(1,'cactus');continue}
-    if(b===COBWEB){pl.web=true;pl.fallD=0}else if(b===FIRE){fireIn=true}else if(b===CAMPFIRE){if(pos[1]<y+.5)hurt(1,'fire')}else if(b===PLATE)pressPlate(x,y,z)}
+  for(let y=y0-1;y<=y1;y++)for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++){const b=get(x,y,z);if(!b)continue;if(y<y0){if(b===MAGMA&&pl.ground&&!pl.sneak&&pos[1]-y<=1.01&&!bootE('frost'))hurt(1,'hot');else if(b===CACTUS&&pl.ground&&pos[1]-y<1)hurt(1,'cactus');continue}
+    if(b===COBWEB){pl.web=true;pl.fallD=0}else if(b===FIRE){fireIn=true}else if(b===CAMPFIRE){if(pos[1]<y+.5)hurt(1,'fire')}else if(isPlt(b)){if(pos[1]<y+.25)pressPlate(x,y,z)}else if(b===TRIPW)pullTrip(x,y,z);else if(b===BERRY){const m=metaAt(x,y,z)&3;pl.thorn=true;if(m&&Math.hypot(pos[0]-ppos[0],pos[2]-ppos[2])>.003)hurt(1,'berry')}}
   const cx0=fl(pos[0]-.32),cx1=fl(pos[0]+.32),cz0=fl(pos[2]-.32),cz1=fl(pos[2]+.32);for(let y=y0;y<=y1;y++)for(let z=cz0;z<=cz1;z++)for(let x=cx0;x<=cx1;x++)if(get(x,y,z)===CACTUS)hurt(1,'cactus');
   if(fireIn){hurt(1,'fire');if(!pl.ef.fireres&&survival())pl.fire=Math.max(pl.fire,160)}if(pl.lava>0){hurt(4,'lava');if(!pl.ef.fireres&&survival())pl.fire=Math.max(pl.fire,300)}}
 // ---------- health ----------
+// thorns: whoever hurts you is pricked, and the armour wears
+function prick(m){if(!m||m.dead||!m.i)return;for(let i=0;i<4;i++){const s=arm[i],l=s&&s.e&&s.e.thorns||0;if(!l||Math.random()>=.15*l)continue;hurtMob(m,1+ri(5),null,'me',0,{soft:0});sfx('hitweak',m.p,.6);if(!creative())wearPiece(i,2);hudDirty=true}}
 const armourPts=()=>{let d=0,t=0;for(const s of arm)if(s){const i=IT[s.id];d+=i.pts;t+=i.tough||0}return[d,t]};
 const armEnch=k=>{let n=0;for(const s of arm)if(s&&s.e&&s.e[k])n+=s.e[k];return n};
-const TIRES=new Set(['mob','arrow','explosion','lava','fire','hot','cactus']); // kinds of damage that cost effort
-const NOARM=new Set(['burn','drown','starve','fall','wall','void','magic','kill']),NAMED={mob:'몬스터에게 당했어요',arrow:'화살에 맞았어요',fall:'높은 곳에서 떨어졌어요',drown:'물속에서 숨이 막혔어요',lava:'용암에 빠졌어요',fire:'불에 탔어요',burn:'불에 타 버렸어요',starve:'굶어 쓰러졌어요',wall:'벽 속에 끼었어요',cactus:'선인장에 찔렸어요',void:'세계 밖으로 떨어졌어요',explosion:'폭발에 휘말렸어요',magic:'독에 당했어요',hot:'뜨거운 바닥에 데였어요',kill:'쓰러졌어요'};
-function hurt(n,type,src,o={}){
+const TIRES=new Set(['mob','arrow','explosion','lava','fire','hot','cactus','anvil','berry']); // kinds of damage that cost effort
+const NOARM=new Set(['burn','drown','starve','fall','wall','void','magic','kill','wither']),NAMED={mob:'몬스터에게 당했어요',arrow:'화살에 맞았어요',fall:'높은 곳에서 떨어졌어요',drown:'물속에서 숨이 막혔어요',lava:'용암에 빠졌어요',fire:'불에 탔어요',burn:'불에 타 버렸어요',starve:'굶어 쓰러졌어요',wall:'벽 속에 끼었어요',cactus:'선인장에 찔렸어요',void:'세계 밖으로 떨어졌어요',explosion:'폭발에 휘말렸어요',anvil:'모루에 깔렸어요',berry:'가시덤불에 찔렸어요',magic:'독에 당했어요',wither:'시들어 버렸어요',hot:'뜨거운 바닥에 데였어요',kill:'쓰러졌어요'};
+function hurt(n,type,src,o={}){if(spec()&&type!=='kill')return false;
   if(pl.dead||n<=0||(creative()&&type!=='void'&&type!=='kill')||pl.sleep&&type==='wall')return false;if(DIFF===0&&(type==='mob'||type==='arrow'||type==='explosion'&&o.mob))return false;
   if((type==='fire'||type==='burn'||type==='lava'||type==='hot')&&pl.ef.fireres)return false;
   if(o.scale){if(DIFF===1)n=Math.min(n/2+1,n);else if(DIFF===3)n*=1.5}
   if(src&&pl.blockT>4&&type!=='magic'&&blocksFrom(src)){const s=held(1)&&held(1).id===SHIELD?1:0;if(n>=3)wearHand(s,1+fl(n));sfx('shield',pos);return'block'}
   let k=n;const fresh=pl.inv<=10;if(!fresh){if(n<=pl.last)return false;k=n-pl.last}else{pl.inv=20;pl.hurtT=10}pl.last=n;
   if(!NOARM.has(type)){const[d,t]=armourPts();wearArmour(k);k*=1-Math.min(20,Math.max(d/5,d-4*k/(t+8)))/25}
-  if(type!=='starve'&&type!=='void'&&type!=='kill'){const p=Math.min(20,armEnch('prot')+(type==='explosion'?armEnch('blast')*2:0)+(type==='fire'||type==='burn'||type==='lava'?armEnch('fireprot')*2:0)+(type==='arrow'?armEnch('proj')*2:0));k*=1-p/25}
+  if(type!=='starve'&&type!=='void'&&type!=='kill'){const p=Math.min(20,armEnch('prot')+(type==='explosion'?armEnch('blast')*2:0)+(type==='fire'||type==='burn'||type==='lava'?armEnch('fireprot')*2:0)+(type==='arrow'?armEnch('proj')*2:0)+(type==='fall'?armEnch('feather')*3:0));k*=1-p/25}
   if(hasEf('resist'))k*=Math.max(0,1-.2*hasEf('resist'));
   const a=Math.min(pl.abs,k);pl.abs-=a;k-=a;pl.hp-=k;if(TIRES.has(type))exhaust(.1);
   if(src){const dx=pos[0]-src[0],dz=pos[2]-src[2],d=Math.hypot(dx,dz)||1,kb=o.kb??.4;if(fresh&&kb)knock(dx/d,dz/d,kb);pl.hurtDir=angDiff(Math.atan2(-dx,-dz),yaw)}else pl.hurtDir=Math.PI/2*(Math.random()<.5?1:-1);
@@ -125,6 +135,7 @@ const heal=n=>{pl.hp=Math.min(20,pl.hp+n);hudDirty=true};
 function healthTick(){
   if(pl.dead)return;if(pl.inv>0)pl.inv--;if(pl.hurtT>0)pl.hurtT--;
   // breath
+  if(arm[0]&&arm[0].id===THELM&&!pl.headW&&tickN%10===0)addEf('breath',10,0);
   if(pl.headW&&survival()&&!pl.ef.breath){const r=armEnch('resp');if(!r||Math.random()<1/(r+1))pl.air--;if(pl.air<=-20){pl.air=0;hurt(2,'drown');for(let i=0;i<8;i++)part('bubble',pos[0]+rr(-.4,.4),eyeY()+rr(-.4,.4),pos[2]+rr(-.4,.4),0,.03,0,20)}}else if(pl.air<300)pl.air=Math.min(300,pl.air+4);
   // burning
   if(pl.fire>0){if(pl.water>0||(raining()&&skyOpen(pos[0],pos[1]+1.5,pos[2])&&rainsAt(pos[0],pos[1],pos[2]))){pl.fire=0;sfx('fizz',pos,.5)}else{if(pl.fire%20===0&&pl.lava<=0)hurt(1,'burn');pl.fire--}}
@@ -137,7 +148,7 @@ function healthTick(){
     else if(pl.food>=18&&pl.hp<20){if(++pl.ftick>=80){heal(1);pl.exh+=6;pl.ftick=0}}
     else if(pl.food<=0){if(++pl.ftick>=80){if(pl.hp>10||DIFF===3||(pl.hp>1&&DIFF===2))hurt(1,'starve');pl.ftick=0}}else pl.ftick=0}
   for(const k in pl.ef){const e=pl.ef[k];if(--e.t<=0){delete pl.ef[k];if(k==='absorb')pl.abs=0;hudDirty=true;continue}
-    if(k==='poison'&&e.t%Math.max(1,25>>e.l)===0&&pl.hp>1){pl.inv=0;hurt(1,'magic')}else if(k==='regen'&&e.t%Math.max(1,50>>e.l)===0&&pl.hp<20)heal(1);else if(k==='hunger')exhaust(.005*(e.l+1))}
+    if(k==='poison'&&e.t%Math.max(1,25>>e.l)===0&&pl.hp>1){pl.inv=0;hurt(1,'magic')}else if(k==='wither'&&e.t%Math.max(1,40>>e.l)===0){pl.inv=0;hurt(1,'wither');if(pl.dead)return}else if(k==='regen'&&e.t%Math.max(1,50>>e.l)===0&&pl.hp<20)heal(1);else if(k==='hunger')exhaust(.005*(e.l+1))}
   if(pl.atkT<200)pl.atkT++}
 function eat(it){pl.food=Math.min(20,pl.food+it.food);pl.sat=Math.min(pl.food,pl.sat+it.sat);for(const b of[it.bad,it.bad2])if(b&&Math.random()<b[2])addEf(b[0],b[1]);if(it.good)for(const g of it.good)addEf(...g);hudDirty=true}
 // ---------- experience ----------
@@ -145,7 +156,7 @@ const xpNeed=l=>l<16?2*l+7:l<31?5*l-38:9*l-158;
 function addXP(n){pl.score+=n;const up=pl.lvl;pl.xp+=n;while(pl.xp>=xpNeed(pl.lvl)){pl.xp-=xpNeed(pl.lvl);pl.lvl++}if(pl.lvl>up)sfx(pl.lvl%5===0?'level':'xp',pos);hudDirty=true}
 const takeLevels=n=>{pl.lvl=Math.max(0,pl.lvl-n);if(!pl.lvl&&n)pl.xp=Math.min(pl.xp,xpNeed(0)-1);hudDirty=true};
 function die(type,o={}){pl.hp=0;pl.dead=true;pl.sleep=0;releaseUse(true);if(pl.ride)dismount();closeUI();const at=[pos[0],pos[1]+.9,pos[2]];
-  if(!rules.keepInventory){for(const L of[inv,arm,[off[0]]])for(const s of L)if(s)spawnItem(s,at,[rr(-.18,.18),rr(.1,.3),rr(-.18,.18)],40);inv.fill(null);arm.fill(null);off[0]=null;let n=Math.min(100,pl.lvl*7);if(n)spawnXP(at,n);pl.lvl=0;pl.xp=0}
+  if(!rules.keepInventory){for(const L of[inv,arm,[off[0]]])for(const s of L)if(s&&!(s.e&&s.e.vanish))spawnItem(s,at,[rr(-.18,.18),rr(.1,.3),rr(-.18,.18)],40);inv.fill(null);arm.fill(null);off[0]=null;let n=Math.min(100,pl.lvl*7);if(n)spawnXP(at,n);pl.lvl=0;pl.xp=0}
   stats.deaths=(stats.deaths||0)+1;pl.lastDeath=[fl(pos[0]),fl(pos[1]),fl(pos[2])];showDeath((o.by?jo(o.by,'에게','에게')+' 당했어요':NAMED[type])||'쓰러졌어요')}
 function respawn(){pl.dead=false;pl.hp=20;pl.food=20;pl.sat=5;pl.exh=0;pl.air=300;pl.fire=0;pl.ef={};pl.abs=0;pl.inv=70;pl.last=999;pl.score=0;pl.fly=false;pl.sprint=false;vel.fill(0);
   let s=pl.spawn,ok=null;if(s){pendingSpawn=s;placePlayer(s[0]+.5,s[1]+1,s[2]+.5);awaitGround=true}else{const w=worldSpawn;placePlayer(w[0]+.5,w[1]+.1,w[2]+.5);awaitGround=true}hudDirty=true}

@@ -159,6 +159,7 @@ tile('ench_side',(p,r)=>{p.copy('obsidian');for(let x=0;x<16;x++)for(let y=4;y<7
 tile('book_cover',(p,r)=>each((x,y)=>p(x,y,x<8?sh([120,52,40],(r()-.5)*14):sh([238,230,206],(y%3===1&&x>9&&x<15?-60:0)+(r()-.5)*8))));
 tile('anvil',(p,r)=>{const f=field(r,3,3);each((x,y)=>p(x,y,sh([70,71,76],(f[y*16+x]-.5)*28)))});
 tile('anvil_top',(p,r)=>{const f=field(r,3,3);each((x,y)=>{const e=x<3||x>12;p(x,y,sh([88,90,96],e?-26:(f[y*16+x]-.5)*24+(x===3?20:0)))})});
+for(const k of[1,2])tile('anvil_top'+k,(p,r)=>{p.copy('anvil_top');for(let q=0;q<k*3;q++){let x=3+(r()*9|0),y=r()*14|0;for(let i=0;i<4+k;i++){p(x,y,'#2c2d31');p(x+1,y,'#77797f');x+=(r()*3|0)-1;y+=1}}});
 tile('composter_side',(p,r)=>{const f=field(r,0,3);each((x,y)=>p(x,y,sh([138,96,52],(x%4===0?-34:(f[y*16+x]-.5)*20)+(y<2||y>13?-22:0))))});
 tile('composter_top',(p,r)=>each((x,y)=>{const e=x<2||y<2||x>13||y>13;p(x,y,e?sh([138,96,52],(r()-.5)*14):'#241810')}));
 tile('compost',(p,r)=>paint(p,field(r,1,1),[84,66,36],[[.2,-24],[.3,-6],[.3,8],[.2,28]]));

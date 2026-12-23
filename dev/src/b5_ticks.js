@@ -2,16 +2,16 @@
 const rules={keepInventory:false,noDrops:false,noMobs:false,noFire:false,stopTime:false,stopWeather:false},stats={};
 // planned ticks: one per place and block, handled when their time comes
 const planQ=new Map(),planP=new Map();
-function plan(x,y,z,b,d){if(y<0||y>=H||!loaded(x,z))return;const k=gk(x,y,z)*256+b;if(planP.has(k))return;const t=tickN+Math.max(1,d);planP.set(k,t);let L=planQ.get(t);if(!L)planQ.set(t,L=[]);L.push(k)}
+function plan(x,y,z,b,d){if(y<0||y>=H||!loaded(x,z))return;const k=gk(x,y,z)*512+b;if(planP.has(k))return;const t=tickN+Math.max(1,d);planP.set(k,t);let L=planQ.get(t);if(!L)planQ.set(t,L=[]);L.push(k)}
 const near5=(x,z)=>loaded(x-6,z-6)&&loaded(x+6,z-6)&&loaded(x-6,z+6)&&loaded(x+6,z+6);
 function runPlans(){const L=planQ.get(tickN);if(!L)return;planQ.delete(tickN);const lim=2500;if(L.length>lim){const r=L.splice(lim);let N=planQ.get(tickN+1);if(!N)planQ.set(tickN+1,N=[]);for(const k of r){planP.set(k,tickN+1);N.push(k)}}
-  for(const k of L){planP.delete(k);const b=k%256,[x,y,z]=unpack(Math.floor(k/256));if(!loaded(x,z)||get(x,y,z)!==b)continue;if(!near5(x,z)){plan(x,y,z,b,20);continue}planned(x,y,z,b,metaAt(x,y,z))}}
+  for(const k of L){planP.delete(k);const b=k%512,[x,y,z]=unpack(Math.floor(k/512));if(!loaded(x,z)||get(x,y,z)!==b)continue;if(!near5(x,z)){plan(x,y,z,b,20);continue}planned(x,y,z,b,metaAt(x,y,z))}}
 function planned(x,y,z,b,m){switch(b){
   case WATER:case LAVA:fluidTick(x,y,z,b);break;case KELP:case SEAGRASS:flowOut(x,y,z,WATER,0);break;
   case FIRE:fireTick(x,y,z,m);break;case CACTUS:if(!cactusOk(x,y,z))popBlock(x,y,z);break;case SUGARCANE:if(!caneOk(x,y,z))popBlock(x,y,z);break;
-  case BUTTON:if(m&8){setBlock(x,y,z,BUTTON,m&7);sfx('click',[x+.5,y+.5,z+.5],.4,{hi:.8});powerFrom(x,y,z,OPP[m&7])}break;case PLATE:plateTick(x,y,z,m);break;
+  case BUTTON:case WBUTTON:if(m&8){if(b===WBUTTON&&arrowIn(x,y,z,b,m)){plan(x,y,z,b,30);break}setBlock(x,y,z,b,m&~8);sfx('click',[x+.5,y+.5,z+.5],.4,{hi:.8});powerFrom(x,y,z,OPP[m&7])}break;case PLATE:case WPLATE:case GPLATE:plateTick(x,y,z,b,m);break;
   case REDTORCH:case REDTORCH_OFF:torchTick(x,y,z,b,m);break;case REPEATER:repTick(x,y,z,m);break;case LAMP_ON:if(!powered(x,y,z))setBlock(x,y,z,LAMP);break;
-  default:if(GRAV[b]&&canFall(x,y,z)){setBlock(x,y,z,AIR);mkE('fall',[x+.5,y,z+.5],[0,0,0],FALLBOX,.98,{b,m})}}}
+  default:if(MACH[b]||b===FROSTED)machPlanned(x,y,z,b,m);else if(GRAV[b]&&canFall(x,y,z)){setBlock(x,y,z,AIR);mkE('fall',[x+.5,y,z+.5],[0,0,0],FALLBOX,.98,{b,m})}}}
 const canFall=(x,y,z)=>{if(y<=1)return false;const b=get(x,y-1,z);return b===AIR||b===FIRE||LIQ[b]===1||REPL[b]===1};
 // ---------- changes next to a block ----------
 const updQ=[];let updBusy=false;
@@ -26,55 +26,64 @@ const vineKeep=(x,y,z,m)=>{let k=0;const up=get(x,y+1,z),um=metaAt(x,y+1,z);for(
 function stays(x,y,z,b,m){switch(b){
   case TORCH:case REDTORCH:case REDTORCH_OFF:{const s=TSUP[m]||TSUP[0];return sturdy(x+s[0],y+s[1],z+s[2],m?F2D[[0,1,2,3][m-1]]:2)}
   case LADDER:{const s=TSUP[m]||TSUP[1];return sturdy(x+s[0],y+s[1],z+s[2],F2D[m-1]??0)}
-  case LEVER:case BUTTON:{const d=DIRS[OPP[m&7]]||DIRS[3];return sturdy(x+d[0],y+d[1],z+d[2],m&7)}
+  case LEVER:case BUTTON:case WBUTTON:case AMCLUST:{const d=DIRS[OPP[m&7]]||DIRS[3];return sturdy(x+d[0],y+d[1],z+d[2],m&7)}
+  case FRAME:{const d=DIRS[OPP[m&7]]||DIRS[3];return SOLID[get(x+d[0],y+d[1],z+d[2])]===1}case HOOK:{const f=F4[m&3];return sturdy(x-f[0],y,z-f[1],F2D[m&3])}
+  case BELL:{const a=m>>2&3,f=F4[m&3];return a===0?sturdy(x,y-1,z,2):a===1?sturdy(x,y+1,z,3):sturdy(x+f[0],y,z+f[1],F2D[OP4[m&3]])}case CANDLE:return sturdy(x,y-1,z,2)||SOLID[under(x,y,z)]===1&&FULLC[under(x,y,z)]===1;
+  case DPLANT:return m&8?under(x,y,z)===DPLANT&&!(metaAt(x,y-1,z)&8):get(x,y+1,z)===DPLANT&&PLANTSOIL(under(x,y,z));case BERRY:return PLANTSOIL(under(x,y,z));case COCOA:{const f=F4[m&3],X=x+f[0],Z=z+f[1];return !loaded(X,Z)||isLog(get(X,y,Z))&&(metaAt(X,y,Z)&7)===5}case BAMBOO:return bambooOn(under(x,y,z));
   case SIGN:return m&16?SOLID[get(x-F4[m&3][0],y,z-F4[m&3][1])]===1||get(x-F4[m&3][0],y,z-F4[m&3][1])===SIGN:SOLID[under(x,y,z)]===1||under(x,y,z)===SIGN;
-  case RAIL:case GRAIL:{const q=RWAY[b===GRAIL?m&7:m],u=q&&(q[0][1]?q[0]:q[1][1]?q[1]:null);return(sturdy(x,y-1,z,2)||under(x,y,z)===GLOWSTONE)&&(!u||sturdy(x+u[0],y,z+u[2],2)||!loaded(x+u[0],z+u[2]))}
-  case PLATE:case REDWIRE:case REPEATER:return sturdy(x,y-1,z,2)||under(x,y,z)===GLOWSTONE;case CARPET:return under(x,y,z)!==AIR;case SNOWLAYER:{const g=under(x,y,z);return FULLC[g]===1&&g!==ICE&&g!==PACKED_ICE||g===SNOWLAYER&&(metaAt(x,y-1,z)&7)===7||sturdy(x,y-1,z,2)}
+  case RAIL:case GRAIL:case DRAIL:case ARAIL:{const q=RWAY[b===RAIL?m:m&7],u=q&&(q[0][1]?q[0]:q[1][1]?q[1]:null);return(sturdy(x,y-1,z,2)||under(x,y,z)===GLOWSTONE)&&(!u||sturdy(x+u[0],y,z+u[2],2)||!loaded(x+u[0],z+u[2]))}
+  case PLATE:case WPLATE:case GPLATE:case COMPARATOR:case REDWIRE:case REPEATER:return sturdy(x,y-1,z,2)||under(x,y,z)===GLOWSTONE;case CARPET:return under(x,y,z)!==AIR;case SNOWLAYER:{const g=under(x,y,z);return g!==ICE&&g!==PACKED_ICE&&(FULLC[g]===1||g===SNOWLAYER&&(metaAt(x,y-1,z)&7)===7||sturdy(x,y-1,z,2))}
   case LANTERN:return m&1?SOLID[get(x,y+1,z)]===1:SOLID[under(x,y,z)]===1;case CAKE:return SOLID[under(x,y,z)]===1;case CACTUS:return cactusOk(x,y,z);case SUGARCANE:return caneOk(x,y,z);
   case WHEAT:case CARROTS:case POTATOES:case BEETROOTS:case PUMPKIN_STEM:case MELON_STEM:return under(x,y,z)===FARMLAND;case LILYPAD:return get(x,y-1,z)===WATER||under(x,y,z)===ICE;case KELP:return under(x,y,z)===KELP||fullSolid(under(x,y,z));case SEAGRASS:return fullSolid(under(x,y,z));
   case VINE:return vineKeep(x,y,z,m)>0;case FIRE:return OPQ[under(x,y,z)]===1||sturdy(x,y-1,z,2)||fuelNear(x,y,z);
-  case DOOR:case IRONDOOR:return m&8?get(x,y-1,z)===b:get(x,y+1,z)===b&&(sturdy(x,y-1,z,2)||SOLID[under(x,y,z)]===1&&OPQ[under(x,y,z)]===1);
+  case DOOR:case IRONDOOR:case CDOOR:return m&8?get(x,y-1,z)===b:get(x,y+1,z)===b&&(sturdy(x,y-1,z,2)||SOLID[under(x,y,z)]===1&&OPQ[under(x,y,z)]===1);
   case BED2:{const f=F4[m&3],s=m&4?-1:1,n=get(x+f[0]*s,y,z+f[1]*s);return n===BED2||!loaded(x+f[0]*s,z+f[1]*s)}
   case PISTON_HEAD:{const d=DIRS[OPP[m&7]];return get(x+d[0],y+d[1],z+d[2])===PISTON}}
   if(PLANT[b])return plantOk(b,x,y,z);return true}
+const bambooOn=g=>g===BAMBOO||PLANTSOIL(g)||g===SAND||g===RED_SAND||g===GRAVEL;
+// blocks that need another one to hold on to, besides all the fragile ones
+const SUPP=new Set([LADDER,SIGN,CARPET,LANTERN,CAKE,DOOR,IRONDOOR,CDOOR,BED2,PISTON_HEAD,CANDLE,AMCLUST,BELL,COCOA,BAMBOO]);
 function changed(x,y,z){const b=get(x,y,z);if(b===AIR)return;const m=metaAt(x,y,z);
   if(LIQ[b]){if(b===LAVA&&lavaMeets(x,y,z,m))return;plan(x,y,z,b,b===LAVA?30:5);return}
   if(WLOG[b])plan(x,y,z,b,5);
-  if((FRAG[b]||b===LADDER||b===SIGN||b===CARPET||b===LANTERN||b===CAKE||b===DOOR||b===IRONDOOR||b===BED2||b===PISTON_HEAD)&&!stays(x,y,z,b,m)){
-    if(b===DOOR||b===IRONDOOR){if(m&8)setBlock(x,y,z,AIR);else popBlock(x,y,z);return}
+  if((FRAG[b]||SUPP.has(b))&&!stays(x,y,z,b,m)){
+    if(isDuo(b)){if(m&8)setBlock(x,y,z,AIR);else popBlock(x,y,z);return}
     if(b===BED2){if(m&4)setBlock(x,y,z,AIR);else popBlock(x,y,z);return}if(b===FIRE||b===PISTON_HEAD){setBlock(x,y,z,AIR);return}popBlock(x,y,z);return}
   switch(b){
     case CACTUS:if(!cactusOk(x,y,z))plan(x,y,z,CACTUS,1);break;
     case VINE:{const k=vineKeep(x,y,z,m);if(k!==m)setBlock(x,y,z,VINE,k);break}
-    case FARMLAND:case PATH:{const u=get(x,y+1,z);if(OPQ[u]||u===STAIRS_W||u===STAIRS_S||u===SLAB_P||u===SLAB_S)setBlock(x,y,z,DIRT);break}
-    case SNOWGRASS:if(GEN===2){const u=get(x,y+1,z);if(u!==SNOWLAYER&&u!==SNOWBLOCK)setBlock(x,y,z,GRASS,0,1)}break;case GRASS:{const u=get(x,y+1,z);if(u===SNOWLAYER||u===SNOWBLOCK)setBlock(x,y,z,SNOWGRASS,0,1);break}
+    case FARMLAND:case PATH:{const u=get(x,y+1,z);if(OPQ[u]||isStairs(u)||isSlab(u))setBlock(x,y,z,DIRT);break}
+    case SNOWGRASS:if(GEN>1){const u=get(x,y+1,z);if(u!==SNOWLAYER&&u!==SNOWBLOCK)setBlock(x,y,z,GRASS,0,1)}break;case GRASS:{const u=get(x,y+1,z);if(u===SNOWLAYER||u===SNOWBLOCK)setBlock(x,y,z,SNOWGRASS,0,1);break}
     case PUMPKIN_STEM:case MELON_STEM:if(m&8){const f=F4[m>>4&3];if(get(x+f[0],y,z+f[1])!==(b===PUMPKIN_STEM?PUMPKIN:MELON)&&loaded(x+f[0],z+f[1]))setBlock(x,y,z,b,7)}break;
     case CHEST:{const p=m&24;if(p){const[dx,dz]=chestSide(m);if(loaded(x+dx,z+dz)&&!(get(x+dx,y,z+dz)===CHEST&&(metaAt(x+dx,y,z+dz)&24)===(24-p)&&(metaAt(x+dx,y,z+dz)&7)===(m&7)))setBlock(x,y,z,CHEST,m&~24)}break}
     case REDWIRE:wireAt(x,y,z);break;case REDTORCH:case REDTORCH_OFF:if(torchWant(x,y,z,m)!==(b===REDTORCH))plan(x,y,z,b,2);break;
     case REPEATER:if(repIn(x,y,z,m)!==!!(m&16))plan(x,y,z,b,((m>>2&3)+1)*2);break;case LAMP:if(powered(x,y,z))setBlock(x,y,z,LAMP_ON);break;case LAMP_ON:if(!powered(x,y,z))plan(x,y,z,b,4);break;
     case TNT:if(powered(x,y,z)){setBlock(x,y,z,AIR);primeTNT(x,y,z)}break;case NOTE:{const p=powered(x,y,z)?1:0;if(p!==(m>>5&1)){setBlock(x,y,z,NOTE,m&31|p<<5,1);if(p)playNote(x,y,z,m&31)}break}
-    case PISTON:pistonAt(x,y,z,m);break;case GRAIL:{const p=railOn(x,y,z,m&7);if(p!==!!(m&8)){setBlock(x,y,z,GRAIL,m^8);for(const f of F4)for(const q of[-1,1])if(get(x+f[0],y+q,z+f[1])===GRAIL)updQ.push(gk(x+f[0],y+q,z+f[1]))}break}
+    case PISTON:pistonAt(x,y,z,m);break;case GRAIL:case ARAIL:{const p=railOn(x,y,z,m&7,b);if(p!==!!(m&8)){setBlock(x,y,z,b,m^8);for(const f of F4)for(const q of[-1,1])if(get(x+f[0],y+q,z+f[1])===b)updQ.push(gk(x+f[0],y+q,z+f[1]))}break}
     case RAIL:{const p=powered(x,y,z),k=gk(x,y,z);if(p!==lastPow.has(k)){p?lastPow.add(k):lastPow.delete(k);turnRail(x,y,z,p)}break}
-    case TRAPDOOR:case GATE:{const p=powered(x,y,z),k=gk(x,y,z);if(p!==lastPow.has(k)){p?lastPow.add(k):lastPow.delete(k);if(p!==!!(m&4)){setBlock(x,y,z,b,m^4,1);sfx(p?'dooropen':'doorclose',[x+.5,y+.5,z+.5],.7)}}break}
-    case DOOR:case IRONDOOR:{const y0=m&8?y-1:y,p=powered(x,y0,z)||powered(x,y0+1,z),k=gk(x,y0,z);if(p!==lastPow.has(k)){p?lastPow.add(k):lastPow.delete(k);if(p!==!!(m&4))swingDoor(x,y0,z,p)}break}
-    default:if(GRAV[b])plan(x,y,z,b,2)}}
+    case TRAPDOOR:case ITRAP:case CTRAP:case GATE:{const p=powered(x,y,z),k=gk(x,y,z);if(p!==lastPow.has(k)){p?lastPow.add(k):lastPow.delete(k);if(p!==!!(m&4)){setBlock(x,y,z,b,m^4,1);sfx((b===ITRAP||b===CTRAP?'iron':'')+'door'+(p?b===ITRAP||b===CTRAP?'':'open':b===ITRAP||b===CTRAP?'c':'close'),[x+.5,y+.5,z+.5],.7)}}break}
+    case DOOR:case IRONDOOR:case CDOOR:{const y0=m&8?y-1:y,p=powered(x,y0,z)||powered(x,y0+1,z),k=gk(x,y0,z);if(p!==lastPow.has(k)){p?lastPow.add(k):lastPow.delete(k);if(p!==!!(m&4))swingDoor(x,y0,z,p)}break}
+    case CPOWDER:if(wetAt(x,y,z))setBlock(x,y,z,CONCRETE,m&15);else plan(x,y,z,b,2);break;
+    default:if(MACH[b])machChanged(x,y,z,b,m);else if(GRAV[b])plan(x,y,z,b,2)}}
 const lastPow=new Set();
 const chestSide=m=>{const f=D2F[m&7]<0?2:D2F[m&7],q=m&8?CW4[f]:CCW4[f];return F4[q]};
-function swingDoor(x,y,z,open){const b=get(x,y,z),m=metaAt(x,y,z),u=metaAt(x,y+1,z);setBlock(x,y,z,b,open?m|4:m&~4,1);if(get(x,y+1,z)===b)setBlock(x,y+1,z,b,open?u|4:u&~4,1);sfx(b===IRONDOOR?(open?'irondoor':'irondoorc'):open?'dooropen':'doorclose',[x+.5,y+1,z+.5],.8)}
+function swingDoor(x,y,z,open){const b=get(x,y,z),m=metaAt(x,y,z),u=metaAt(x,y+1,z);setBlock(x,y,z,b,open?m|4:m&~4,1);if(get(x,y+1,z)===b)setBlock(x,y+1,z,b,open?u|4:u&~4,1);sfx(b!==DOOR?(open?'irondoor':'irondoorc'):open?'dooropen':'doorclose',[x+.5,y+1,z+.5],.8)}
 // a block that breaks on its own leaves its items
 function popBlock(x,y,z,quiet){const b=get(x,y,z),m=metaAt(x,y,z);if(b===AIR)return;const wl=WLOG[b]&&b!==WATER;if(!rules.noDrops&&canHarvest(b,m,null))for(const[id,n]of dropsOf(b,m,null,{}))if(n>0)dropAt(id,n,x,y,z);if(!quiet){burst(b,m,x,y,z);blockSound('break',b,[x+.5,y+.5,z+.5],.6)}setBlock(x,y,z,wl?WATER:AIR)}
 // things kept beside a block: chests, furnaces, signs
 const tiles=new Map(),tk=(x,y,z)=>gk(x,y,z);
-const KEEPT={[FURNACE]:1,[FURNACE_ON]:1,[SMOKER]:2,[SMOKER_ON]:2,[BLAST]:3,[BLAST_ON]:3,[CHEST]:4,[BARREL]:5,[SIGN]:6,[CAMPFIRE]:7};
-function onReplaced(x,y,z,ob,om,nb){const k=gk(x,y,z);if(nb===FIRE&&ob!==FIRE)plan(x,y,z,FIRE,30+ri(10));if(KEEPT[ob]&&KEEPT[ob]!==KEEPT[nb]){const t=tiles.get(k);if(t||ob===CHEST&&om&32){const L=ob===CHEST&&om&32&&!t?lootChest(x,y,z):t.s||[t.in,t.fuel,t.out].filter(v=>v!==undefined);for(const s of L)if(s)spawnItem(s,[x+.5,y+.5,z+.5],[rr(-.06,.06),.2,rr(-.06,.06)]);if(t&&t.xp>=1)spawnXP([x+.5,y+.5,z+.5],fl(t.xp));tiles.delete(k);if(typeof ui!=='undefined'&&ui.at===k)closeUI()}}
-  if(ob===FURNACE_ON||ob===SMOKER_ON||ob===BLAST_ON||ob===SPAWNER)if(nb!==ob&&!KEEPT[nb])lastPow.delete(k);
-  if(ob===REDWIRE||ob===REDTORCH||ob===LEVER||ob===BUTTON||ob===PLATE||ob===REPEATER||ob===MINERAL&&om===5){if(nb!==REDTORCH&&nb!==REDTORCH_OFF)afterPower.push([x,y,z])}
+const KEEPT={[HOPPER]:8,[DISPENSER]:9,[DROPPER]:10,[JUKEBOX]:11,[LECTERN]:12,[FRAME]:13,[BREWER]:14,[HIVE]:15,[FURNACE]:1,[FURNACE_ON]:1,[SMOKER]:2,[SMOKER_ON]:2,[BLAST]:3,[BLAST_ON]:3,[CHEST]:4,[BARREL]:5,[SIGN]:6,[CAMPFIRE]:7};
+function onReplaced(x,y,z,ob,om,nb){const k=gk(x,y,z);if(ob===HIVE&&nb!==HIVE)hiveGone(x,y,z,om);if(nb===FIRE&&ob!==FIRE)plan(x,y,z,FIRE,30+ri(10));if(KEEPT[ob]&&KEEPT[ob]!==KEEPT[nb]){const t=tiles.get(k);if(t||ob===CHEST&&om&32){const L=ob===CHEST&&om&32&&!t?lootChest(x,y,z):t.s||[t.in,t.fuel,t.out].filter(v=>v!==undefined);for(const s of L)if(s)spawnItem(s,[x+.5,y+.5,z+.5],[rr(-.06,.06),.2,rr(-.06,.06)]);if(t&&t.xp>=1)spawnXP([x+.5,y+.5,z+.5],fl(t.xp));tiles.delete(k);if(typeof ui!=='undefined'&&ui.at===k)closeUI()}}
+  if(!(isDoor(nb)&&ob===nb))lastPow.delete(k);
+  if(PWR.has(ob)||ob===MINERAL&&om===5){if(nb!==REDTORCH&&nb!==REDTORCH_OFF)afterPower.push([x,y,z])}if(MACH[ob]||MACH[nb])machPut(x,y,z,ob,om,nb);
   if(ob===PISTON&&om&8&&nb!==PISTON){const d=DIRS[om&7];if(get(x+d[0],y+d[1],z+d[2])===PISTON_HEAD)setBlock(x+d[0],y+d[1],z+d[2],AIR)}
   if(ob===PISTON_HEAD&&nb===AIR){const d=DIRS[OPP[om&7]],a=x+d[0],b=y+d[1],c=z+d[2];if(get(a,b,c)===PISTON&&metaAt(a,b,c)&8){setBlock(a,b,c,PISTON,metaAt(a,b,c)&~8,1);popBlock(a,b,c)}}
-  if(nb===REDTORCH&&ob!==REDTORCH_OFF||nb===MINERAL||nb===REPEATER&&ob!==REPEATER)afterPower.push([x,y,z]);
+  if(nb===REDTORCH&&ob!==REDTORCH_OFF||nb===MINERAL||nb===REPEATER&&ob!==REPEATER||PWR.has(nb)&&nb!==REDWIRE&&nb!==REDTORCH)afterPower.push([x,y,z]);
   // leaves near a removed log or leaf may start to decay
-  if((ob===LOG||ob===LEAVES)&&nb!==LOG&&nb!==LEAVES)for(const[a,b]of[[0,0],[7,0],[-7,0],[0,7],[0,-7]]){const c=chunkAt(x+a,z+b);if(c)c.decay=true}}
+  if((isLog(ob)||ob===LEAVES)&&!isLog(nb)&&nb!==LEAVES)for(const[a,b]of[[0,0],[7,0],[-7,0],[0,7],[0,-7]]){const c=chunkAt(x+a,z+b);if(c)c.decay=true}}
 const afterPower=[];
+// everything that can give power
+const PWR=new Set([REDWIRE,REDTORCH,LEVER,BUTTON,WBUTTON,PLATE,WPLATE,GPLATE,REPEATER,COMPARATOR,OBSERVER,DAYSENS,TARGET,DRAIL,HOOK,CROD,LECTERN]);
 // ---------- fluids ----------
 const amtOf=m=>m===0||m>=8?8:8-m; // how full a cell is, 8 = source or falling
 const isFl=(b,L)=>L===WATER?WLOG[b]===1:b===L,flM=(b,m)=>b===WATER||b===LAVA?m:0;
@@ -119,11 +128,12 @@ function treeAt(x,y,z,t,s){ // room first, then the tree
   for(const[X,Y,Z,b,m]of P){const q=get(X,Y,Z);if(b===DIRT){if(q===GRASS||q===SNOWGRASS||q===FARMLAND||q===PODZOL)setBlock(X,Y,Z,DIRT)}else if(b===LOG){if(q!==LOG)setBlock(X,Y,Z,LOG,m)}else if(q===AIR||REPL[q]&&!LIQ[q])setBlock(X,Y,Z,b,m)}return true}
 function growSapling(x,y,z,m,force){const w=m&7;if(!(m&8)){setBlock(x,y,z,SAPLING,m|8,1);if(!force)return true;return true}
   const s=ri(2**31)+1;if(w===5||w===2)for(const[a,c]of[[0,0],[-1,0],[0,-1],[-1,-1]]){const q=(i,j)=>get(x+a+i,y,z+c+j)===SAPLING&&(metaAt(x+a+i,y,z+c+j)&7)===w;if(q(0,0)&&q(1,0)&&q(0,1)&&q(1,1)&&w===5)return treeAt(x+a,y,z+c,15,s)}
-  return treeAt(x,y,z,w===0&&Math.random()<.1?20:w,s)}
+  const ok=treeAt(x,y,z,w===0&&Math.random()<.1?20:w,s);if(ok&&(w<2||w===3)&&ri(20)===0&&bloomNear(x,y,z,2))nestTree(x,y,z);return ok}
 function leafAlive(x,y,z){ // is a log within six steps through leaves
-  const seen=new Set([gk(x,y,z)]);let Q=[[x,y,z]];for(let d=0;d<6;d++){const N=[];for(const[a,b,c]of Q)for(const k of DIRS){const X=a+k[0],Y=b+k[1],Z=c+k[2],q=get(X,Y,Z);if(q===LOG||!loaded(X,Z))return true;if(q!==LEAVES)continue;const g=gk(X,Y,Z);if(seen.has(g))continue;seen.add(g);N.push([X,Y,Z])}Q=N}return false}
+  const seen=new Set([gk(x,y,z)]);let Q=[[x,y,z]];for(let d=0;d<6;d++){const N=[];for(const[a,b,c]of Q)for(const k of DIRS){const X=a+k[0],Y=b+k[1],Z=c+k[2],q=get(X,Y,Z);if(isLog(q)||!loaded(X,Z))return true;if(q!==LEAVES)continue;const g=gk(X,Y,Z);if(seen.has(g))continue;seen.add(g);N.push([X,Y,Z])}Q=N}return false}
 function cropTick(b,x,y,z,m,mx){if(m>=mx||!lit9(x,y,z))return;if(ri(fl(25/growChance(b,x,y,z))+1)===0)setBlock(x,y,z,b,m+1,1)}
 function randomTick(x,y,z,b,m){switch(b){
+  case MINERAL:if(m===7)ageCopper(x,y,z,b,m);return;
   case GRASS:case SNOWGRASS:{const u=get(x,y+1,z);if(OPQ[u]||LIQ[u]||WLOG[u]||lightNow(x,y+1,z)<4&&OPA[u]>2){setBlock(x,y,z,DIRT);return}if(lightNow(x,y+1,z)<9)return;for(let i=0;i<4;i++){const X=x+ri(3)-1,Y=y+ri(5)-3,Z=z+ri(3)-1;if(get(X,Y,Z)===DIRT){const v=get(X,Y+1,Z);if(!OPQ[v]&&!LIQ[v]&&!WLOG[v]&&lightNow(X,Y+1,Z)>=4)setBlock(X,Y,Z,v===SNOWLAYER?SNOWGRASS:GRASS)}}return}
   case SAPLING:if(lit9(x,y,z)&&ri(7)===0)growSapling(x,y,z,m);return;case WHEAT:case CARROTS:case POTATOES:cropTick(b,x,y,z,m,7);return;case BEETROOTS:if(ri(3))cropTick(b,x,y,z,m,3);return;
   case PUMPKIN_STEM:case MELON_STEM:{if(m&8||!lit9(x,y,z)||ri(fl(25/growChance(b,x,y,z))+1))return;if(m<7){setBlock(x,y,z,b,m+1,1);return}const f=ri(4),X=x+F4[f][0],Z=z+F4[f][1],g=get(X,y-1,Z);if(get(X,y,Z)===AIR&&(PLANTSOIL(g))){setBlock(X,y,Z,b===PUMPKIN_STEM?PUMPKIN:MELON);setBlock(x,y,z,b,15|f<<4)}return}
@@ -134,6 +144,8 @@ function randomTick(x,y,z,b,m){switch(b){
   case LAVA:{if(rules.noFire)return;const n=ri(3);if(n>0){let X=x,Y=y,Z=z;for(let i=0;i<n;i++){X+=ri(3)-1;Y++;Z+=ri(3)-1;const q=get(X,Y,Z);if(q===AIR){if(fuelNear(X,Y,Z)){light(X,Y,Z);return}}else if(SOLID[q])return}}else for(let i=0;i<3;i++){const X=x+ri(3)-1,Z=z+ri(3)-1;if(get(X,y+1,Z)===AIR&&FLAM[get(X,y,Z)])light(X,y+1,Z)}return}
   case VINE:{if(ri(4))return;const f=ri(5);if(f===4&&get(x,y-1,z)===AIR)setBlock(x,y-1,z,VINE,m);return}
   case MUSH_B:case MUSH_R:{if(ri(25))return;let n=5;for(let dy=-1;dy<=1;dy++)for(let dz=-4;dz<=4;dz++)for(let dx=-4;dx<=4;dx++)if(get(x+dx,y+dy,z+dz)===b&&--n<=0)return;let X=x,Y=y,Z=z;for(let i=0;i<4;i++){const a=X+ri(3)-1,c=Y+ri(2)-ri(2),e=Z+ri(3)-1;if(get(a,c,e)===AIR&&plantOk(b,a,c,e)){X=a;Y=c;Z=e}}if(get(X,Y,Z)===AIR&&plantOk(b,X,Y,Z))setBlock(X,Y,Z,b);return}
+  case BERRY:if((m&3)<3&&ri(5)===0&&lit9(x,y+1,z))setBlock(x,y,z,b,m+1,1);return;case COCOA:if((m>>2&3)<2&&ri(5)===0)setBlock(x,y,z,b,m+4,1);return;case BAMBOO:growBamboo(x,y,z,false);return;case AMETHYST:if(m)budCrystal(x,y,z);return;
+  case COPPERB:case CSTAIRS:case CSLAB:case DCSLAB:case CDOOR:case CTRAP:case CGRATE:case CBULB:ageCopper(x,y,z,b,m);return;
   case KELP:if(Math.random()<.14&&get(x,y+1,z)===WATER&&metaAt(x,y+1,z)===0&&get(x,y+2,z)===WATER)setBlock(x,y+1,z,KELP);return}}
 const popMelt=(x,y,z)=>setBlock(x,y,z,AIR);
 function worldTick(){runPlans();
@@ -143,7 +155,7 @@ function worldTick(){runPlans();
     for(let s=0;s<8;s++)if(c.tick[s])for(let k=0;k<3;k++){const i=s<<12|ri(4096),b=c.b[i];if(RTICK[b])randomTick(bxx|i&15,i>>8,bz|i>>4&15,b,c.w[i])}
     if(ri(16)===0){const x=bxx+ri(16),z=bz+ri(16),y=topAt(x,z);if(y+1<H&&snowsAt(x,y,z)){if(get(x,y,z)===WATER&&metaAt(x,y,z)===0&&(lightAt(x,y,z)&15)<10&&edgeOf(x,y,z))setBlock(x,y,z,ICE);else if(rainK>.2&&(lightAt(x,y+1,z)&15)<10&&get(x,y+1,z)===AIR&&stays(x,y+1,z,SNOWLAYER,0))setBlock(x,y+1,z,SNOWLAYER)}else if(rainK>.2&&get(x,y,z)===CAULDRON&&rainsAt(x,y,z)&&metaAt(x,y,z)<3&&ri(20)===0)setBlock(x,y,z,CAULDRON,metaAt(x,y,z)+1)}
     if(thunK>.9&&Math.random()<1/100000)strike(bxx+ri(16),bz+ri(16))}
-  furnTick()}
+  furnTick();machTick()}
 const edgeOf=(x,y,z)=>{for(const[a,b]of F4)if(get(x+a,y,z+b)!==WATER)return true;return false};
 // ---------- furnaces and camp fires ----------
 const FSPD=b=>b===FURNACE||b===FURNACE_ON?1:2,ONOF={[FURNACE]:FURNACE_ON,[SMOKER]:SMOKER_ON,[BLAST]:BLAST_ON},OFFOF={[FURNACE_ON]:FURNACE,[SMOKER_ON]:SMOKER,[BLAST_ON]:BLAST};
@@ -156,8 +168,8 @@ function furnTick(){for(const[k,t]of tiles){if(t.t!=='f'&&t.t!=='c')continue;con
     if(was!==t.burn>0){const nb=t.burn>0?ONOF[b]||b:OFFOF[b]||b;if(nb!==b)setBlock(x,y,z,nb,metaAt(x,y,z))}}}
 // ---------- power ----------
 // what a cell gives to its neighbour in direction d (0..15); strong = through the block it is fixed to
-function gives(b,m,d){switch(b){case REDTORCH:return m===0?(d===3?0:15):(d===F2D[OP4[m-1]]?0:15);case LEVER:case BUTTON:return m&8?15:0;case PLATE:return m&8?15:0;case MINERAL:return m===5?15:0;case REPEATER:return m&16&&F2D[m&3]===d?15:0}return 0}
-function givesStrong(b,m,d){switch(b){case REDTORCH:return d===2?15:0;case LEVER:case BUTTON:return m&8&&d===OPP[m&7]?15:0;case PLATE:return m&8&&d===3?15:0;case REPEATER:return m&16&&F2D[m&3]===d?15:0}return 0}
+function gives(b,m,d){switch(b){case GPLATE:case DAYSENS:case TARGET:return m&15;case WBUTTON:case WPLATE:case DRAIL:case HOOK:case CROD:case LECTERN:return m&8?15:0;case COMPARATOR:return F2D[m&3]===d?m>>4:0;case OBSERVER:return m&8&&OPP[m&7]===d?15:0;case REDTORCH:return m===0?(d===3?0:15):(d===F2D[OP4[m-1]]?0:15);case LEVER:case BUTTON:return m&8?15:0;case PLATE:return m&8?15:0;case MINERAL:return m===5?15:0;case REPEATER:return m&16&&F2D[m&3]===d?15:0}return 0}
+function givesStrong(b,m,d){switch(b){case WBUTTON:case CROD:return m&8&&d===OPP[m&7]?15:0;case GPLATE:return d===3?m&15:0;case WPLATE:case DRAIL:case LECTERN:return m&8&&d===3?15:0;case HOOK:return m&8&&d===F2D[OP4[m&3]]?15:0;case COMPARATOR:return F2D[m&3]===d?m>>4:0;case OBSERVER:return m&8&&OPP[m&7]===d?15:0;case REDTORCH:return d===2?15:0;case LEVER:case BUTTON:return m&8&&d===OPP[m&7]?15:0;case PLATE:return m&8&&d===3?15:0;case REPEATER:return m&16&&F2D[m&3]===d?15:0}return 0}
 const strongIn=(x,y,z)=>{let p=0;for(let d=0;d<6;d++){const X=x+DIRS[d][0],Y=y+DIRS[d][1],Z=z+DIRS[d][2],b=get(X,Y,Z);if(b)p=Math.max(p,givesStrong(b,metaAt(X,Y,Z),OPP[d]))}return p};
 // power a wire puts into the block next to it: the one below, and those it points at
 function wirePoints(x,y,z,d){if(d===3)return true;if(d===2)return false;const ex=exW(REDWIRE,0,x,y,z)&15,f=D2F[d];if(!ex)return true;if(ex>>f&1)return true;const c=ex===1||ex===2||ex===4||ex===8;return c&&(ex>>OP4[f]&1)===1}
@@ -169,7 +181,7 @@ const torchWant=(x,y,z,m)=>{const s=TSUP[m]||TSUP[0],d=m===0?3:F2D[OP4[m-1]];ret
 const burnt=new Map();
 function torchTick(x,y,z,b,m){const w=torchWant(x,y,z,m);if(w===(b===REDTORCH))return;const k=gk(x,y,z);if(w){const L=(burnt.get(k)||[]).filter(t=>tickN-t<60);if(L.length>=8){fizz(x,y,z);plan(x,y,z,b,160);return}}else{const L=(burnt.get(k)||[]).filter(t=>tickN-t<60);L.push(tickN);burnt.set(k,L);if(burnt.size>500)burnt.clear()}setBlock(x,y,z,w?REDTORCH:REDTORCH_OFF,m);powerFrom(x,y,z,2)}
 const repIn=(x,y,z,m)=>fromDir(x,y,z,OPP[F2D[m&3]])>0;
-function repLocked(x,y,z,m){for(const f of[CW4[m&3],CCW4[m&3]]){const X=x+F4[f][0],Z=z+F4[f][1];if(get(X,y,Z)===REPEATER){const q=metaAt(X,y,Z);if(q&16&&(q&3)===OP4[f])return true}}return false}
+function repLocked(x,y,z,m){for(const f of[CW4[m&3],CCW4[m&3]]){const X=x+F4[f][0],Z=z+F4[f][1];const n=get(X,y,Z);if(n===REPEATER||n===COMPARATOR){const q=metaAt(X,y,Z);if(q&(n===REPEATER?16:8)&&(q&3)===OP4[f])return true}}return false}
 function repTick(x,y,z,m){if(repLocked(x,y,z,m))return;const w=repIn(x,y,z,m),on=!!(m&16);if(on&&!w)setBlock(x,y,z,REPEATER,m&~16);else if(!on){setBlock(x,y,z,REPEATER,m|16);if(!w)plan(x,y,z,REPEATER,((m>>2&3)+1)*2)}else return;powerFrom(x,y,z,F2D[m&3])}
 // a source changed: the cells around it and around the block it is fixed to look again
 function powerFrom(x,y,z,d){const A=[[x,y,z]];if(d!==undefined)A.push([x+DIRS[d][0],y+DIRS[d][1],z+DIRS[d][2]]);else for(const q of DIRS)A.push([x+q[0],y+q[1],z+q[2]]);for(const a of A)updateAround(...a)}
@@ -181,17 +193,15 @@ function wireAt(x,y,z){if(wireBusy)return;const S=new Map(),Q=[[x,y,z]];S.set(gk
   for(let p=15;p>1;p--)for(const c of B[p]){if(S.get(gk(...c))!==p)continue;for(const q of link(...c)){const k=gk(...q);if(S.has(k)&&S.get(k)<p-1){S.set(k,p-1);B[p-1].push(q)}}}
   const ch=[];wireBusy=true;for(const c of N){const p=S.get(gk(...c));if(metaAt(...c)!==p){setBlock(...c,REDWIRE,p,1);ch.push(c)}}wireBusy=false;
   for(const c of ch){for(const d of DIRS){const X=c[0]+d[0],Y=c[1]+d[1],Z=c[2]+d[2];updQ.push(gk(X,Y,Z));if(OPQ[get(X,Y,Z)])for(const e of DIRS)if(Y+e[1]>=0&&Y+e[1]<H)updQ.push(gk(X+e[0],Y+e[1],Z+e[2]))}}if(ch.length&&!updBusy)runUpd()}
-function pressPlate(x,y,z){const m=metaAt(x,y,z);if(!(m&8)){setBlock(x,y,z,PLATE,m|8);sfx('click',[x+.5,y,z+.5],.3,{hi:.8});powerFrom(x,y,z,3);plan(x,y,z,PLATE,20)}}
-function plateTick(x,y,z,m){if(!(m&8))return;const on=p=>p[0]>x-.2&&p[0]<x+1.2&&p[2]>z-.2&&p[2]<z+1.2&&p[1]<y+.3&&p[1]>y-.2;if(on(pos)&&!pl.fly||mobs.some(q=>on(q.p)&&!q.dead))plan(x,y,z,PLATE,20);else{setBlock(x,y,z,PLATE,m&7);sfx('click',[x+.5,y,z+.5],.3,{hi:.7});powerFrom(x,y,z,3)}}
-function pressButton(x,y,z){const m=metaAt(x,y,z);if(m&8)return;setBlock(x,y,z,BUTTON,m|8);sfx('click',[x+.5,y+.5,z+.5],.4);powerFrom(x,y,z,OPP[m&7]);plan(x,y,z,BUTTON,20)}
+// how much stands on a plate: stone feels only living things, wood feels everything, the metal ones count
+function plateLoad(x,y,z,b){const on=(p,w,h)=>p[0]+w>x+.0625&&p[0]-w<x+.9375&&p[2]+w>z+.0625&&p[2]-w<z+.9375&&p[1]<y+.25&&p[1]+h>y-.001;let n=0;if(!gone()&&on(pos,.3,pl.h))n++;for(const q of mobs)if(!q.dead&&on(q.p,q.w,q.h))n++;if(b!==PLATE)for(const e of ents)if(!e.dead&&e.t!=='xp'&&e.t!=='bobber'&&on(e.p,e.w,e.h))n+=1;return n}
+const plateOut=(b,m,n)=>b===GPLATE?m>>4&1?Math.ceil(Math.min(n,150)/10):Math.min(15,n):n?8:0;
+function setPlate(x,y,z,b,m,first){const n=plateLoad(x,y,z,b),was=b===GPLATE?m&15:m&8,now=plateOut(b,m,n);if(now!==was){setBlock(x,y,z,b,b===GPLATE?m&16|now:m&7|now);if(!was!==!now)sfx('click',[x+.5,y,z+.5],.3,{hi:now?.8:.7});powerFrom(x,y,z,3)}if(now)plan(x,y,z,b,b===GPLATE?10:20)}
+function pressPlate(x,y,z){const b=get(x,y,z),m=metaAt(x,y,z);if(b===GPLATE?!(m&15):!(m&8))setPlate(x,y,z,b,m)}
+const plateTick=(x,y,z,b,m)=>{if(b===GPLATE?m&15:m&8)setPlate(x,y,z,b,m)};
+function pressButton(x,y,z){const b=get(x,y,z),m=metaAt(x,y,z);if(m&8)return;setBlock(x,y,z,b,m|8);sfx('click',[x+.5,y+.5,z+.5],.4);powerFrom(x,y,z,OPP[m&7]);plan(x,y,z,b,b===WBUTTON?30:20)}
+const arrowIn=(x,y,z,b,m)=>{const S=selBoxes(b,m,0)[0];return ents.some(e=>e.t==='arrow'&&!e.dead&&e.p[0]>x+S[0]-.1&&e.p[0]<x+S[3]+.1&&e.p[1]>y+S[1]-.1&&e.p[1]<y+S[4]+.1&&e.p[2]>z+S[2]-.1&&e.p[2]<z+S[5]+.1)};
 function pullLever(x,y,z){const m=metaAt(x,y,z);setBlock(x,y,z,LEVER,m^8);sfx('click',[x+.5,y+.5,z+.5],.4,{hi:m&8?.8:1});powerFrom(x,y,z,OPP[m&7])}
-// ---------- pistons (at once, up to twelve blocks) ----------
-const stuck=(b,x,y,z)=>b===BEDROCK||b===OBSIDIAN||b===PISTON_HEAD||b===PISTON&&metaAt(x,y,z)&8||b===SPAWNER||b===ENCHTABLE||b===ANVIL||KEEPT[b]||HARDN[b]<0,crush=b=>FRAG[b]===1||b===LEAVES||b===DOOR||b===BED2||b===CAKE||b===PUMPKIN||b===JACKO||b===MELON||b===CACTUS||b===LADDER||b===LANTERN;
-function pistonAt(x,y,z,m){const f=m&7,d=DIRS[f],on=powered(x,y,z,f)||powered(x,y+1,z,3)&&f!==2;
-  if(on&&!(m&8)){const L=[];let X=x+d[0],Y=y+d[1],Z=z+d[2];for(;;){const b=get(X,Y,Z);if(!loaded(X,Z)||Y<1||Y>=H)return;if(b===AIR||LIQ[b]||REPL[b])break;if(crush(b)){popBlock(X,Y,Z);break}if(stuck(b,X,Y,Z)||L.length>=12)return;L.push([X,Y,Z,b,metaAt(X,Y,Z)]);X+=d[0];Y+=d[1];Z+=d[2]}
-    for(let i=L.length-1;i>=0;i--){const[a,b,c,q,w]=L[i];setBlock(a+d[0],b+d[1],c+d[2],q,w,1)}setBlock(x+d[0],y+d[1],z+d[2],PISTON_HEAD,m&23,1);setBlock(x,y,z,PISTON,m|8,1);for(const[a,b,c]of L)updateAround(a+d[0],b+d[1],c+d[2]);updateAround(x+d[0],y+d[1],z+d[2]);sfx('piston',[x+.5,y+.5,z+.5],.6);
-    const hit=(p,w,h,mv)=>{for(let i=0;i<=L.length;i++){const a=x+d[0]*(i+1),b=y+d[1]*(i+1),c=z+d[2]*(i+1);if(p[0]+w>a&&p[0]-w<a+1&&p[1]+h>b&&p[1]<b+1&&p[2]+w>c&&p[2]-w<c+1){mv();return}}};hit(pos,.3,pl.h,()=>{for(let i=0;i<3;i++)pos[i]+=d[i]});for(const q of mobs)hit(q.p,q.w,q.h,()=>{for(let i=0;i<3;i++)q.p[i]+=d[i]});for(const q of ents)hit(q.p,q.w,q.h,()=>{for(let i=0;i<3;i++)q.p[i]+=d[i]})}
-  else if(!on&&m&8){const hx=x+d[0],hy=y+d[1],hz=z+d[2];setBlock(x,y,z,PISTON,m&~8,1);if(get(hx,hy,hz)===PISTON_HEAD)setBlock(hx,hy,hz,AIR,0,1);sfx('piston',[x+.5,y+.5,z+.5],.6,{hi:.85});if(m&16){const a=hx+d[0],b=hy+d[1],c=hz+d[2],q=get(a,b,c);if(q!==AIR&&!LIQ[q]&&!crush(q)&&!stuck(q,a,b,c)&&SOLID[q]){const w=metaAt(a,b,c);setBlock(a,b,c,AIR,0,1);setBlock(hx,hy,hz,q,w,1);updateAround(a,b,c)}}updateAround(hx,hy,hz)}}
 // ---------- weather and the sky ----------
 let rainK=0,thunK=0,isRain=false,isThun=false,rainT=0,thunT=0,flashK=0,bolt=null;
 const raining=()=>rainK>.2,rainsAt=(x,y,z)=>{const b=biomeAt(x,z);return b.t<1.9&&b.k!=='savanna'&&!snowsAt(x,y,z)};
@@ -199,12 +209,12 @@ const sunAngle=t=>{const f=((t/24000-.25)%1+1)%1,a=.5-Math.cos(f*Math.PI)/2;retu
 function newWeather(){rainT=isRain?12000+ri(12000):12000+ri(168000);thunT=isThun?3600+ri(12000):12000+ri(168000)}
 function skyTick(){if(!rules.stopTime)dayT++;if(!rules.stopWeather){if(--rainT<=0){isRain=!isRain;rainT=isRain?12000+ri(12000):12000+ri(168000)}if(--thunT<=0){isThun=!isThun;thunT=isThun?3600+ri(12000):12000+ri(168000)}}
   rainK=clamp(rainK+(isRain?.01:-.01),0,1);thunK=clamp(thunK+(isRain&&isThun?.01:-.01),0,1);darkN=skyDark();if(flashK>0)flashK=Math.max(0,flashK-.12);if(bolt&&--bolt.t<=0)bolt=null}
-function strike(x,z){const y=topAt(x,z)+1;if(!rainsAt(x,y,z))return;bolt={x:x+.5,y,z:z+.5,t:8,s:ri(1e9)};flashK=1;const d=Math.hypot(x-pos[0],z-pos[2]);sfx('thunder',[x,y,z],clamp(1.6-d/160,.4,1.4),{far:d>40});if(get(x,y,z)===AIR&&!rules.noFire&&DIFF>1)light(x,y,z);const P=[x+.5,y,z+.5];for(const m of mobs)if(dist3(m.p,P)<4){hurtMob(m,5,null,null,0,{fire:1});m.fire=160;if(m.i.boom)m.big=1}if(dist3(pos,P)<4)hurt(5,'fire')}
+function strike(x,z){let y=topAt(x,z)+1;if(!rainsAt(x,y,z))return;const rod=rodNear(x,z);if(rod){[x,y,z]=rod;y++;hitRod(x,y-1,z)}cleanCopper(x,y-1,z);bolt={x:x+.5,y,z:z+.5,t:8,s:ri(1e9)};flashK=1;const d=Math.hypot(x-pos[0],z-pos[2]);sfx('thunder',[x,y,z],clamp(1.6-d/160,.4,1.4),{far:d>40});if(!rod&&get(x,y,z)===AIR&&!rules.noFire&&DIFF>1)light(x,y,z);const P=[x+.5,y,z+.5];for(const m of mobs)if(dist3(m.p,P)<4){hurtMob(m,5,null,null,0,{fire:1});m.fire=160;if(m.i.boom)m.big=1}if(dist3(pos,P)<4)hurt(5,'fire')}
 // ---------- loading and leaving ----------
-function onChunk(c){const x0=c.cx<<4,z0=c.cz<<4;for(const i of c.post)plan(x0|i&15,i>>8,z0|i>>4&15,c.b[i],5+ri(20));const md=mods.get(c.k);if(md)c.decay=true;if(md)for(const[i,v]of md){const b=v&255;if(LIQ[b]||b===FIRE||b===REPEATER||b===REDTORCH||b===REDTORCH_OFF||b===LAMP_ON||b===PLATE&&v>>8&8||b===BUTTON&&v>>8&8||GRAV[b]||b===KELP)plan(x0|i&15,i>>8,z0|i>>4&15,b,b===FIRE?30:10+ri(10))}wakeMobs(c);if(GEN===2||c.k!==undefined)newC.push(c)}
+function onChunk(c){const x0=c.cx<<4,z0=c.cz<<4;for(const i of c.post)plan(x0|i&15,i>>8,z0|i>>4&15,c.b[i],5+ri(20));const md=mods.get(c.k);if(md)c.decay=true;if(md)for(const[i,v]of md){const b=v&511;if(LIQ[b]||b===FIRE||b===REPEATER||b===REDTORCH||b===REDTORCH_OFF||b===LAMP_ON||b===LAMP_ON||isPlt(b)||isBtn(b)&&v>>9&8||GRAV[b]||b===KELP)plan(x0|i&15,i>>8,z0|i>>4&15,b,b===FIRE?30:10+ri(10))}if(md)for(const[i,v]of md)if(MACH[v&511])machWake(x0|i&15,i>>8,z0|i>>4&15,v&511,v>>9);if(c.hv)for(const i of c.hv)MT.add(gk(x0|i&15,i>>8,z0|i>>4&15));wakeMobs(c);newC.push(c)}
 const newC=[];
 function onUnload(c){storeMobs(c);for(let i=ents.length-1;i>=0;i--){const e=ents[i];if(fl(e.p[0])>>4===c.cx&&fl(e.p[2])>>4===c.cz&&keepEnt(e)){(entStore.get(c.k)||entStore.set(c.k,[]).get(c.k)).push(packEnt(e));ents.splice(i,1)}}}
-const entStore=new Map(),keepEnt=e=>!e.dead&&(e.t==='item'||e.t==='boat'||e.t==='cart'||e.t==='xp'||e.t==='arrow'&&!!e.stuck&&!!e.pick),packEnt=e=>({t:e.t,p:e.p.map(v=>+v.toFixed(2)),a:e.age,s:e.s,y:e.yaw,n:e.n,k:e.stuck||undefined,d:e.stuck?e.dir.map(v=>+v.toFixed(3)):undefined,g:e.sage});
-function unpackEnt(q){if(q.t==='item'){const e=spawnItem(q.s,q.p,[0,0,0]);if(e)e.age=q.a||0}else if(q.t==='xp'){if(q.n>0)mkE('xp',q.p,[0,0,0],.15,.3,{n:q.n,age:q.a||0})}else if(q.t==='arrow'){if(q.k&&q.d)mkE('arrow',q.p,[0,0,0],SPR.arrow.w,SPR.arrow.h,{g:SPR.arrow.g,stuck:q.k,dir:q.d,sage:q.g||0,age:q.a||9,pick:true,by:'me',dmg:2})}else if(q.t==='boat')mkBoat(q.p,q.y||0);else if(q.t==='cart')mkCart(q.p,q.y||0)}
+const entStore=new Map(),keepEnt=e=>!e.dead&&(e.t==='item'||e.t==='boat'||e.t==='cart'||e.t==='xp'||e.t==='arrow'&&!!e.stuck&&!!e.pick),packEnt=e=>({t:e.t,p:e.p.map(v=>+v.toFixed(2)),a:e.age,s:Array.isArray(e.s)?packL(e.s):e.s||undefined,q:e.t==='cart'?e.k:e.t==='boat'?e.wv:undefined,f:e.fuel||undefined,y:e.yaw,n:e.n,k:e.stuck||undefined,d:e.stuck?e.dir.map(v=>+v.toFixed(3)):undefined,g:e.sage,rd:pl.ride===e?1:undefined});
+function unpackEnt(q){if(q.t==='item'){const e=spawnItem(q.s,q.p,[0,0,0]);if(e)e.age=q.a||0}else if(q.t==='xp'){if(q.n>0)mkE('xp',q.p,[0,0,0],.15,.3,{n:q.n,age:q.a||0})}else if(q.t==='arrow'){if(q.k&&q.d)mkE('arrow',q.p,[0,0,0],SPR.arrow.w,SPR.arrow.h,{g:SPR.arrow.g,stuck:q.k,dir:q.d,sage:q.g||0,age:q.a||9,pick:true,by:'me',dmg:2})}else if(q.t==='boat'){const e=mkBoat(q.p,q.y||0,q.q|0,!!q.s);if(q.s)e.s=unL(q.s,27);if(q.rd&&!pl.ride&&!pl.dead)pl.ride=e}else if(q.t==='cart'){const e=mkCart(q.p,q.y||0,q.q|0);if(e.s)e.s=unL(q.s,e.s.length);if(q.f)e.fuel=q.f;if(q.rd&&!pl.ride&&!pl.dead)pl.ride=e}}
 // herds appear once the ground around is lit
 function settle(){for(let i=newC.length-1;i>=0;i--){const c=newC[i];if(!chunks.has(c.k)){newC.splice(i,1);continue}if(!c.lit)continue;newC.splice(i,1);populate(c);const L=entStore.get(c.k);if(L){entStore.delete(c.k);L.forEach(unpackEnt)}}}

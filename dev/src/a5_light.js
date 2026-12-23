@@ -31,20 +31,20 @@ function lightChunk(c){
     for(let y=0;y<=T;y++)for(let k=0;k<16;k++){const ax=dx>0?15:dx<0?0:k,az=dz>0?15:dz<0?0:k,bx=dx>0?0:dx<0?15:k,bz=dz>0?0:dz<0?15:k,p=l[(y<<8)|(az<<4)|ax]>>sh&15,q=n.l[(y<<8)|(bz<<4)|bx]>>sh&15;
       if(p>q+1)push(ax+16,y,az+16);else if(q>p+1)push(bx+16+dx*16,y,bz+16+dz*16)}}};
   border(4);spread(4,qt,false,c);qt=0;
-  for(const i of c.src){const e=EMIT[b[i]];if(e>(l[i]&15)){l[i]=l[i]&240|e;push((i&15)+16,i>>8,(i>>4&15)+16)}}
+  for(const i of c.src){const e=EML[b[i]<<8|c.w[i]];if(e>(l[i]&15)){l[i]=l[i]&240|e;push((i&15)+16,i>>8,(i>>4&15)+16)}}
   border(0);spread(0,qt,false,c);c.lit=true}
 // a block changed from ob to nb: take the old light back, then let the remaining light flow in again
-function relight(x,y,z,ob,nb,now){
+function relight(x,y,z,ob,nb,now,oe,ne){
   const c=chunkAt(x,z);if(!c||!c.lit)return;win(c.cx,c.cz);const p0=y<<12|((z&15)+16)<<6|((x&15)+16);touch(p0,now);
   const oo=OPA[ob],no=OPA[nb];
-  for(const sh of[4,0]){if(oo===no&&(sh||EMIT[ob]===EMIT[nb]))continue;
+  for(const sh of[4,0]){if(oo===no&&(sh||oe===ne))continue;
     const keep=sh?15:240,i0=li(x,y,z);let qt=0,rh=0,rt=0;const em=[];
     RQ[rt]=p0;RV[rt++]=c.l[i0]>>sh&15;c.l[i0]&=keep;
     while(rh!==rt){const p=RQ[rh],v=RV[rh];rh=(rh+1)&LQM;const X=p&63,Z=p>>6&63,Y=p>>12;
       for(let d=0;d<6;d++){const nx=X+DIRS[d][0],ny=Y+DIRS[d][1],nz=Z+DIRS[d][2];if(nx<0||nz<0||nx>47||nz>47||ny<0||ny>=H)continue;const k=WC[(nz>>4)*3+(nx>>4)];if(!k||!k.lit)continue;
         const j=(ny<<8)|((nz&15)<<4)|(nx&15),q=k.l[j]>>sh&15;if(!q)continue;const n=p+DP[d];
-        if(q<v||(sh&&d===3&&v===15&&q===15)){k.l[j]&=keep;touch(n);if(!sh&&EMIT[k.b[j]])em.push(n);RQ[rt]=n;RV[rt]=q;rt=(rt+1)&LQM}else{LQ[qt]=n;qt=(qt+1)&LQM}}}
-    if(!sh){if(EMIT[nb])em.push(p0);for(const p of em){const k=WC[(p>>10&3)*3+(p>>4&3)],j=(p>>12<<8)|((p>>6&15)<<4)|(p&15),e=EMIT[k.b[j]];if(e>(k.l[j]&15)){k.l[j]=k.l[j]&240|e;LQ[qt]=p;qt=(qt+1)&LQM}}}
+        if(q<v||(sh&&d===3&&v===15&&q===15)){k.l[j]&=keep;touch(n);if(!sh&&EML[k.b[j]<<8|k.w[j]])em.push(n);RQ[rt]=n;RV[rt]=q;rt=(rt+1)&LQM}else{LQ[qt]=n;qt=(qt+1)&LQM}}}
+    if(!sh){if(ne)em.push(p0);for(const p of em){const k=WC[(p>>10&3)*3+(p>>4&3)],j=(p>>12<<8)|((p>>6&15)<<4)|(p&15),e=EML[k.b[j]<<8|k.w[j]];if(e>(k.l[j]&15)){k.l[j]=k.l[j]&240|e;LQ[qt]=p;qt=(qt+1)&LQM}}}
     else if(y===H-1&&no<15){c.l[i0]=c.l[i0]&15|Math.max(0,15-no)<<4;LQ[qt]=p0;qt=(qt+1)&LQM}
     spread(sh,qt,true,null)}}
 
@@ -78,10 +78,10 @@ function modOf(k){let m=mods.get(k);if(!m)mods.set(k,m=new Map());return m}
 function setBlock(x,y,z,b,m=0,q=0){
   if(x<0||z<0||x>=W||z>=W||y<1||y>=H)return false;const c=chunkAt(x,z);if(!c)return false;
   const i=(y<<8)|((z&15)<<4)|(x&15),ob=c.b[i],om=c.w[i];if(ob===b&&om===m)return false;
-  c.b[i]=b;c.w[i]=m;modOf(c.k).set(i,b|m<<8);saveC.add(c.k);worldTouched=true;
+  c.b[i]=b;c.w[i]=m;modOf(c.k).set(i,b|m<<9);saveC.add(c.k);worldTouched=true;
   if(b&&y>=c.maxY)c.maxY=Math.min(H-1,y+1);
   if(ob!==b){if(EMIT[ob])c.src.delete(i);if(EMIT[b])c.src.add(i);const s=y>>4;if(RTICK[ob]&&c.tick[s]>0&&c.tick[s]<255)c.tick[s]--;if(RTICK[b]&&c.tick[s]<255)c.tick[s]++}
-  if(c.lit){if(OPA[ob]!==OPA[b]||EMIT[ob]!==EMIT[b])relight(x,y,z,ob,b,!!(q&2));else{win(c.cx,c.cz);touch(y<<12|((z&15)+16)<<6|((x&15)+16),!!(q&2))}}else mark(c,y>>4);
-  if(ob!==b)onReplaced(x,y,z,ob,om,b);
+  const oe=EML[ob<<8|om],ne=EML[b<<8|m];if(c.lit){if(OPA[ob]!==OPA[b]||oe!==ne)relight(x,y,z,ob,b,!!(q&2),oe,ne);else{win(c.cx,c.cz);touch(y<<12|((z&15)+16)<<6|((x&15)+16),!!(q&2))}}else mark(c,y>>4);
+  if(ob!==b)onReplaced(x,y,z,ob,om,b);if(OBS.size)obsSee(x,y,z);
   if(!(q&1))updateAround(x,y,z);
   return true}

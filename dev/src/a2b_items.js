@@ -113,7 +113,7 @@ tile('orb',p=>{blob(p,8,8,5.4,5.4,(x,y,d)=>d>.68?'#4a9a14':x+y<14?'#f0ff80':'#90
 tile('crit',p=>{for(let i=3;i<13;i++){p(i,7,'#fff4a0');p(7,i,'#fff4a0')}for(const[x,y]of[[5,5],[10,10],[5,10],[10,5]])p(x,y,'#ffe060');p(7,7,'#ffffff')});
 tile('puff',(p,r)=>{blob(p,8,8,6,6,(x,y,d)=>r()<d*.5?[0,0,0,0]:sh([232,232,232],(r()-.5)*30))});
 tile('smoke',(p,r)=>{blob(p,8,8,6,6,(x,y,d)=>r()<d*.5?[0,0,0,0]:sh([86,84,84],(r()-.5)*40))});
-tile('heart',p=>art(p,['.kk...kk.','krrk.krrk','krwrkrrrk','krrrrrrrk','krrrrrrrk','.krrrrrk.','..krrrk..','...krk...','....k....'],{k:'#5a0a10',r:'#f03a4a',w:'#ffd0d4'},3,3));
+for(const[n,k,r,w,d]of[['heart','#4a0408','#ff1616','#ffd0d0','#b80f12'],['heart_d','#1c0204','#7a0a0e','#a83a3a','#4a0608']])tile(n,p=>art(p,['.kk...kk.','krrk.krrk','krwrkrrrk','krrrrrrrk','krrrrrrdk','.krrrrdk.','..krrdk..','...kdk...','....k....'],{k,r,w,d},3,3));
 tile('angry',p=>art(p,['..kk..kk..','.k..kk..k.','.k......k.','..k....k..','.k......k.','.k..kk..k.','..kk..kk..'],{k:'#5a6470'},3,4));
 tile('flame',p=>{for(let y=3;y<13;y++)for(let x=4;x<12;x++){const w=y<8?(y-2)*.55:(13-y)*.8;if(Math.abs(x-7.5)<w)p(x,y,y<6?'#ff8a24':y<9?'#ffc23a':'#fff6c0')}});
 tile('bubble',p=>{for(let a=0;a<24;a++){const q=a/24*6.283;p(7.5+Math.cos(q)*4.5+.5,7.5+Math.sin(q)*4.5+.5,'#cfe8ff')}p(6,5,'#ffffff');p(5,6,'#ffffff')});

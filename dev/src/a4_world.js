@@ -1,5 +1,5 @@
 // ---------- World storage ----------
-let seed=1,GEN=2,SEA=48,mods=new Map(); // mods: chunk key -> Map(cell -> block | meta << 8), everything that differs from the generated ground
+let seed=1,GEN=2,SEA=48,mods=new Map(); // mods: chunk key -> Map(cell -> block | meta << 9), everything that differs from the generated ground
 const chunks=new Map();let lcK=-1,lcC=null;
 const ckey=(cx,cz)=>cz*NC+cx,gk=(x,y,z)=>(y*W+z)*W+x,unpack=k=>[k%W,k/(W*W)|0,(k/W|0)%W],li=(x,y,z)=>(y<<8)|((z&15)<<4)|(x&15);
 function chunkAt(x,z){if(x<0||z<0||x>=W||z>=W)return null;const k=(z>>4)*NC+(x>>4);if(k!==lcK){lcK=k;lcC=chunks.get(k)||null}return lcC}
@@ -216,12 +216,12 @@ function gen2(cx,cz,b,w){
 function initNoise(){if(GEN===1)initG1();else initG2();colCache.clear()}
 const heightAt=(x,z)=>GEN===1?height1(x,z):height2(x,z);
 function biomeAt(x,z){x=clamp(fl(x),0,W-1);z=clamp(fl(z),0,W-1);const c=chunkAt(x,z);if(c)return BIO[c.bio[(z&15)<<4|x&15]];
-  if(GEN===2)return BIO[biome2(x,z)];const h=height1(x,z);return BIO[h<SEA?BI.ocean:desert1(x,z)?BI.desert:cold1(x,z)?BI.snowy:BI.plains]}
+  if(GEN>1)return BIO[biome2(x,z)];const h=height1(x,z);return BIO[h<SEA?BI.ocean:desert1(x,z)?BI.desert:cold1(x,z)?BI.snowy:BI.plains]}
 // is it cold enough for snow at this height
 const snowsAt=(x,y,z)=>{const t=biomeAt(x,z).t;return t-(y>SEA+16?(y-SEA-16)*.006:0)<.15};
 function genChunk(cx,cz){
-  const b=new Uint8Array(CV),w=new Uint8Array(CV),r=GEN===1?gen1(cx,cz,b,w):gen2(cx,cz,b,w);
+  const b=new Uint16Array(CV),w=new Uint8Array(CV),r=GEN===1?gen1(cx,cz,b,w):gen2(cx,cz,b,w);if(GEN>2)nature(cx,cz,b,w,r);
   const c={cx,cz,k:ckey(cx,cz),b,w,l:new Uint8Array(CV),lit:false,src:new Set(),tick:new Uint8Array(8),bio:r.bio,maxY:Math.min(H-1,r.maxY+1),dirty:0,m:new Array(8).fill(null),shown:0,col:null,post:r.post||[]};
-  const md=mods.get(c.k);if(md)for(const[i,v]of md){b[i]=v&255;w[i]=v>>8;if((v&255)&&(i>>8)>=c.maxY)c.maxY=Math.min(H-1,(i>>8)+1)}
-  const top=(c.maxY+1)<<8;for(let i=0;i<top;i++){const v=b[i];if(EMIT[v])c.src.add(i);if(RTICK[v]&&c.tick[i>>12]<255)c.tick[i>>12]++;if(v===SPAWNER)(c.sp||(c.sp=[])).push(i)}
+  const md=mods.get(c.k);if(md)for(const[i,v]of md){b[i]=v&511;w[i]=v>>9;if((v&511)&&(i>>8)>=c.maxY)c.maxY=Math.min(H-1,(i>>8)+1)}
+  const top=(c.maxY+1)<<8;for(let i=0;i<top;i++){const v=b[i];if(EMIT[v])c.src.add(i);if(RTICK[v]&&c.tick[i>>12]<255)c.tick[i>>12]++;if(v===SPAWNER)(c.sp||(c.sp=[])).push(i);else if(v===HIVE)(c.hv||(c.hv=[])).push(i)}
   return c}

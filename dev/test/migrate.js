@@ -1,7 +1,6 @@
 // plays the old version, saves, then opens the new one on the same address
-const http=require('http'),fs=require('fs'),{chromium}=require('playwright');const S=__dirname+'/';
-(async()=>{const srv=http.createServer((q,r)=>{const f={'/v9.html':S+'v9.html','/v10.html':S+'test.html'}[q.url.split('?')[0]];if(!f){r.writeHead(404);r.end();return}r.writeHead(200,{'content-type':'text/html; charset=utf-8'});r.end(fs.readFileSync(f))}).listen(0,'127.0.0.1');await new Promise(y=>srv.on('listening',y));const U='http://127.0.0.1:'+srv.address().port;
-const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}),ctx=await b.newContext({viewport:{width:900,height:560}});const errs=[];const pg=async u=>{const p=await ctx.newPage();p.on('pageerror',e=>errs.push(u+' '+(e.stack||e.message).slice(0,400)));p.on('console',m=>{if(m.type()==='error'&&!/404|favicon|ERR_/.test(m.text()))errs.push(u+' '+m.text().slice(0,300))});await p.goto(U+u);return p};
+const {site,D}=require('./lib.js');const OLD=process.env.V9_PAGE||D+'v9.html';
+(async()=>{const S=await site({'/v9.html':OLD,'/new.html':D+'test.html'}),pg=u=>S.page(u),errs=S.errs;
 let bad=0;const ok=(n,v,x)=>{const p=typeof x==='function'?!!x(v):JSON.stringify(v)===JSON.stringify(x);if(!p)bad++;console.log((p?'  ok  ':'FAIL  ')+n+': '+JSON.stringify(v).slice(0,300)+(p?'':'   expected '+(typeof x==='function'?x.toString():JSON.stringify(x)).slice(0,300)))};
 const p=await pg('/v9.html');await p.waitForFunction(()=>window.__e&&!window.__e('loading'),null,{timeout:60000});const e=s=>p.evaluate(s=>window.__e(s),s);
 // some building on solid ground of the old world
@@ -12,13 +11,13 @@ const dump=async(E,list)=>JSON.parse(await E(`(()=>{const o={};for(const[cx,cz]o
 const C=[];const c0=base[0]>>4,c1=base[2]>>4;for(let i=0;i<40;i++)C.push([(i*37+11)%142,(i*53+7)%142]);C.push([c0,c1]);
 const A={};for(const s of[base[3],12345,777,20261214]){A[s]=await(async()=>{await e(`seed=${s};initNoise&&initNoise()`).catch(()=>{});return dump(e,C)})()}
 await e(`seed=${base[3]};typeof initNoise==='function'&&initNoise();saveNow()`);const raw=await e(`localStorage.getItem(KEY)`);await p.close({runBeforeUnload:false});
-const q=await pg('/v10.html');await q.waitForFunction(()=>window.__e&&window.__e('$("load").hidden'),null,{timeout:60000});const E=s=>q.evaluate(s=>window.__e(s),s),J=async c=>JSON.parse(await E(`JSON.stringify((()=>{${c}})())`));
+const q=await pg('/new.html');await q.waitForFunction(()=>window.__e&&window.__e('$("load").hidden'),null,{timeout:60000});const E=s=>q.evaluate(s=>window.__e(s),s),J=async c=>JSON.parse(await E(`JSON.stringify((()=>{${c}})())`));
 ok('the old world is in the list',await J('return worlds.map(w=>[w.name,w.gen,w.mode])'),[['내 월드',1,0]]);ok('the old save is still there',(await E('LSget(V9KEY)'))===raw,true);
-await q.screenshot({path:S+'shots/mig0.png'});await E('play(worlds[0].id)');await q.waitForFunction(()=>!window.__e('loading')&&!window.__e('title'),null,{timeout:60000});await q.waitForTimeout(1200);
+await q.screenshot({path:D+'shots/'+(process.env.BR||'')+'mig0.png'});await E('play(worlds[0].id)');await q.waitForFunction(()=>!window.__e('loading')&&!window.__e('title'),null,{timeout:60000});await q.waitForTimeout(1200);
 ok('health, food, place',await J('return [Math.round(pl.hp),pl.food,fl(pos[0]),fl(pos[1]),fl(pos[2]),MODE]'),v=>v[0]>=13&&v[1]===15&&v[2]===base[0]&&v[3]===base[1]+2&&v[4]===base[2]+3&&v[5]===0);
 ok('bag (wear is kept)',await J('return [inv[0],inv[1],inv[5],inv[20],IT[DPICK].dur]'),v=>v[0].d===v[4]-900&&v[1].n===33&&v[2].n===4&&v[3].n===17);
 ok('blocks',await J(`const x=${base[0]},Y=${base[1]},z=${base[2]};const L=[];for(let d=-5;d<=5;d++)L.push([get(x+d,Y+1,z),metaAt(x+d,Y+1,z)]);return L`),v=>v[0][0]===15&&v[1][1]===4&&v[2][1]===5&&v[3][1]===2&&v[9][1]===8);
 ok('leaves by a trunk may decay, others not',await J(`const x=${base[0]},Y=${base[1]},z=${base[2]};return [metaAt(x+4,Y+1,z),metaAt(x+4,Y+2,z+4)]`),[8,0]);
 ok('chest',await J(`const t=tiles.get(gk(${base[0]}-4,${base[1]}+1,${base[2]}));return t.s.slice(0,2)`),v=>v[0].n===12&&v[1].d===150);
 for(const s of Object.keys(A)){const B=await dump(async c=>{await E(`world.temp=true;title=true;seed=${s};GEN=1;SEA=24;initNoise();colCache.clear();mods=new Map()`);return E(c)},C);let d=[];for(const k in B)if(B[k][0]!==A[s][k][0]||B[k][1]){if(k===c0+','+c1)continue;d.push(k)}ok('terrain of seed '+s+' unchanged ('+C.length+' pieces)',d,[])}
-await q.screenshot({path:S+'shots/mig1.png'});console.log(bad?bad+' FAILED':'all passed',errs.length?JSON.stringify(errs).slice(0,1200):'no page errors');await b.close();srv.close()})().catch(e=>{console.log('CRASH',e.message.slice(0,1200));process.exit(1)});
+await q.screenshot({path:D+'shots/'+(process.env.BR||'')+'mig1.png'});await S.close();console.log(bad?bad+' FAILED':'all passed',errs.length?JSON.stringify(errs).slice(0,1200):'no page errors');process.exit(0)})().catch(e=>{console.log('CRASH',e.message.slice(0,1200));process.exit(1)});

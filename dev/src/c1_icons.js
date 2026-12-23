@@ -40,7 +40,7 @@ function needle(g,id,x,y,S){const u=S/16;let a;if(id===CLOCK)a=(sunAngle(dayT)*M
 const glintC=new Map();
 function glint(S){let c=glintC.get(S);if(c)return c;c=mkCv(S);const g=c.getContext('2d'),q=g.createLinearGradient(0,0,S,S);for(let i=0;i<=8;i++)q.addColorStop(i/8,i%2?'rgba(190,110,255,.62)':'rgba(120,60,220,.22)');g.fillStyle=q;g.fillRect(0,0,S,S);glintC.set(S,c);return c}
 const shineC=new Map();
-const shiny=s=>!!s.e;
+const shiny=s=>!!s.e||s.id===EGAPPLE;
 // a stack at x,y in size S: picture, wear, count
 function drawStack(g,s,x,y,S,f){if(!s)return;const ic=icon(s.id,S);g.drawImage(ic,x,y);if(shiny(s)){const k=s.id*1024+S;let c=shineC.get(k);if(!c){c=mkCv(S);const q=c.getContext('2d');q.drawImage(ic,0,0);q.globalCompositeOperation='source-atop';q.drawImage(glint(S),0,0);shineC.set(k,c)}g.drawImage(c,x,y)}
   if(s.id===COMPASS||s.id===CLOCK)needle(g,s.id,x,y,S);const u=S/16,t=IT[s.id];if(t&&t.dur&&s.d>0){const r=clamp(1-s.d/t.dur,0,1);g.fillStyle='#000';g.fillRect(x+2*u,y+13*u,13*u,2*u);g.fillStyle=`hsl(${r*120|0} 100% 48%)`;g.fillRect(x+2*u,y+13*u,Math.max(1,Math.round(13*r))*u,u)}
@@ -51,9 +51,15 @@ function paintDoll(c,mx,my){const g=c.getContext('2d'),w=c.width,h=c.height;g.se
 // ---------- signs of the status bars, 9 x 9 pixels ----------
 const sprite=(rows,pal)=>{const c=mkCv(rows[0].length,rows.length),g=c.getContext('2d');rows.forEach((r,y)=>[...r].forEach((ch,x)=>{const q=typeof pal==='function'?pal(ch,x,y):pal[ch];if(q){g.fillStyle=q;g.fillRect(x,y,1,1)}}));return c};
 const SPR_={};
-{const HEART=['.kk...kk.','kRRk.kRRk','kRWRkRRRk','kRRRRRRRk','kRRRRRRDk','.kRRRRDk.','..kRRDk..','...kDk...','....k....'],BACK=['.kk...kk.','kbbk.kbbk','kbbbkbbbk','kbbbbbbbk','kbbbbbbbk','.kbbbbbk.','..kbbbk..','...kbk...','....k....'];
- const full=(R,W2,D)=>ch=>ch==='R'?R:ch==='W'?W2:ch==='D'?D:null,half=(R,W2,D)=>(ch,x)=>x<=4?full(R,W2,D)(ch):null;SPR_.hb=sprite(BACK,{k:'#1a0c0a',b:'#3a1a18'});SPR_.hbw=sprite(BACK,{k:'#ffffff',b:'#5a2a26'});
- for(const[k,R,W2,D]of[['r','#e02a26','#ffc2bc','#a81614'],['g','#f2c22c','#fff3b8','#b4841a'],['p','#8a9a2a','#d6e07a','#5c6a16'],['w','#ff9c94','#ffffff','#e0625a']]){SPR_['h'+k]=sprite(HEART,full(R,W2,D));SPR_['h'+k+'h']=sprite(HEART,half(R,W2,D))}
+// hearts: r red, p poisoned, w withering, z frozen, g golden (absorption), m of the animal you ride. x in the name: a world with one life, l: light one for the blinking, h: left half, k: right half
+const HEARTC={r:['#ff1616','#ffd0d0','#b80f12'],p:['#949a1c','#e6ec8c','#5f640e'],w:['#171415','#8d8789','#070606'],z:['#86dcfa','#f2fdff','#4a9fca'],g:['#ffcf2e','#fff8cc','#c08a12'],m:['#ea5a30','#ffd9bc','#a5371a']};
+{const HEART=['.kk...kk.','kRRk.kRRk','kRWRkRRRk','kRRRRRRRk','kRRRRRRDk','.kRRRRDk.','..kRRDk..','...kDk...','....k....'],ANGRY=['.kk...kk.','kRRk.kRRk','kRERkRERk','kRYEREYRk','kRRRRRRDk','.kRRRRDk.','..kRRDk..','...kDk...','....k....'];
+ const mixW=(c,f)=>'#'+[1,3,5].map(i=>Math.round(lerp(parseInt(c.slice(i,i+2),16),255,f)).toString(16).padStart(2,'0')).join('');
+ SPR_.hb=sprite(HEART,ch=>ch==='.'?null:ch==='k'?'#000000':'#373234');SPR_.hbw=sprite(HEART,ch=>ch==='.'?null:ch==='k'?'#ffffff':'#373234');
+ for(const k in HEARTC)for(const hard of[0,1])for(const li of[0,1]){const f=li?.56:0,[R,W2,D]=HEARTC[k].map(c=>mixW(c,f)),P={R,W:W2,D,E:mixW(k==='w'?'#000000':k==='z'?'#14506e':k==='g'?'#6a3c06':'#4a0408',f),Y:mixW(k==='w'?'#e04040':'#fff2c0',f)},n='h'+k+(hard?'x':'')+(li?'l':''),A=hard?ANGRY:HEART;SPR_[n]=sprite(A,P);SPR_[n+'h']=sprite(A,(ch,x)=>x<=4?P[ch]:null);SPR_[n+'k']=sprite(A,(ch,x)=>x>=4?P[ch]:null)}
+ // digits of the level, 5 x 7
+ const DG=['.###.#...##..###.#.###..##...#.###.','..#...##....#....#....#....#..#####','.###.#...#....#..##..#...#...######','.###.#...#....#..##.....##...#.###.','...##..#.#.#..##...######....#....#','######....####.....#....##...#.###.','..##..#...#....####.#...##...#.###.','#####....#....#...#...#....#....#..','.###.#...##...#.###.#...##...#.###.','.###.#...##...#.####....#...#..##..'];
+ DG.forEach((d,i)=>{const R=[0,1,2,3,4,5,6].map(y=>d.slice(y*5,y*5+5));for(const[k,c]of[['n','#80ff20'],['o','#000000']])SPR_[k+i]=sprite(R,{'#':c})});
  const MEAT=['....kkkk.','...kMMMMk','..kMWMMDk','..kMMMMDk','..kMMMDk.','.kkkMDk..','kBBkkk...','kBk......','.k.......'],mt=(M,W2,D,B2)=>ch=>ch==='M'?M:ch==='W'?W2:ch==='D'?D:ch==='B'?B2:null;SPR_.fb=sprite(MEAT,ch=>ch==='k'?'#1a0f08':ch==='.'?null:'#3a2416');
  for(const[k,a]of[['f',['#b8662e','#f2ba80','#8a4818','#efe6d6']],['u',['#7a8a3a','#c4d082','#566420','#d6dcae']]]){SPR_[k]=sprite(MEAT,mt(...a));SPR_[k+'h']=sprite(MEAT,(ch,x,y)=>x-y>=1?mt(...a)(ch):null)}
  const BUB=['..kkkk...','.kWw..k..','kWw....k.','kw.....k.','k......k.','.k....k..','..kkkk...'];SPR_.b=sprite(BUB,{k:'#2a5a9a',W:'#ffffff',w:'#9fd2ff','.':null});SPR_.bp=sprite(['..k..k...','.k....k..','k..kk..k.','..k..k...','k..kk..k.','.k....k..','..k..k...'],{k:'#6aa2da'});

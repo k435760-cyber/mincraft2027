@@ -3,7 +3,7 @@ let third=0,CAM=[0,60,0],fovM=1,pfovM=1,caveK=1,hideUI=false,armY=0,armP=0,parmY
 const SUN=[0,1,0],to4=m=>new Float32Array([m[0],m[4],m[8],0,m[1],m[5],m[9],0,m[2],m[6],m[10],0,m[3],m[7],m[11],1]);
 function sunAt(t){const a=sunAngle((t%24000+24000)%24000)*Math.PI*2,x=-Math.sin(a),y=Math.cos(a),n=Math.hypot(x,y,.25);SUN[0]=x/n;SUN[1]=y/n;SUN[2]=.25/n}
 // things of the camera that change with the 20 steps a second
-function camTick(){pfovM=fovM;let t=1;if(!pl.dead&&!title){t=((pl.sprint?1.3:1)*(1+.2*hasEf('speed'))*Math.max(0,1-.15*hasEf('slow'))+1)/2;if(pl.fly)t*=1.1;if(useKind==='bow'&&pl.useT>0){const p=Math.min(1,(pl.useMax-pl.useT)/20);t*=1-p*p*.15}}fovM+=(clamp(t,.1,1.5)-fovM)*.5;
+function camTick(){pfovM=fovM;let t=1;if(!pl.dead&&!title){t=((pl.sprint?1.3:1)*(1+.2*hasEf('speed'))*Math.max(0,1-.15*hasEf('slow'))+1)/2;if(pl.fly)t*=1.1;if(useKind==='bow'&&pl.useT>0){const p=Math.min(1,(pl.useMax-pl.useT)/20);t*=1-p*p*.15}if(spying())t=.1}fovM+=(clamp(t,.1,1.5)-fovM)*.5;
   parmY=armY;parmP=armP;armY+=angDiff(yaw,armY)*.5;armP+=(pitch-armP)*.5;deadT=pl.dead?Math.min(20,deadT+1):0;
   const l=lightAt(CAM[0],CAM[1],CAM[2])>>4,deep=CAM[1]<topAt(fl(CAM[0]),fl(CAM[2]))-3,k=deep?clamp(l/9,.0,1):1;caveK+=(k-caveK)*.08}
 let fovNow=1.2,autoQ=0; // field of view of the last picture (up and down), steps taken to draw faster
@@ -58,9 +58,9 @@ function drawBolt(){if(!bolt)return;const r=rng(bolt.s);LS=LB=15;for(let w=0;w<3
 // ---------- the hand ----------
 const PI=Math.PI;
 function posedL(m,id){const q=POSE.hand1[isFlat(id)?isHandy(id)?'tool':'flat':'block'],[r,t,s]=q;m=mTr(m,-t[0]/16,t[1]/16,t[2]/16);if(isFlat(id))m=mRz(mRy(m,-90*DEG),25*DEG);else m=mRy(m,135*DEG);return mTr(mSc(m,s),-.5,-.5,-.5)}
-function drawHand(al){if(third||pl.sleep||pl.dead||title)return;const C=[CAMR[0],CAMU[0],-CAMF[0],CAM[0],CAMR[1],CAMU[1],-CAMF[1],CAM[1],CAMR[2],CAMU[2],-CAMF[2],CAM[2]];lightFor(...CAM);LK=0;LT=WHITE;if(pl.fire>0)LB=15;
+function drawHand(al){if(hideUI||spec()||third||pl.sleep||pl.dead||title||spying())return;const C=[CAMR[0],CAMU[0],-CAMF[0],CAM[0],CAMR[1],CAMU[1],-CAMF[1],CAM[1],CAMR[2],CAMU[2],-CAMF[2],CAM[2]];lightFor(...CAM);LK=0;LT=WHITE;if(pl.fire>0)LB=15;
   const B=mRy(mRx(C,(lerp(parmP,armP,al)-pitch)*.1),angDiff(parmY+angDiff(armY,parmY)*al,yaw)*.1),using=pl.useT>0;
-  if(!hideUI)for(const h of[0,1]){if(using&&useKind==='bow'&&h!==useHand)continue;const id=h?shownO:shown||0,s0=held(h),it=id?(s0&&s0.id===id?s0:{id}):null,i=h?-1:1;if(!it&&(h||riding()))continue;const eq=1-(h?lerp(poff,eoff,al):lerp(pequip,equip,al)),sw=h?0:lerp(pswing,swing,al),q=Math.sqrt(sw),s1=Math.sin(q*PI);let M=B;
+  if(!hideUI)for(const h of[0,1]){if(using&&useKind==='bow'&&h!==useHand)continue;const id=h?shownO:shown||0,s0=held(h),it=id?(s0&&s0.id===id?s0:{id}):null,i=h?-1:1;if(!it&&(h||riding()||pl.ef.invis))continue;const eq=1-(h?lerp(poff,eoff,al):lerp(pequip,equip,al)),sw=h?0:lerp(pswing,swing,al),q=Math.sqrt(sw),s1=Math.sin(q*PI);let M=B;
     if(!it){M=mTr(M,.64-.3*s1,-.6+.4*Math.sin(q*2*PI)-.6*eq,-.72-.4*Math.sin(sw*PI));M=mRy(M,45*DEG);M=mRy(M,s1*70*DEG);M=mRz(M,-Math.sin(sw*sw*PI)*20*DEG);M=mRz(mTr(M,-1,3.6,3.5),120*DEG);M=mTr(mRy(mRx(M,200*DEG),-135*DEG),5.6,0,0);M=mSc(mTr(mSc(M,1/16),-5,2,0),1,-1,1);const v=T.p_sleeve;bx(M,-3,-10,-2,1,2,2,[v,v,v,T.p_skin,v,v]);const a=arm[1];if(a)bx(M,-3,-3.5,-2,1,2,2,armTile(IT[a.id].mt),{g:.95});continue}
     const use=using&&h===useHand?useKind:'',t=pl.useMax-pl.useT+al;
     if(id===SHIELD){const k=use==='block'?clamp((pl.blockT+al)/4,0,1):0;M=mTr(M,i*lerp(.62,.34,k),lerp(-.62,-.38,k)-.6*eq,lerp(-.86,-.8,k));M=mRz(mRy(mRx(M,lerp(-6,4,k)*DEG),i*lerp(-32,-14,k)*DEG),i*lerp(4,-7,k)*DEG);shieldModel(mSc(mRy(M,PI),1/22));continue}
@@ -69,13 +69,13 @@ function drawHand(al){if(third||pl.sleep||pl.dead||title)return;const C=[CAMR[0]
     M=mTr(M,i*.56,-.52-.6*eq,-.72);
     if(use==='bow'){M=mRz(mRy(mRx(mTr(M,-.2785682*i,.18344387,.15731531),-13.935*DEG),35.3*i*DEG),-9.785*i*DEG);let p=t/20;p=Math.min(1,(p*p+p*2)/3);if(p>.1)M=mTr(M,0,Math.sin((t-.1)*1.3)*(p-.1)*.004,0);M=mRy(mSc(mTr(M,0,0,p*.04),1,1,1+p*.2),-45*i*DEG)}
     else if(!use&&sw){M=mRy(M,i*(45-20*Math.sin(sw*sw*PI))*DEG);M=mRy(mRx(mRz(M,-20*s1*i*DEG),-80*s1*DEG),-45*i*DEG)}
-    drawItem(h?posedL(M,id):posed(M,'hand1',id),dispId(it,{use,draw:t,cast:bob&&!bob.dead&&bob.hd===h}),{ench:!!it.e})}
+    drawItem(h?posedL(M,id):posed(M,'hand1',id),dispId(it,{use,draw:t,cast:bob&&!bob.dead&&bob.hd===h}),{ench:shiny(it)})}
   // flames in front of the eyes
   if(pl.fire>0&&survival()&&!pl.ef.fireres){LS=LB=15;for(let i=0;i<2;i++){const s=i*2-1,M=mRy(mTr(C,-s*.24,-.3,0),s*10*DEG),q=(tickN+i*2>>1)%4,p=(a,b)=>mPt(M,a,b,-.5);emitQ(p(-.5,-.55),p(.5,-.55),p(.5,.3),p(-.5,.3),T.fire0+q,0,0,16,16,3,15,15,1,WHITE,7)}}}
 const riding=()=>pl.ride&&pl.ride.t==='boat'&&(inp.f||inp.s);
 // ---------- the player seen from outside ----------
-function drawSelf(al){if(!third||title||pl.sleep)return;let x=lerp(ppos[0],pos[0],al),y=lerp(ppos[1],pos[1],al),z=lerp(ppos[2],pos[2],al);if(pl.ride){const e=pl.ride;x=lerp(e.pp[0],e.p[0],al);y=lerp(e.pp[1],e.p[1],al)-(e.t==='boat'?.45:.35);z=lerp(e.pp[2],e.p[2],al)}lightFor(x,y+1,z);if(pl.fire>0)LB=15;LK=pl.hurtT>0||pl.dead?4:0;LT=WHITE;const by=pl.pbody+angDiff(pl.bodyYaw,pl.pbody)*al;let M=mRy(mTr(mId(),x,y,z),by);if(deadT)M=mRz(M,Math.min(1,Math.sqrt((deadT+al)/20*1.6))*PI/2);
-  const s=lerp(pl.plimb,pl.limb,al),a=pl.limbA,us=pl.useT>0?useKind:'';drawFigure(mSc(M,1/16*.9375),{A:[Math.cos(s*.6662)*1.4*a,Math.cos(s*.6662+PI)*1.4*a],hy:clamp(angDiff(yaw,by),-1.4,1.4),hp:pitch,t:tickN+al,pose:pl.pose,item:[held(0),held(1)],arm,sw:lerp(pswing,swing,al),use:us==='drink'?'eat':us,useHand,draw:pl.useMax-pl.useT,ride:pl.ride?pl.ride.t:'',lm:s,cast:!!bob&&!bob.dead});LK=0;if(pl.fire>0)drawFlames(x,y,z,1.3,2)}
+function drawSelf(al){if(!third||spec()||title||pl.sleep)return;let x=lerp(ppos[0],pos[0],al),y=lerp(ppos[1],pos[1],al),z=lerp(ppos[2],pos[2],al);if(pl.ride){const e=pl.ride;x=lerp(e.pp[0],e.p[0],al);y=lerp(e.pp[1],e.p[1],al)+seatY(e);z=lerp(e.pp[2],e.p[2],al)}lightFor(x,y+1,z);if(pl.fire>0)LB=15;LK=pl.hurtT>0||pl.dead?4:0;LT=WHITE;const by=pl.pbody+angDiff(pl.bodyYaw,pl.pbody)*al;let M=mRy(mTr(mId(),x,y,z),by);if(deadT)M=mRz(M,Math.min(1,Math.sqrt((deadT+al)/20*1.6))*PI/2);
+  const s=lerp(pl.plimb,pl.limb,al),a=pl.limbA,us=pl.useT>0?useKind:'';GHOST=!!pl.ef.invis;drawFigure(mSc(M,1/16*.9375),{low:lerp(pl.plow||0,pl.low||0,al),wet:pl.water>0,A:[Math.cos(s*.6662)*1.4*a,Math.cos(s*.6662+PI)*1.4*a],hy:clamp(angDiff(yaw,by),-1.4,1.4),hp:pitch,t:tickN+al,pose:pl.pose,item:[held(0),held(1)],arm,sw:lerp(pswing,swing,al),use:us==='drink'?'eat':us,useHand,draw:pl.useMax-pl.useT,ride:pl.ride?pl.ride.t||'mob':'',lm:s,cast:!!bob&&!bob.dead});GHOST=false;LK=0;if(pl.fire>0)drawFlames(x,y,z,1.3,2)}
 // ---------- shadow map ----------
 let shM=new Float32Array(16),shOn=false;
 function shadowPass(){const S=SUN,f=[-S[0],-S[1],-S[2]];let r=cross(f,[0,0,1]);const n=Math.hypot(...r);r=r.map(v=>v/n);const u=cross(r,f),R=opt.shR,D=180,dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],st=2*R/SHN,cr=Math.round(dot(r,CAM)/st)*st,cu=Math.round(dot(u,CAM)/st)*st,cf=dot(f,CAM);
@@ -97,8 +97,8 @@ function drawFrame(al,now){
   common(SP,sec);gl.uniform3fv(SP.u.camF,skyAx[0]);gl.uniform3fv(SP.u.camR,skyAx[1]);gl.uniform3fv(SP.u.camU,skyAx[2]);gl.uniform1f(SP.u.tanH,Math.tan(fv/2));gl.uniform1f(SP.u.aspect,asp);if(SP.u.moonP)gl.uniform1f(SP.u.moonP,fl(dayT/24000)%8);gl.bindVertexArray(skyVao);gl.drawArrays(gl.TRIANGLES,0,3);
   gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   gl.useProgram(P_.p);NAMES.length=0;const far=Math.min(96,RD*16)**2;
-  if(opt.blob){gl.depthMask(false);for(const m of mobs)if((m.p[0]-CAM[0])**2+(m.p[2]-CAM[2])**2<1600&&!m.dead)spotShadow(lerp(m.pp[0],m.p[0],al),lerp(m.pp[1],m.p[1],al),lerp(m.pp[2],m.p[2],al),m.w*1.25*(m.age<0?.5:1),.5);for(const e of ents)if((e.t==='item'||e.t==='xp')&&(e.p[0]-CAM[0])**2+(e.p[2]-CAM[2])**2<600)spotShadow(lerp(e.pp[0],e.p[0],al),lerp(e.pp[1],e.p[1],al),lerp(e.pp[2],e.p[2],al),.16,.6);if(third&&!title&&!pl.sleep)spotShadow(lerp(ppos[0],pos[0],al),lerp(ppos[1],pos[1],al),lerp(ppos[2],pos[2],al),.42,.5);flushDyn(P_);gl.depthMask(true)}
-  for(const m of mobs)if((m.p[0]-CAM[0])**2+(m.p[2]-CAM[2])**2<far&&seen(m.p,m.h+1))drawMob(m,al);drawEnts(al);drawSelf(al);flushDyn(P_);
+  if(opt.blob){gl.depthMask(false);for(const m of mobs)if((m.p[0]-CAM[0])**2+(m.p[2]-CAM[2])**2<1600&&!m.dead&&!mobFx(m,'invis'))spotShadow(lerp(m.pp[0],m.p[0],al),lerp(m.pp[1],m.p[1],al),lerp(m.pp[2],m.p[2],al),m.w*1.25*(m.age<0?.5:1),.5);for(const e of ents)if((e.t==='item'||e.t==='xp')&&(e.p[0]-CAM[0])**2+(e.p[2]-CAM[2])**2<600)spotShadow(lerp(e.pp[0],e.p[0],al),lerp(e.pp[1],e.p[1],al),lerp(e.pp[2],e.p[2],al),.16,.6);if(third&&!title&&!pl.sleep&&!pl.ef.invis&&!spec())spotShadow(lerp(ppos[0],pos[0],al),lerp(ppos[1],pos[1],al),lerp(ppos[2],pos[2],al),.42,.5);flushDyn(P_);gl.depthMask(true)}
+  for(const m of mobs)if((m.p[0]-CAM[0])**2+(m.p[2]-CAM[2])**2<far&&seen(m.p,m.h+1))drawMob(m,al);drawEnts(al);drawExtras(al);drawSelf(al);flushDyn(P_);
   drawTexts(mvp);gl.useProgram(P_.p);gl.depthMask(false);drawCracks(al);drawOutline();flushDyn(P_);gl.depthMask(true);if(underK===1)drawParts(al),flushDyn(P_);
   drawSections(P_,true);gl.depthMask(false);if(underK!==1)drawParts(al);if(underK<1)precip(sec);drawBolt();flushDyn(P_);gl.depthMask(true);
   drawHand(al);if(dyN){gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniform1f(U.shOn,0);flushDyn(P_,mul(persp(70*DEG,asp,.05,100),V))}

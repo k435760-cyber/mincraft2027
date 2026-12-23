@@ -1,5 +1,5 @@
 // ---------- Meshing: one 16 x 16 x 16 section at a time, from a copy with a one-block border ----------
-const PN=18,PA=PN*PN,PB=new Uint8Array(PN*PA),PM=new Uint8Array(PN*PA),PL=new Uint8Array(PN*PA),OF=[1,-1,PA,-PA,PN,-PN];
+const PN=18,PA=PN*PN,PB=new Uint16Array(PN*PA),PM=new Uint8Array(PN*PA),PL=new Uint8Array(PN*PA),OF=[1,-1,PA,-PA,PN,-PN];
 // per face and corner: the two side cells and the diagonal cell next to the cell in front of the face
 const CORN=FACES.map(f=>f.c.map(c=>{const ax=[0,1,2].filter(i=>f.d[i]===0),mk=(a,b)=>{const v=[0,0,0];if(a)v[ax[0]]=c[ax[0]]?1:-1;if(b)v[ax[1]]=c[ax[1]]?1:-1;return v[0]+v[2]*PN+v[1]*PA};return[mk(1,0),mk(0,1),mk(1,1)]}));
 const VBYTES=20,BUFQ=60000,OB=new ArrayBuffer(BUFQ*80),TB=new ArrayBuffer(16000*80);
@@ -40,16 +40,16 @@ function meshSec(c,s){
         for(let k=0;k<4;k++){const q=CR[k],a=n+q[0],e=n+q[1],d=n+q[2],oa=OPQ[PB[a]],oe=OPQ[PB[e]],od=OPQ[PB[d]];let ss=fs,sb=fb,cn=1;
           if(!oa){ss+=PL[a]>>4;sb+=PL[a]&15;cn++}if(!oe){ss+=PL[e]>>4;sb+=PL[e]&15;cn++}if(!od&&!(oa&&oe)){ss+=PL[d]>>4;sb+=PL[d]&15;cn++}
           aos[k]=oa&&oe?0:3-oa-oe-od;sl[k]=ss*17/cn|0;bl[k]=sb*17/cn|0}
-        const t=FT[k0*6+f],u0=(t%AW)*1024+1,v0=(t/AW|0)*1024+1,u1=u0+1022,v1=v0+1022,r=rot>>f&1,st=aos[0]+aos[2]+(sl[0]+sl[2]+bl[0]+bl[2])*.004>=aos[1]+aos[3]+(sl[1]+sl[3]+bl[1]+bl[3])*.004?0:1;
+        const t=FT[k0*6+f],u0=(t%AW)*1024+1,v0=(t/AW|0)*1024+1,u1=u0+1022,v1=v0+1022,r=rot>>f*2&3,st=aos[0]+aos[2]+(sl[0]+sl[2]+bl[0]+bl[2])*.004>=aos[1]+aos[3]+(sl[1]+sl[3]+bl[1]+bl[3])*.004?0:1;
         let o=O.n*40,cb=O.n*80;if(O.n>=O.max)continue;O.n++;const w=f|kind<<3,C=FACES[f].c;
         for(let kk=0;kk<4;kk++){const k=(kk+st)&3,cc=C[k];O.i[o]=(x+cc[0])*256;O.i[o+1]=(y+cc[1])*256;O.i[o+2]=(z+cc[2])*256;O.i[o+3]=w;
-          const uk=r?(k+1)&3:k;O.u[o+4]=uk===0||uk===3?u0:u1;O.u[o+5]=uk<2?v1:v0;const cc0=cb+12;O.c[cc0]=sl[k];O.c[cc0+1]=bl[k];O.c[cc0+2]=aos[k]*85;O.c[cc0+3]=0;O.c[cc0+4]=col[0];O.c[cc0+5]=col[1];O.c[cc0+6]=col[2];O.c[cc0+7]=255;o+=10;cb+=20}}
+          const uk=k+r&3;O.u[o+4]=uk===0||uk===3?u0:u1;O.u[o+5]=uk<2?v1:v0;const cc0=cb+12;O.c[cc0]=sl[k];O.c[cc0+1]=bl[k];O.c[cc0+2]=aos[k]*85;O.c[cc0+3]=0;O.c[cc0+4]=col[0];O.c[cc0+5]=col[1];O.c[cc0+6]=col[2];O.c[cc0+7]=255;o+=10;cb+=20}}
       continue}
     if(sh!==3){ // model
       let ex=0;if(EXN[B[b].sh]){pgI=i;ex=exOf(b,m,padG)}
-      const Q=modelOf(b,m,ex),own=PL[i],low=OPA[b]===15,O=OUT,sway=sh===1||sh===2,lit=EMIT[b]>9?1:0;let jx=0,jz=0;
-      if(sh===1&&(b===TALLGRASS||b===FERN||b===FLOWERS||b===FLOWER_Y||b===FLOWER_R)){const h=ih(c.cx*16+x,0,c.cz*16+z,3);jx=((h*16|0)-7.5)*6;jz=((h*256|0)%16-7.5)*6}
-      for(let q=0;q<Q.length;q+=25){const f=Q[q+21],cf=Q[q+22];let L=own;if(cf>=0){const n=i+OF[cf];if(OPQ[PB[n]])continue;L=PL[n]}else if(low)L=PL[i+PA];
+      const Q=modelOf(b,m,ex),own=PL[i],low=OPA[b]===15,O=KIND[b]===9?OUTT:OUT,sway=sh===1||sh===2,lit=EML[k0]>9?1:0;let jx=0,jz=0;
+      if(sh===1&&(b===TALLGRASS||b===FERN||b===FLOWERS||b===FLOWER_Y||b===FLOWER_R||b===DPLANT)){const h=ih(c.cx*16+x,0,c.cz*16+z,3);jx=((h*16|0)-7.5)*6;jz=((h*256|0)%16-7.5)*6}
+      for(let q=0;q<Q.length;q+=25){const f=Q[q+21],cf=Q[q+22];let L=own;if(cf>=0){const n=i+OF[cf];if(OPQ[PB[n]]||b===SLIMEB&&PB[n]===b)continue;L=PL[n]}else if(low)L=PL[i+PA];
         const kind=Q[q+23],col=tr(Q[q+24],cj),ls=(L>>4)*17,lb=lit?Math.max(220,(L&15)*17):(L&15)*17;if(O.n>=O.max)break;let o=O.n*40,cb=O.n*80;O.n++;
         for(let k=0;k<4;k++){const sw=kind===6&&(sway?k>1:1)?1:0;O.i[o]=x*256+Q[q+k*3]+jx;O.i[o+1]=y*256+Q[q+k*3+1];O.i[o+2]=z*256+Q[q+k*3+2]+jz;O.i[o+3]=f|kind<<3|sw<<7;O.u[o+4]=Q[q+12+k*2];O.u[o+5]=Q[q+13+k*2];
           const c0=cb+12;O.c[c0]=ls;O.c[c0+1]=lb;O.c[c0+2]=255;O.c[c0+3]=0;O.c[c0+4]=col[0];O.c[c0+5]=col[1];O.c[c0+6]=col[2];O.c[c0+7]=255;o+=10;cb+=20}}
