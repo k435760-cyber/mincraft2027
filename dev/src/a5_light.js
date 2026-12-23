@@ -82,6 +82,7 @@ function setBlock(x,y,z,b,m=0,q=0){
   if(b&&y>=c.maxY)c.maxY=Math.min(H-1,y+1);
   if(ob!==b){if(EMIT[ob])c.src.delete(i);if(EMIT[b])c.src.add(i);const s=y>>4;if(RTICK[ob]&&c.tick[s]>0&&c.tick[s]<255)c.tick[s]--;if(RTICK[b]&&c.tick[s]<255)c.tick[s]++}
   const oe=EML[ob<<8|om],ne=EML[b<<8|m];if(c.lit){if(OPA[ob]!==OPA[b]||oe!==ne)relight(x,y,z,ob,b,!!(q&2),oe,ne);else{win(c.cx,c.cz);touch(y<<12|((z&15)+16)<<6|((x&15)+16),!!(q&2))}}else mark(c,y>>4);
+  if(POI[ob]&&c.poi)c.poi.delete(i);if(POI[b]&&!(b===BED2&&m&4))(c.poi||(c.poi=new Set())).add(i);
   if(ob!==b)onReplaced(x,y,z,ob,om,b);if(OBS.size)obsSee(x,y,z);
   if(!(q&1))updateAround(x,y,z);
   return true}

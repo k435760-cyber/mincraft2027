@@ -41,6 +41,7 @@ function useItemMore(h,s){const id=s.id,k=bs(id);
   if(id===CARROD){const m=pl.ride;if(!m||m.k!=='pig'||m.boost>0)return false;m.boost=m.boostN=140+ri(841);const d=(s.d||0)+7;if(survival()&&d>=IT[CARROD].dur)turnInto(h,ROD);else wearHand(h,7);doSwing();return true}
   if(id===SPYGLASS){startUse(h,1200,'spy');sfx('spy',pos,.6);return true}
   if(id===BOTTLE){const r=rayBlock(eyePos(),dirOf(yaw,pitch),reachB(),1);if(!r||r.b!==WATER)return false;turnInto(h,POTION);sfx('fill',r.at);doSwing();return true}
+  if(k===XPB){const e=eyePos(),d=dirOf(yaw,pitch);shoot('potion',[e[0],e[1]-.1,e[2]],[d[0],d[1]+.2,d[2]],.7,1,{by:'me',k:0,xpb:1});sfx('throw',pos,.5);useUp(h);doSwing();return true}
   if(k===SPLASH){const e=eyePos(),d=dirOf(yaw,pitch);shoot('potion',[e[0],e[1]-.1,e[2]],[d[0],d[1]+.2,d[2]],.5,1,{by:'me',k:vr(id)});sfx('throw',pos,.5);useUp(h);doSwing();return true}
   if(k===POTION){startUse(h,32,'drink');return true}
   if(id===HONEYB){startUse(h,40,'drink');return true}if(id===DKELP){if(pl.food>=20&&!creative())return false;startUse(h,16,'eat');return true}}

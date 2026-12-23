@@ -11,7 +11,8 @@ function moveBox(e,dx,dy,dz,step=0){const p=e.p,w=e.w,b=[p[0]-w,p[1],p[2]-w,p[0]
   const L=boxesIn(b[0]+Math.min(dx,0)-.01,b[1]+Math.min(dy,0)-.01,b[2]+Math.min(dz,0)-.01,b[3]+Math.max(dx,0)+.01,b[4]+Math.max(dy,0)+step+.01,b[5]+Math.max(dz,0)+.01);
   let r=sweep(b,dx,dy,dz,L);const hx=Math.abs(r[0]-dx)>EPS,hz=Math.abs(r[2]-dz)>EPS;let gr=dy<0&&r[1]>dy+EPS;
   if(step&&(hx||hz)&&(e.ground||gr)){ // walk up small steps
-    const base=gr?r[1]:0,u=sweep(b,0,step,0,L),bb=u[3],s=sweep(bb,dx,0,dz,L),d=sweep(s[3],0,-step+Math.min(0,base),0,L);if(s[0]*s[0]+s[2]*s[2]>r[0]*r[0]+r[2]*r[2]+1e-9){const ny=d[3][1]-b[1];r=[s[0],ny,s[2],d[3]];gr=true;e.stepped=(e.stepped||0)+ny}}
+    // the full step first; under a low beam only as high as the beam allows
+    const base=gr?r[1]:0,wide=[Math.min(b[0],b[0]+dx),b[1],Math.min(b[2],b[2]+dz),Math.max(b[3],b[3]+dx),b[4],Math.max(b[5],b[5]+dz)],low=sweep(wide,0,step,0,L)[1];let ny=null;for(const st of low<step-EPS&&low>EPS?[step,low]:[step]){const u=sweep(b,0,st,0,L),s=sweep(u[3],dx,0,dz,L),d=sweep(s[3],0,-st+Math.min(0,base),0,L);if(s[0]*s[0]+s[2]*s[2]>r[0]*r[0]+r[2]*r[2]+1e-9){ny=d[3][1]-b[1];r=[s[0],ny,s[2],d[3]]}}if(ny!==null){gr=true;e.stepped=(e.stepped||0)+ny}}
   p[0]+=r[0];p[1]+=r[1];p[2]+=r[2];e.hitX=Math.abs(r[0]-dx)>EPS;e.hitZ=Math.abs(r[2]-dz)>EPS;e.hitY=Math.abs(r[1]-dy)>EPS&&!(step&&r[1]>dy&&gr&&dy>0);e.ground=gr;return r}
 // ---------- fluids around a box ----------
 const surf=(x,y,z,lava)=>{const b=get(x,y,z);if(lava?b!==LAVA:!WLOG[b])return 0;const u=get(x,y+1,z);if(lava?u===LAVA:WLOG[u])return 1;return b===WATER||lava?lvlH(metaAt(x,y,z)):8/9};

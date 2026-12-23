@@ -11,7 +11,7 @@ function machWake(x,y,z,b,m){machPut(x,y,z,AIR,0,b);if(b===OBSERVER&&m&8||b===DR
 function machChanged(x,y,z,b,m){switch(b){
   case COMPARATOR:if(compOut(x,y,z,m)!==m>>4)plan(x,y,z,b,2);break;
   case HOPPER:{const p=powered(x,y,z);if(p!==!!(m&8))setBlock(x,y,z,b,m^8,1);break}
-  case DISPENSER:case DROPPER:{const p=powered(x,y,z)||powered(x,y+1,z);if(p&&!(m&8)){setBlock(x,y,z,b,m|8,1);plan(x,y,z,b,4)}else if(!p&&m&8)setBlock(x,y,z,b,m&7,1);break}
+  case DISPENSER:case DROPPER:{const p=powered(x,y,z)||powered(x,y+1,z);if(p&&!(m&8)){setBlock(x,y,z,b,m|8,1);plan(x,y,z,b,4)}else if(!p&&m&8)setBlock(x,y,z,b,m&~8,1);break}
   case CBULB:{const p=powered(x,y,z);if(p!==!!(m&16)){setBlock(x,y,z,b,p?(m|16)^8:m&~16);if(p)sfx('click',mid(x,y,z),.4,{hi:m&8?.7:1.1})}break}
   case BELL:{const p=powered(x,y,z);if(p!==!!(m&16)){setBlock(x,y,z,b,m^16,1);if(p)ringBell(x,y,z)}break}
   case SPONGE:if(!(m&1))soak(x,y,z);break}}

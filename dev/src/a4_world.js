@@ -116,10 +116,10 @@ const inlandMin=(cx,cz,x,z)=>{let m=255;for(let dz=-3;dz<=3;dz+=3)for(let dx=-3;
 // is the ground at the top of this column still there after the caves were dug
 function groundOk(x,z){const cx=x>>4,cz=z>>4,h=height2(x,z);return !carved(caveGrid(cx,cz),x&15,h,z&15)&&ravine(x,z)<.05}
 const TREEOF={forest:[[.72,0],[1,1]],birch:[[.95,1],[1,0]],taiga:[[1,2]],staiga:[[1,2]],snowy:[[1,2]],plains:[[.9,0],[1,1]],savanna:[[.85,4],[1,0]],jungle:[[.55,5],[.72,15],[.86,0],[1,25]],swamp:[[1,10]],cherry:[[.92,3],[1,0]],meadow:[[.5,0],[1,1]],flower:[[.6,0],[1,1]]};
-function treesOf(cx,cz){const c=columns(cx,cz);if(c.t)return c.t;const L=[],r=rng(ih(cx,cz,31,seed)*4294967295),x0=cx*16,z0=cz*16;
+function treesOf(cx,cz){const c=columns(cx,cz);if(c.t)return c.t;const L=[],r=rng(ih(cx,cz,31,seed)*4294967295),x0=cx*16,z0=cz*16,near=plansNear(cx,cz);
   for(let k=0;k<13;k++){const x=r()*16|0,z=r()*16|0,b=BIO[c.b[z<<4|x]],p=r(),kind=r(),s=(r()*4294967295)>>>0;if(k>=Math.floor(b.tr)+(p<b.tr%1?1:0))continue;
     const h=c.h[z<<4|x];if(h<SEA||(h===SEA&&b.k!=='swamp')||h>SEA+46)continue;if(L.some(t=>Math.abs(t[0]-x0-x)+Math.abs(t[2]-z0-z)<3))continue;
-    if(!groundOk(x0+x,z0+z))continue;let ty=0;for(const[q,t]of TREEOF[b.k]||[[1,0]])if(kind<q){ty=t;break}if(ty===0&&p*7%1<.1&&b.k!=='plains')ty=20;L.push([x0+x,h,z0+z,ty,s])}
+    if(!groundOk(x0+x,z0+z))continue;let ty=0;for(const[q,t]of TREEOF[b.k]||[[1,0]])if(kind<q){ty=t;break}if(ty===0&&p*7%1<.1&&b.k!=='plains')ty=20;if(near.length&&!near.every(P=>treeFree(P,x0+x,z0+z,ty)))continue;L.push([x0+x,h,z0+z,ty,s])}
   return c.t=L}
 // tree shapes; type 0-5 = the six woods, 10 swamp oak, 15 giant jungle tree, 20 big oak, 25 bush; put(x,y,z,block,meta)
 function growTree(ty,x,y,z,s,put){const r=rng(s||7),w=ty%5===0&&ty>5?(ty===15||ty===25?5:0):ty,L=(X,Y,Z)=>put(X,Y,Z,LEAVES,w),T=(X,Y,Z,a=0)=>put(X,Y,Z,LOG,w|a<<3);
@@ -213,15 +213,15 @@ function gen2(cx,cz,b,w){
   // glowing clusters hang from the ceilings of deep caverns
   for(let k=0;k<6;k++){const x=1+(r()*14|0),z=1+(r()*14|0),y=11+(r()*18|0),i=at(x,y,z);if(b[i]===AIR&&b[i-256]===AIR&&b[i-512]===AIR&&(b[i+256]===STONE||b[i+256]===DEEPSLATE)&&hm[z<<4|x]>y+6&&r()<.5){b[i]=GLOWSTONE;for(let j=0;j<5;j++){const o=[1,-1,16,-16,-256][r()*5|0];if(b[i+o]===AIR)b[i+o]=GLOWSTONE}}}
   return{maxY,bio:bi,post}}
-function initNoise(){if(GEN===1)initG1();else initG2();colCache.clear()}
+function initNoise(){if(GEN===1)initG1();else initG2();colCache.clear();PLANS.clear()}
 const heightAt=(x,z)=>GEN===1?height1(x,z):height2(x,z);
 function biomeAt(x,z){x=clamp(fl(x),0,W-1);z=clamp(fl(z),0,W-1);const c=chunkAt(x,z);if(c)return BIO[c.bio[(z&15)<<4|x&15]];
   if(GEN>1)return BIO[biome2(x,z)];const h=height1(x,z);return BIO[h<SEA?BI.ocean:desert1(x,z)?BI.desert:cold1(x,z)?BI.snowy:BI.plains]}
 // is it cold enough for snow at this height
 const snowsAt=(x,y,z)=>{const t=biomeAt(x,z).t;return t-(y>SEA+16?(y-SEA-16)*.006:0)<.15};
 function genChunk(cx,cz){
-  const b=new Uint16Array(CV),w=new Uint8Array(CV),r=GEN===1?gen1(cx,cz,b,w):gen2(cx,cz,b,w);if(GEN>2)nature(cx,cz,b,w,r);
-  const c={cx,cz,k:ckey(cx,cz),b,w,l:new Uint8Array(CV),lit:false,src:new Set(),tick:new Uint8Array(8),bio:r.bio,maxY:Math.min(H-1,r.maxY+1),dirty:0,m:new Array(8).fill(null),shown:0,col:null,post:r.post||[]};
+  const b=new Uint16Array(CV),w=new Uint8Array(CV),r=GEN===1?gen1(cx,cz,b,w):gen2(cx,cz,b,w);if(GEN>2)nature(cx,cz,b,w,r);if(GEN>3)structs(cx,cz,b,w,r);
+  const c={cx,cz,k:ckey(cx,cz),b,w,l:new Uint8Array(CV),lit:false,src:new Set(),tick:new Uint8Array(8),bio:r.bio,maxY:Math.min(H-1,r.maxY+1),dirty:0,m:new Array(8).fill(null),shown:0,col:null,post:r.post||[],mw:r.mw};
   const md=mods.get(c.k);if(md)for(const[i,v]of md){b[i]=v&511;w[i]=v>>9;if((v&511)&&(i>>8)>=c.maxY)c.maxY=Math.min(H-1,(i>>8)+1)}
-  const top=(c.maxY+1)<<8;for(let i=0;i<top;i++){const v=b[i];if(EMIT[v])c.src.add(i);if(RTICK[v]&&c.tick[i>>12]<255)c.tick[i>>12]++;if(v===SPAWNER)(c.sp||(c.sp=[])).push(i);else if(v===HIVE)(c.hv||(c.hv=[])).push(i)}
+  const top=(c.maxY+1)<<8;for(let i=0;i<top;i++){const v=b[i];if(EMIT[v])c.src.add(i);if(RTICK[v]&&c.tick[i>>12]<255)c.tick[i>>12]++;if(v===SPAWNER)(c.sp||(c.sp=[])).push(i);else if(POI[v]&&!(v===BED2&&w[i]&4))(c.poi||(c.poi=new Set())).add(i);else if(v===HIVE)(c.hv||(c.hv=[])).push(i)}
   return c}

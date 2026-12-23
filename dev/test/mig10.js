@@ -1,4 +1,4 @@
-// a world of the last released version (v10) is played, saved, and then opened by the new one on the same address
+// a world of version 10 is played, saved, and then opened by the new one on the same address
 const {site,D}=require('./lib.js');const OLD=process.env.V10_PAGE||D+'v10.html';
 (async()=>{const S=await site({'/old.html':OLD,'/new.html':D+'test.html'}),errs=S.errs;let bad=0,all=0;const ok=(n,v,x)=>{all++;const p=typeof x==='function'?!!x(v):JSON.stringify(v)===JSON.stringify(x);if(!p)bad++;console.log((p?'  ok  ':'FAIL  ')+n+': '+JSON.stringify(v).slice(0,400)+(p?'':'   expected '+(typeof x==='function'?x.toString():JSON.stringify(x)).slice(0,400)))};
 const p=await S.page('/old.html'),e=s=>p.evaluate(s=>window.__e(s),s);await p.waitForFunction(()=>window.__e&&window.__e('$("load").hidden'),null,{timeout:60000});await p.click('text=새 세계');await p.fill('.form input >> nth=0','열 번째');await p.fill('.form input >> nth=1','4711');await p.click('.card .go');await p.waitForFunction(()=>!window.__e('loading')&&!window.__e('title'),null,{timeout:60000});await p.waitForTimeout(500);

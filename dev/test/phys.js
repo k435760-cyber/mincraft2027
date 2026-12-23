@@ -40,4 +40,5 @@ ok('cannot sprint with 6 food',await e(`(()=>{$p(0,1,20);pl.food=6;pl.sat=0;keys
 ok('sprint costs .1 a block',await e(`(()=>{$p(0,1,22);keys.add('KeyW');keys.add('ControlLeft');$t(40);pl.exh=0;const a=pos[2];$t(40);return +(pl.exh/(a-pos[2])).toFixed(3)})()`),.1,.002);
 // creative flight
 ok('flight m/s, fast flight m/s',await e(`(()=>{MODE=1;$p(0,3,22);pl.fly=true;pl.ground=false;keys.add('KeyW');let a;$t(60,i=>{if(i===39)a=pos[2]});const v=a-pos[2];$p(0,3,22);pl.fly=true;pl.ground=false;keys.add('KeyW');keys.add('ControlLeft');$t(50,i=>{if(i===39)a=pos[2]});const w=(a-pos[2])*2;MODE=0;$p();return [+v.toFixed(2),+w.toFixed(2)]})()`),v=>Math.abs(v[0]-10.9)<.3&&Math.abs(v[1]-21.8)<.6);
+ok('from a path through a doorway two high',await e(`(()=>{clr=null;for(let x=-2;x<3;x++)for(let y=1;y<4;y++)$s(x,y,-3,x||y>2?STONE:AIR);for(let z=-2;z<5;z++)$s(0,0,z,PATH);$p(0,1,2);keys.add('KeyW');$t(40);const z=pos[2]-$o[2];$p();for(let z=-2;z<5;z++)$s(0,0,z,STONE);for(let x=-2;x<3;x++)for(let y=1;y<4;y++)$s(x,y,-3,AIR);return +z.toFixed(1)})()`.replace('clr=null;','')),v=>v<-3.5);
 await g.end()})().catch(e=>{console.log('CRASH',e.message.slice(0,1500));process.exit(1)});

@@ -2,7 +2,7 @@
 function tick(){tickN++;inputTick();camTick();actTick();
   playerTick();healthTick();sleepTick();handTick();
   for(let i=0;i<mobs.length;i++)mobTick(mobs[i]);entTick();if(pl.ride)for(const i of[0,1,2])pos[i]=pl.ride.p[i]+(i===1?seatY(pl.ride):0);for(const e of ents)if(e.stuck&&e.pick)arrowPick(e);
-  partTick();worldTick();skyTick();spawnTick();rainTick();nearTick();discTick();settle();if(awaitGround)groundReady();else if(later.length)placeLater();
+  partTick();worldTick();skyTick();spawnTick();travelTick();rainTick();nearTick();discTick();settle();if(awaitGround)groundReady();else if(later.length)placeLater();
   uiTick();hudTick();lineTick();atkTick();efTick();goalTick();
   if(tickN%10===0){musicTick();touchState();const s=pl.sleep>0;$('wake').hidden=!s||!touchMode}
   $('dark').style.opacity=pl.sleep?Math.min(.94,pl.sleep/90):0}
