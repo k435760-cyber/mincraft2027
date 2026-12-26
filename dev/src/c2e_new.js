@@ -2,7 +2,7 @@
 const loomS=[null,null,null],cartoS=[null,null];Object.assign(TITLES,{loom:'베틀',carto:'지도 제작대'});
 function loomOut(){const[b,d]=loomS;if(!b||!d||ui.pat==null||ui.pat<0||(b.pt||[]).length>=6)return null;return{...b,n:1,pt:[...(b.pt||[]),[ui.pat,vr(d.id)]]}}
 const loomList=()=>{const p=loomS[2];return p?[NFREE+vr(p.id)]:Array.from({length:NFREE},(_,i)=>i)};
-function cartoOut(){const[a,b]=cartoS;if(!a||!b||a.id!==MAP||!a.mp||a.zo)return null;const m=MAPS.get(a.mp);if(!m)return null;if(b.id===PAPER)return m.s<4&&!m.lk?{id:MAP,n:1,mp:a.mp,zo:1}:null;if(b.id===EMAP)return{...a,n:2};if(b.id===PANE)return m.lk?null:{id:MAP,n:1,mp:a.mp,zo:2};return null}
+function cartoOut(){const[a,b]=cartoS;if(!a||!b||a.id!==MAP||!a.mp||a.zo)return null;const m=MAPS.get(a.mp);if(!m)return null;if(b.id===PAPER)return m.s<4&&!m.lk?{...a,n:1,zo:1}:null;if(b.id===EMAP)return{...a,n:2};if(b.id===PANE)return m.lk?null:{...a,n:1,zo:2};return null}
 Object.assign(MOREUI,{
   loom(){const row=(c,p=ptop)=>mkEl('div',c,p),c=row('fcol');ui.pat=-1;ui.loomK='';addSlot(mkS(loomS,0,'lm',{ok:q=>bs(q.id)===BANNER}),c,'gban');addSlot(mkS(loomS,1,'lm',{ok:q=>bs(q.id)===DYE}),c,'gdye');addSlot(mkS(loomS,2,'lm',{ok:q=>bs(q.id)===PATN}),c,'gpat');ui.loomL=row('culist scroll');const e=row('fcol');ui.flagV=mkEl('canvas','flagv',e);ui.flagV.width=20;ui.flagV.height=40;
     addSlot({out:1,z:'res',get:loomOut,take:()=>{loomS[0]=lessOne(loomS[0]);loomS[1]=lessOne(loomS[1]);sfx('loom',pos,.7);adv('banner')}},e,'big')},

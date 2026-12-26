@@ -35,7 +35,7 @@ function itemMeta(id){const b=bs(id),v=vr(id);switch(b){case SLAB_S:case SLAB_P:
 const itemVar=(b,m)=>B[b].iv?B[b].iv(m):0;
 const tintOf=id=>{const b=bs(id),v=vr(id);if(b===DYE||b===BANNER)return 6+v;if(b===BUNDLE)return 6+(v?v-1:12);if(IT[b]&&IT[b].tint)return IT[b].tint(v);if(b===SPAWNEGG)return 46+v;if(isBlk(id))return TI[b<<8|itemMeta(id)];return 0};
 const PLANTSOIL=b=>b===GRASS||b===DIRT||b===FARMLAND||b===SNOWGRASS||b===PODZOL||b===COARSE||b===MUD;
-const fullSolid=b=>FULLC[b]===1&&b!==LEAVES&&b!==ICE&&b!==FROSTED&&b!==GLASS&&b!==STAINED&&b!==TGLASS&&b!==CGRATE&&b!==SLIMEB||b===SPAWNER; // can hold torches and the like
+const fullSolid=b=>FULLC[b]===1&&b!==LEAVES&&b!==ICE&&b!==FROSTED&&b!==GLASS&&b!==STAINED&&b!==TGLASS&&b!==CGRATE&&b!==SLIMEB||b===SPAWNER||b===MUD; // can hold torches and the like
 const holdsTorch=b=>FULLC[b]===1&&b!==LEAVES||b===MUD;
 const fuelOf=id=>{const b=bs(id);if(IT[b])return IT[b].fuel||0;switch(b){case LOG:case PLANKS:case TABLE:case CHEST:case BARREL:case BOOKSHELF:case CHSHELF:case WSHELF:case LADDER:case FENCE:case GATE:case TRAPDOOR:case STAIRS_W:case NOTE:case COMPOSTER:case WOODB:case STRIPPED:case STRIPWOOD:case LECTERN:case JUKEBOX:case LOOM:case CARTO:case FLETCH:case SMITH:case DAYSENS:case WPLATE:return 15;case WBUTTON:return 5;case BAMBOO:return 2.5;case KELPB:return 200;case SLAB_P:return 7.5;case DOOR:case SIGN:case BANNER:return 10;case SAPLING:case WOOL:return 5;case CARPET:return 3.35;case MINERAL:return vr(id)===0?800:0;default:return 0}};
 // ---------- mining rules ----------

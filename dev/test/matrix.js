@@ -1,6 +1,6 @@
 // every thing used on every block: node matrix.js PART PARTS [creative]
 const {open}=require('./lib.js');const part=+process.argv[2]||0,parts=+process.argv[3]||4,cr=process.argv[4]==='creative';(async()=>{const g=await open({ctx:{viewport:{width:420,height:300}}}),{e,ok}=g;await g.start({mode:cr?1:0,diff:2,seed:771});await g.arena(7);
-const r=JSON.parse(await e(`(()=>{const R=rng(${part}*77+5),pick=a=>a[R()*a.length|0];dayT=6000;const items=Object.keys(IT).map(Number).filter(i=>IT[i].name),blk=[];for(let b=1;b<256;b++)if(B[b]&&B[b].name&&!LIQ[b])blk.push(b);blk.push(WATER,LAVA);
+const r=JSON.parse(await e(`(()=>{const R=rng(${part}*77+5),pick=a=>a[R()*a.length|0];dayT=6000;const items=Object.keys(IT).map(Number).filter(i=>IT[i].name),blk=[];for(let b=1;b<B.length;b++)if(B[b]&&B[b].name&&!LIQ[b])blk.push(b);blk.push(WATER,LAVA);
 const things=[...new Set([...items,...blk.filter(b=>B[b].name&&!LIQ[b]&&bs(itemOfB(b,0)||0)===b)])];const mine_=blk.filter((_,i)=>i%${parts}===${part});const bad={},ex={};let n=0,acted=0;const fault=(w,x)=>{bad[w]=(bad[w]||0)+1;if(bad[w]<=25)(ex[w]=ex[w]||[]).push(String(x).slice(0,300))};
 const VAR=id=>info(id)&&info(id).vn?info(id).vn.length:1,nm=id=>nameOf(id)+'('+id+')';
 // the place is a small room: floor, the block, air around
@@ -18,7 +18,7 @@ for(const b of mine_){const V=VAR(b)>1?R()*VAR(b)|0:0;for(const id0 of things){i
   try{findAim();useTick(true,true);for(let i=0;i<2;i++)tick();useTick(false)}catch(x){threw=true;fault('throws '+x.message.slice(0,80),nm(id)+' on '+nm(b)+' '+(x.stack||'').split(String.fromCharCode(10)).slice(1,4).map(l=>l.trim().slice(0,60)).join('<'))}
   if(threw){clean();continue}
   const s=inv[0],cnt=countOf(id)+arm.filter(q=>q&&q.id===id).length,ch=hash()!==h0,did=ch||ents.length!==e0||mobs.length!==m0||pl.food!==food0||ui.open||scr||pl.useT>0||pl.ride||Object.keys(pl.ef).length;if(did)acted++;
-  if(!${cr}&&cnt<n0&&!did&&!tiles.has(gk($o[0],$o[1]+1,$o[2]-2))&&!GONE.has(bs(id))&&!kept(id)&&who()===w0&&b!==COMPOSTER&&!inv.some((q,i)=>i&&q||q&&i===0&&q.id!==id))fault('used up for nothing',nm(id)+' on '+nm(b)+' '+n0+'->'+cnt+' '+JSON.stringify(inv.filter(Boolean)));
+  if(!${cr}&&cnt<n0&&!did&&!tiles.has(gk($o[0],$o[1]+1,$o[2]-2))&&!GONE.has(bs(id))&&!(bs(id)===SNOWLAYER&&(lightAt($o[0],$o[1]+1,$o[2]-1)&15)>11)&&!kept(id)&&who()===w0&&b!==COMPOSTER&&!inv.some((q,i)=>i&&q||q&&i===0&&q.id!==id))fault('used up for nothing',nm(id)+' on '+nm(b)+' '+n0+'->'+cnt+' '+JSON.stringify(inv.filter(Boolean)));
   if(!${cr}&&cnt>n0)fault('more than before',nm(id)+' on '+nm(b)+' '+n0+'->'+cnt);if(${cr}&&s&&s.id===id&&s.n<n0)fault('used up in creative',nm(id)+' on '+nm(b));
   if(!${cr}&&ch&&isBlk(id)&&bs(id)!==STONE&&cnt===n0&&!ui.open){const L=[];for(let y=0;y<=3;y++)for(let z=-3;z<=1;z++)for(let x=-2;x<=2;x++)if($b(x,y,z)===bs(id)&&!(x===0&&y===1&&z===-2))L.push([x,y,z]);if(L.length&&b!==bs(id)&&(b!==GRASS&&b!==DIRT))fault('laid for nothing',nm(id)+' on '+nm(b)+' '+JSON.stringify(L))}
   for(const q of[...inv,off[0]])if(q&&(!(q.n>0)||q.n>maxStack(q.id)||!Number.isInteger(q.n)||!nameOf(q.id)||nameOf(q.id)==='undefined'))fault('broken stack',nm(id)+' on '+nm(b)+' '+JSON.stringify(q));

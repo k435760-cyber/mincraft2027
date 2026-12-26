@@ -16,10 +16,10 @@ let paintKeys=()=>{};
 SCR.keys=()=>{const F=el('div.opts.scroll',{}),B=[];for(const[a,t]of BIND){if(!t){F.append(el('h3',{},a));continue}const b=btn('',()=>{bindFor=bindFor===a?'':a;paintKeys()},'small',{id:'k_'+a});B.push([a,b]);F.append(el('div.o',{},el('span',{},t),b))}
   paintKeys=()=>{const N={};for(const[a]of B)N[keyFor(a)]=(N[keyFor(a)]||0)+1;for(const[a,b]of B){const k=keyFor(a);b.textContent=bindFor===a?'키를 누르세요…':keyName(k);b.classList.toggle('on',bindFor===a);b.classList.toggle('clash',bindFor!==a&&!!k&&N[k]>1)}};paintKeys();
   return card('키 바꾸기',el('p.dim',{},'바꿀 칸을 누르고 새 키나 마우스 버튼을 누르세요. Esc를 누르면 그 칸을 비워요. 겹치는 키는 빨갛게 보여요.'),F,row(btn('처음 값으로',()=>{opt.keys={};bindFor='';mapKeys();saveOpt();paintKeys()},'plain'),btn('완료',()=>{bindFor='';back()},'go')))};
-let eatClick=false; // the press that chose a mouse button must not press the button under it as well
+let eatClick=false,sideB=false; // the press that chose a mouse button must not press the button under it as well
 // waiting for a key: caught before anything else sees it
 addEventListener('keydown',e=>{if(!bindFor)return;e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)bindKey(e.code==='Escape'?'':e.code)},true);
-addEventListener('mousedown',e=>{eatClick=false;if(!bindFor)return;e.preventDefault();e.stopImmediatePropagation();eatClick=true;bindKey('Mouse'+e.button)},true);
+addEventListener('mousedown',e=>{eatClick=false;sideB=e.button>2&&(!!bindFor||playing());if(!bindFor)return;e.preventDefault();e.stopImmediatePropagation();eatClick=true;bindKey('Mouse'+e.button)},true);
 addEventListener('click',e=>{if(eatClick){eatClick=false;e.preventDefault();e.stopImmediatePropagation()}},true);
 // ---------- the whole screen ----------
 const fullEl=()=>document.fullscreenElement||document.webkitFullscreenElement||null,canFull=()=>!!(document.fullscreenEnabled||document.webkitFullscreenEnabled);

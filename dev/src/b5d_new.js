@@ -1,5 +1,5 @@
 // ---------- What the newest blocks do ----------
-Object.assign(BOXN,{[CHSHELF]:6,[DPOT]:1,[WSHELF]:3,[LECTERN]:1});Object.assign(KEEPT,{[CCHEST]:4,[CHSHELF]:16,[DPOT]:17,[WSHELF]:18,[BANNER]:19,[PAINT]:20});for(const b of[BANNER,PAINT,CLANT])SUPP.add(b);Object.assign(CUSH,{[CBARS]:0,[CCHAIN]:2,[CLANT]:1,[CCHEST]:5});PIMM.add(LODE);
+Object.assign(BOXN,{[CHSHELF]:6,[DPOT]:1,[WSHELF]:3,[LECTERN]:1});Object.assign(KEEPT,{[ENCHTABLE]:21,[CCHEST]:4,[CHSHELF]:16,[DPOT]:17,[WSHELF]:18,[BANNER]:19,[PAINT]:20});for(const b of[BANNER,PAINT,CLANT])SUPP.add(b);Object.assign(CUSH,{[CBARS]:0,[CCHAIN]:2,[CLANT]:1,[CCHEST]:5});PIMM.add(LODE);
 const isChest=b=>b===CHEST||b===CCHEST,isBookish=id=>id===BOOK||id===EBOOK||id===WBOOK||id===SBOOK;
 // where on the front of a block (facing f) the hand points: from the left 0..1, from below 0..1
 function onFront(a,f){if(!a||a.f!==F2D[f])return null;const x=a.at[0]-a.p[0],y=a.at[1]-a.p[1],z=a.at[2]-a.p[2],r=F4[CCW4[f]];const u=r[0]?(r[0]>0?x:1-x):r[1]>0?z:1-z;return[clamp(u,0,.999),clamp(y,0,.999)]}
@@ -57,11 +57,11 @@ function brushTick(used,s){if(!aim||aim.b!==SUSP){if(aim&&used%10===5){sfx('brus
 const mkStand=(p,y,L)=>mkE('stand',p,[0,0,0],.25,1.975,{yaw:y,pyaw:y,arm:L||[null,null,null,null],hand:null});
 function standTick(e){e.v[1]-=.08;moveBox(e,e.v[0],e.v[1],e.v[2]);const k=e.ground?.55:.9;e.v[0]*=k;e.v[2]*=k;e.v[1]*=.98;if(e.ground)e.v[1]=0;if(e.wob>0)e.wob--}
 function useStand(e,h){if(h)return false;const s=held(0),o=eyePos(),d=dirOf(yaw,pitch),q=rayBox(o,d,entBox(e),9);const hy=q?o[1]+d[1]*q[0]-e.p[1]:1;const t=s&&IT[s.id];
-  if(t&&t.armor!==undefined&&s.id!==undefined){const i=t.armor,old=e.arm[i];e.arm[i]={...s,n:1};if(s.n>1){useUp(0);if(old)handBack(old)}else setHeld(0,old);sfx('equip',e.p);worldTouched=true;return true}
+  if(t&&t.armor!==undefined&&s.id!==undefined){const i=t.armor,old=e.arm[i];e.arm[i]={...s,n:1};if(s.n>1||creative()&&!old){useUp(0);if(old)handBack(old)}else setHeld(0,old);sfx('equip',e.p);worldTouched=true;return true}
   if(!s){let i=hy>1.55?0:hy>.95?1:hy>.45?2:3;if(!e.arm[i])i=[0,1,2,3].find(j=>e.arm[j])??-1;if(i>=0){setHeld(0,e.arm[i]);e.arm[i]=null;sfx('equip',e.p);worldTouched=true;return true}if(e.hand){setHeld(0,e.hand);e.hand=null;worldTouched=true;return true}return false}
   if(isBlk(s.id)&&!pl.sneak)return false;if(!e.hand&&pl.sneak){e.hand={...s,n:1};useUp(0);worldTouched=true;sfx('equip',e.p);return true}return false}
 function hitStand(e){if(creative()||tickN-(e.hitT??-99)<9){breakStand(e);return}e.hitT=tickN;e.wob=8;sfx('hit',e.p,.5)}
-function breakStand(e){if(e.dead)return;e.dead=true;const p=[e.p[0],e.p[1]+.8,e.p[2]];for(const s of[...e.arm,e.hand])if(s)spawnItem(s,p);if(survival()&&!rules.noDrops)spawnItem(mk(ASTAND),p);blockSound('break',PLANKS,p);for(let i=0;i<16;i++)crumb(PLANKS,0,p[0]+rr(-.2,.2),p[1]+rr(-.7,.7),p[2]+rr(-.2,.2),rr(-.05,.05),rr(0,.1),rr(-.05,.05),16)}
+function breakStand(e){if(e.dead)return;e.dead=true;const p=[e.p[0],e.p[1]+.8,e.p[2]];for(const s of[...e.arm,e.hand])if(s)spawnItem(s,p);if(survival()&&!rules.noDrops)spawnItem(bear(mk(ASTAND),e.tag),p);blockSound('break',PLANKS,p);for(let i=0;i<16;i++)crumb(PLANKS,0,p[0]+rr(-.2,.2),p[1]+rr(-.7,.7),p[2]+rr(-.2,.2),rr(-.05,.05),rr(0,.1),rr(-.05,.05),16)}
 // ---------- fireworks ----------
 function launch(p,s,o={}){const e=mkE('rocket',p,o.v||[rr(-.002,.002),.05,rr(-.002,.002)],.125,.25,{fx:s.fx||null,life:10*((s.fl||1)+1)+ri(6)+ri(7),str:!!o.v,by:o.by||'me',hs:null});sfx('launch',p,.9);return e}
 function rocketTick(e){if(!e.str){e.v[0]*=1.15;e.v[2]*=1.15;e.v[1]+=.04}const sp=Math.hypot(...e.v),d=e.v.map(v=>v/(sp||1));e.dir=d;const hit=rayBlock(e.p,d,sp,2);let who=null,best=hit?hit.t:sp;if(e.str)for(const m of mobs){if(m.dead)continue;const r=rayBox(e.p,d,entBox(m,.3),best);if(r&&r[0]<=best){best=r[0];who=m}}
@@ -81,8 +81,8 @@ function bloom(P,f,i=0){const c=()=>{const q=DYES[f.c[ri(f.c.length)]].c;return[
 const crossTime=s=>Math.max(1,25-5*(s&&s.e&&s.e.quick||0));
 // what goes on the string: a rocket in the other hand, or an arrow from the bag
 function crossAmmo(){for(const h of[1,0])if(held(h)&&held(h).id===ROCKET)return h;return creative()||countOf(ARROW)?-1:-2}
-function crossLoad(h){const s=held(h),q=crossAmmo();if(q===-2)return;let ld;if(q>=0){const r=held(q);ld={r:1,fl:r.fl||1};if(r.fx)ld.fx=r.fx;useUp(q)}else{ld={a:1};if(!creative())takeOne(ARROW)}s.ld=ld;hudDirty=true;sfx('crossload',pos,.9);buzz(12)}
-function crossFire(h){const s=held(h),ld=s.ld,E=s.e||{},e=eyePos();delete s.ld;hudDirty=true;const N=E.multi?[0,-10,10]:[0];for(const a of N){const Y=yaw+a*DEG,d=dirOf(Y,pitch),p=[e[0]+d[0]*.2,e[1]-.12+d[1]*.2,e[2]+d[2]*.2];if(ld.r)launch(p,ld,{v:d.map(v=>v*1.6)});else shoot('arrow',p,d,3.15,1,{dmg:2,crit:true,by:'me',pick:!a&&!creative(),prc:E.pierce||0,cb:1})}
+function crossLoad(h){const s=held(h),q=crossAmmo();if(q===-2)return;let ld;if(q>=0){const r=held(q);ld={r:1,fl:r.fl||1};if(r.fx)ld.fx=r.fx;useUp(q)}else{ld={a:1};if(!creative())bear(ld,(takeOne(ARROW)||{}).nm)}s.ld=ld;hudDirty=true;sfx('crossload',pos,.9);buzz(12)}
+function crossFire(h){const s=held(h),ld=s.ld,E=s.e||{},e=eyePos();delete s.ld;hudDirty=true;const N=E.multi?[0,-10,10]:[0];for(const a of N){const Y=yaw+a*DEG,d=dirOf(Y,pitch),p=[e[0]+d[0]*.2,e[1]-.12+d[1]*.2,e[2]+d[2]*.2];if(ld.r)launch(p,ld,{v:d.map(v=>v*1.6)});else shoot('arrow',p,d,3.15,1,{dmg:2,crit:true,by:'me',pick:!a&&!creative(),prc:E.pierce||0,cb:1,tag:ld.nm})}
   sfx('crossfire',pos,1);buzz(20);wearHand(h,ld.r?3:N.length);stats.shots=(stats.shots||0)+1;adv('crossbow');armP-=.12}
 // ---------- spears ----------
 const spearT=()=>{const s=held(0);return s&&isSpear(s.id)?IT[s.id]:null},SPM=[.7,.82,.82,.95,.7,1.075];
@@ -108,11 +108,11 @@ function useItemNew(h,s){const id=s.id,k=bs(id);
   if(k===BUNDLE){if(!s.c||!s.c.length)return false;const c=s.c.slice(),o=c.pop();setHeld(h,bundled(s,c));throwOut(o);sfx('bundleout',pos,.6);doSwing();return true}
   if(id===WBOOK||id===SBOOK){openBook(s,{h});return true}if(id===EMAP){const m=newMap(0,pos[0],pos[2]);useUp(h);const o={id:MAP,n:1,mp:m};if(!held(h))setHeld(h,o);else handBack(o);sfx('book',pos,.7);adv('map');return true}}
 function useOnNew(h,s,a){const[x,y,z]=a.p,b=a.b,id=s.id,c=mid(x,y,z);
-  if(id===COMPASS&&b===LODE){const o={id:COMPASS,n:1,lo:[x,y,z]};if(s.n>1){useUp(h);handBack(o)}else setHeld(h,o);sfx('lode',c,.8);adv('lode');return true}
+  if(id===COMPASS&&b===LODE){const o={...s,n:1,lo:[x,y,z]};if(s.n>1){useUp(h);handBack(o)}else setHeld(h,o);sfx('lode',c,.8);adv('lode');return true}
   if(id===BUCKET&&b===PSNOW){setBlock(x,y,z,AIR,0,2);blockSound('break',SNOWBLOCK,c);turnInto(h,PSBUCKET);return true}if(id===BRUSH||isSpear(id)||id===CROSSBOW)return useItemNew(h,s);
   const nn=a.n||DIRS[a.f];let X=x,Y=y,Z=z;if(!(REPL[b]===1&&b!==AIR)){X+=nn[0];Y+=nn[1];Z+=nn[2]}
   if(id===PSBUCKET){if(Y<1||Y>=H||!REPL[get(X,Y,Z)])return false;setBlock(X,Y,Z,PSNOW,0,2);sfx('place',c,.9,{b:SNOWBLOCK});if(!creative())turnInto(h,BUCKET);return true}
-  if(id===ASTAND){if(a.f===3||!isFree(X+.5,Y+.001,Z+.5,.25,1.97)||ents.some(e=>e.t==='stand'&&!e.dead&&Math.abs(e.p[0]-X-.5)<.5&&Math.abs(e.p[2]-Z-.5)<.5&&Math.abs(e.p[1]-Y)<1.9))return false;mkStand([X+.5,Y,Z+.5],Math.round((yaw+Math.PI)/(Math.PI/4))*Math.PI/4);useUp(h);sfx('place',c,.8,{b:PLANKS});worldTouched=true;adv('stand');return true}
+  if(id===ASTAND){if(a.f===3||!isFree(X+.5,Y+.001,Z+.5,.25,1.97)||ents.some(e=>e.t==='stand'&&!e.dead&&Math.abs(e.p[0]-X-.5)<.5&&Math.abs(e.p[2]-Z-.5)<.5&&Math.abs(e.p[1]-Y)<1.9))return false;mkStand([X+.5,Y,Z+.5],Math.round((yaw+Math.PI)/(Math.PI/4))*Math.PI/4).tag=held(h).nm;useUp(h);sfx('place',c,.8,{b:PLANKS});worldTouched=true;adv('stand');return true}
   if(id===ROCKET){const n=a.n;launch([a.at[0]+n[0]*.15,a.at[1]+n[1]*.15,a.at[2]+n[2]*.15],s);useUp(h);return true}}
 // ---------- a bundle holds as much as one stack ----------
 const weightOf=s=>s?bs(s.id)===BUNDLE?4+bundleW(s):64/maxStack(s.id):0,bundleW=s=>(s.c||[]).reduce((a,q)=>a+weightOf(q)*q.n,0),bundled=(s,c)=>{const o={...s};if(c.length)o.c=c;else delete o.c;return o};

@@ -1,5 +1,5 @@
 // ---------- The newest land: loose snow on the peaks, old places half buried in the ground ----------
-const NEWGEN=5;
+const NEWGEN=6; // 6: villages have their hay, stalls and gardens
 function newland(cx,cz,b,w,R){const x0=cx*16,z0=cz*16,C=columns(cx,cz),hm=C.h,bi=C.b,at=(x,y,z)=>(y<<8)|(z<<4)|x,r=rng(ih(cx,cz,97,seed)*4294967295);
   // patches of loose snow, two or three deep
   for(let z=0;z<16;z++)for(let x=0;x<16;x++){const c=z<<4|x,k=BIO[bi[c]].k;if(k!=='peaks')continue;const n=G2.p.n2((x0+x)/9+31,(z0+z)/9);if(n<.42)continue;const h=hm[c];for(let q=0;q<(n>.55?3:2);q++){const i=at(x,h-q,z);if(b[i]===SNOWBLOCK){b[i]=PSNOW;w[i]=0}}if(b[at(x,h+1,z)]===SNOWLAYER){b[at(x,h+1,z)]=AIR;w[at(x,h+1,z)]=0}}

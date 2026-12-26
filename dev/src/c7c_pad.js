@@ -1,16 +1,17 @@
 // ---------- Game controllers ----------
 let padOn=false,padSeen=false,padT=0,padRim=0,padBt=[],padRep=0,padDrop=0,padCurT=0;const pj={x:0,y:0},pcur=$('pcur');
-const padRest=()=>{pj.x=pj.y=0;if(padBt[0]&&padOn)tb.jump=false};
-function padOff(){if(!padOn)return;padOn=false;padRest();document.body.classList.remove('gp');pcur.hidden=true;tb.sneak=false}
+const padRest=()=>{pj.x=pj.y=0};
+// whatever is held on it at that moment (it ran out of power, or was pulled out) is let go
+function padOff(){if(!padOn)return;padOn=false;padRest();padDrop=0;tb.down=false;if(padBt[0])tb.jump=false;if(padBt[6])mR=false;if(padBt[7])mL=false;document.body.classList.remove('gp');pcur.hidden=true;tb.sneak=false}
 function padTake(){if(padOn)return;padOn=true;if(touchMode){touchMode=false;touchLook();sizeUI()}unlockPtr();document.body.classList.add('gp');resumeEl.hidden=true;if(!padSeen){padSeen=true;if(!title)say('게임패드를 쓰고 있어요',3)}if(scr)padFocus(0,0);if(ui.open&&!ui.mouse)ui.mouse=[innerWidth/2,innerHeight/2]}
 const rumble=(n,s=.4)=>{const g=padOn&&opt.haptic&&padNow();if(g&&g.vibrationActuator&&g.vibrationActuator.playEffect)try{const r=g.vibrationActuator.playEffect('dual-rumble',{duration:n*4,strongMagnitude:s*.6,weakMagnitude:s});if(r&&r.catch)r.catch(()=>{})}catch(e){}};
 function padNow(){let L=[];try{L=navigator.getGamepads?navigator.getGamepads():[]}catch(e){return null}let b=null;for(const g of L)if(g&&g.connected&&(!b||g.timestamp>b.timestamp))b=g;return b}
 // a stick with a round dead middle; far from the middle it answers more strongly
 const stickCurve=(x,y,dz,pw)=>{const m=Math.hypot(x,y);if(m<dz)return[0,0];const q=Math.pow(Math.min(1,(m-dz)/(.96-dz)),pw);return[x/m*q,y/m*q]};
-function padFrame(ms){const g=padNow();if(!g){if(padOn)padOff();return}const A=g.axes,on=i=>{const b=g.buttons[i];return !!b&&(b.pressed||b.value>.35)},was=padBt,now=[];for(let i=0;i<17;i++)now[i]=on(i);padBt=now;
+function padFrame(ms){const g=padNow();if(!g){if(padOn)padOff();padBt=[];return}const A=g.axes,on=i=>{const b=g.buttons[i];return !!b&&(b.pressed||b.value>.35)},was=padBt,now=[];for(let i=0;i<17;i++)now[i]=on(i);padBt=now;
   if(!padOn&&(now.some((v,i)=>v&&!was[i])||Math.hypot(A[0],A[1])>.45||Math.hypot(A[2]||0,A[3]||0)>.45))padTake();if(!padOn)return;const hit=i=>now[i]&&!was[i],let_=i=>!now[i]&&was[i],T=performance.now();
   const L=stickCurve(A[0]||0,A[1]||0,.16,1.15),R=stickCurve(A[2]||0,A[3]||0,.1,1.9);
-  if(playing()){pcur.hidden=true;pj.x=L[0];pj.y=L[1];
+  if(!now[13]&&!was[13]||!playing())padDrop=0;if(playing()){pcur.hidden=true;pj.x=L[0];pj.y=L[1];
     if(pl.dead)return;if(pl.sleep){if(hit(0)||hit(1))wake();return}
     if(R[0]||R[1]){padRim=Math.hypot(...R)>.93?Math.min(1,padRim+ms/450):0;const k=(1+opt.psens*4.6)*(1+padRim*.6)*zoomK()*stickyK()*ms/1000;lookAt=T;yaw-=R[0]*k;pitch=clamp(pitch-R[1]*k*.68*(opt.invert?-1:1),-Math.PI/2,Math.PI/2)}else padRim=0;
     if(hit(0)){if(creative()&&T-padT<300){toggleFly();padT=-999}else padT=T;tb.jump=true;tb.jq=2}if(let_(0))tb.jump=false;
@@ -27,7 +28,7 @@ function padFrame(ms){const g=padNow();if(!g){if(padOn)padOff();return}const A=g
     if((sx||sy)&&(fresh||T>padRep)){padRep=T+(fresh?340:110);padHop(m,sx,sy)}if(R[1]){const q=document.elementFromPoint(m[0],m[1]),s=q&&q.closest&&q.closest('.scroll');if(s)s.scrollTop+=R[1]*ms*.8}
     pcur.style.transform=`translate(${m[0]}px,${m[1]}px)`;if(hit(1)||hit(3)||hit(9)){pcur.hidden=true;closeUI();return}
     if(hit(0))padClick(m,0,false);if(let_(0))padPoint('pointerup',m,0,false);if(hit(2))padClick(m,2,false);if(let_(2))padPoint('pointerup',m,2,false);if(hit(4)||hit(5)||hit(10)){padClick(m,0,true);padPoint('pointerup',m,0,true)}return}
-  pcur.hidden=true;if(!scr)return;if(!sx&&!sy&&Math.hypot(...L)>.6){sx=Math.abs(L[0])>Math.abs(L[1])?Math.sign(L[0]):0;sy=sx?0:Math.sign(L[1])}
+  pcur.hidden=true;if(!scr||halt())return;if(!sx&&!sy&&Math.hypot(...L)>.6){sx=Math.abs(L[0])>Math.abs(L[1])?Math.sign(L[0]):0;sy=sx?0:Math.sign(L[1])}
   if(sx||sy){if(fresh||T>padRep){padRep=T+(padHeld?120:340);padHeld=true;padFocus(sx,sy)}}else{padHeld=false;if(!fresh)padRep=0}
   if(R[1]){const s=menuEl.querySelector('.scroll');(s||menuEl).scrollTop+=R[1]*ms*.8}
   if(hit(0)){const f=document.activeElement;if(f&&menuEl.contains(f)&&f.tagName==='BUTTON')f.click();else padFocus(0,0)}
@@ -59,4 +60,4 @@ async function gyroSet(tell){const want=opt.gyro!=='off'&&touchDev||opt.gyro!=='
 // a phone that asks for leave asks again after every start: the first touch is the moment for it
 addEventListener('click',()=>{if(opt.gyro!=='off'&&!gyOn)gyroSet(false)},{capture:true});
 // ---------- the screen stays on while one plays ----------
-let wakeL=null;async function keepOn(){if(!touchDev||!navigator.wakeLock)return;const on=playing()&&!document.hidden;if(on&&!wakeL){wakeL=1;try{wakeL=await navigator.wakeLock.request('screen');wakeL.addEventListener('release',()=>wakeL=null)}catch(e){wakeL=2}}else if(!on&&wakeL&&wakeL.release){const w=wakeL;wakeL=null;w.release().catch(()=>{})}}
+let wakeL=null;async function keepOn(){if(!touchDev||!navigator.wakeLock)return;const on=playing()&&!document.hidden;if(on&&!wakeL){wakeL=1;try{wakeL=await navigator.wakeLock.request('screen');wakeL.addEventListener('release',()=>wakeL=null)}catch(e){wakeL=2}}else if(!on&&wakeL===2)wakeL=null;else if(!on&&wakeL&&wakeL.release){const w=wakeL;wakeL=null;w.release().catch(()=>{})}}

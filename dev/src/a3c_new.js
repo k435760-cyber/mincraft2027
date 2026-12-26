@@ -23,6 +23,6 @@ function specialOf(A,w){const L=[];A.forEach((s,i)=>{if(s)L.push([s,i])});if(!L.
   const bu=of(q=>bs(q)===BUNDLE);if(bu.length===1&&dy.length===1&&n===2&&vr(bu[0][0].id)!==vr(dy[0][0].id)+1)return{o:{...cl(bu[0][0]),id:BUNDLE+1000*(vr(dy[0][0].id)+1)}};
   const sb=of(q=>q===SBOOK),wb=of(q=>q===WBOOK);if(sb.length===1&&wb.length>0&&wb.length+1===n&&(sb[0][0].cp||0)<2)return{o:{...cl(sb[0][0]),n:wb.length,cp:(sb[0][0].cp||0)+1},keep:sb[0][1]};
   const ba=of(q=>bs(q)===BANNER);if(ba.length===2&&n===2&&ba[0][0].id===ba[1][0].id&&!!ba[0][0].pt!==!!ba[1][0].pt){const k=ba[0][0].pt?0:1;return{o:cl(ba[k][0]),keep:ba[k][1]}}
-  const mp=of(q=>q===MAP),em=of(q=>q===EMAP);if(mp.length===1&&mp[0][0].mp){if(em.length>0&&em.length+1===n)return{o:{...cl(mp[0][0]),n:em.length+1}};if(w===3&&n===9&&pa.length===8&&mp[0][1]===4&&mapScale(mp[0][0].mp)<4)return{o:{id:MAP,n:1,mp:mp[0][0].mp,zo:1},zoom:1}}
+  const mp=of(q=>q===MAP),em=of(q=>q===EMAP);if(mp.length===1&&mp[0][0].mp){if(em.length>0&&em.length+1===n)return{o:{...cl(mp[0][0]),n:em.length+1}};if(w===3&&n===9&&pa.length===8&&mp[0][1]===4&&mapScale(mp[0][0].mp)<4)return{o:{...cl(mp[0][0]),n:1,zo:1},zoom:1}}
   if(w===3&&n===4&&[1,3,5,7].every(i=>A[i]&&(A[i].id===BRICKI||bs(A[i].id)===SHERD))&&L.some(([s])=>bs(s.id)===SHERD))return{o:{id:DPOT,n:1,f:[7,3,5,1].map(i=>A[i].id===BRICKI?-1:vr(A[i].id))}};
   return null}

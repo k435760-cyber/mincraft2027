@@ -7,7 +7,6 @@ function machPut(x,y,z,ob,om,nb){const k=gk(x,y,z);if(MTB.has(nb))MT.add(k);else
   if(ob===TRIPW||nb===TRIPW){const cut=ob===TRIPW&&(om&4)>0&&!softCut;afterMach.push(()=>tripHooks(x,y,z,cut))}else if(nb===HOOK)afterMach.push(()=>hookLook(x,y,z));else if(ob===HOOK&&om&4)afterMach.push(()=>{const f=F4[om&3];for(let i=1;i<42;i++){const X=x+f[0]*i,Z=z+f[1]*i,b=get(X,y,Z);if(b===TRIPW)setBlock(X,y,Z,b,metaAt(X,y,Z)&~4,1);else{if(b===HOOK)hookLook(X,y,Z);break}}});
   if(ob===JUKEBOX&&nb!==JUKEBOX)stopDisc(k)}
 let softCut=false; // shears take a string away without pulling it
-function machWake(x,y,z,b,m){machPut(x,y,z,AIR,0,b);if(b===OBSERVER&&m&8||b===DRAIL&&m&8||b===CROD&&m&8||b===LECTERN&&m&8||b===TARGET&&m||b===TRIPW&&m&1||b===HOOK&&m&8||(b===DISPENSER||b===DROPPER)&&m&8||b===BELL&&m&32)plan(x,y,z,b,8)}
 function machChanged(x,y,z,b,m){switch(b){
   case COMPARATOR:if(compOut(x,y,z,m)!==m>>4)plan(x,y,z,b,2);break;
   case HOPPER:{const p=powered(x,y,z);if(p!==!!(m&8))setBlock(x,y,z,b,m^8,1);break}
@@ -17,16 +16,16 @@ function machChanged(x,y,z,b,m){switch(b){
   case SPONGE:if(!(m&1))soak(x,y,z);break}}
 function machPlanned(x,y,z,b,m){switch(b){
   case FROSTED:{let n=0;for(const d of DIRS)if(get(x+d[0],y+d[1],z+d[2])===FROSTED)n++;if((ri(3)===0||n<4)&&lightNow(x,y,z)>10-(m&3)){if((m&3)<3)setBlock(x,y,z,b,m+1,1);else{setBlock(x,y,z,WATER);for(const d of DIRS){const X=x+d[0],Y=y+d[1],Z=z+d[2],q=metaAt(X,Y,Z);if(get(X,Y,Z)===FROSTED){if((q&3)<3)setBlock(X,Y,Z,FROSTED,q+1,1);plan(X,Y,Z,FROSTED,20+ri(21))}}break}}plan(x,y,z,b,20+ri(21));break}
-  case COMPARATOR:{const p=compOut(x,y,z,m);if(p!==m>>4){setBlock(x,y,z,b,m&7|(p?8:0)|p<<4);powerFrom(x,y,z,F2D[m&3])}break}
+  case COMPARATOR:{const p=compOut(x,y,z,m);if(p!==m>>4&&!thingsHere(x,z))plan(x,y,z,b,4);else if(p!==m>>4){setBlock(x,y,z,b,m&7|(p?8:0)|p<<4);powerFrom(x,y,z,F2D[m&3])}break}
   case OBSERVER:if(m&8)setBlock(x,y,z,b,m&7,1);else{setBlock(x,y,z,b,m|8,1);plan(x,y,z,b,2)}powerFrom(x,y,z,OPP[m&7]);break;
   case TARGET:if(m){setBlock(x,y,z,b,0);powerFrom(x,y,z)}break;case LECTERN:if(m&8){setBlock(x,y,z,b,m&~8);powerFrom(x,y,z,3)}break;
   case CROD:if(m&8){setBlock(x,y,z,b,m&7);powerFrom(x,y,z,OPP[m&7])}break;
-  case DRAIL:if(m&8){if(cartOn(x,y,z))plan(x,y,z,b,20);else{setBlock(x,y,z,b,m&7);powerFrom(x,y,z,3)}}break;
-  case TRIPW:if(m&1){if(tripLoad(x,y,z,m))plan(x,y,z,b,10);else{setBlock(x,y,z,b,m&~1,1);tripHooks(x,y,z)}}break;case HOOK:hookLook(x,y,z);break;
+  case DRAIL:if(m&8){if(cartOn(x,y,z)||!thingsHere(x,z))plan(x,y,z,b,20);else{setBlock(x,y,z,b,m&7);powerFrom(x,y,z,3)}}break;
+  case TRIPW:if(m&1){if(tripLoad(x,y,z,m)||!thingsHere(x,z))plan(x,y,z,b,10);else{setBlock(x,y,z,b,m&~1,1);tripHooks(x,y,z)}}break;case HOOK:hookLook(x,y,z);break;
   case BELL:if(m&32){const q=bells.get(gk(x,y,z)),n=q?q.t+50-tickN:0;if(n>0)plan(x,y,z,b,n);else{bells.delete(gk(x,y,z));setBlock(x,y,z,b,m&~32,1)}}break;case DISPENSER:case DROPPER:fireBox(x,y,z,b,m);break}}
 function machTick(){while(afterMach.length)afterMach.shift()();for(const k of MT){const[x,y,z]=unpack(k);if(!loaded(x,z)){MT.delete(k);continue}const b=get(x,y,z),m=metaAt(x,y,z);switch(b){
     case HOPPER:hopTick(x,y,z,m);break;case COMPARATOR:if((tickN&1)===0&&compOut(x,y,z,m)!==m>>4)plan(x,y,z,b,2);break;case BREWER:brewTick(x,y,z,m);break;case JUKEBOX:break;case HIVE:if(tickN%20===0)hiveTick(x,y,z,m);break;
-    case DAYSENS:if(tickN%20===0){const p=dayPower(x,y,z,m&16);if(p!==(m&15)){setBlock(x,y,z,b,m&16|p);powerFrom(x,y,z,3)}}break;default:MT.delete(k)}}}
+    case DAYSENS:if(tickN%20===0&&litHere(x,z)){const p=dayPower(x,y,z,m&16);if(p!==(m&15)){setBlock(x,y,z,b,m&16|p);powerFrom(x,y,z,3)}}break;default:MT.delete(k)}}}
 // ---------- measuring ----------
 const fillOf=L=>{let s=0,any=false;for(const q of L)if(q){s+=q.n/maxStack(q.id);any=true}return any?fl(1+s/L.length*14):0};
 // what a comparator reads from a block, -1 when there is nothing to read
@@ -44,13 +43,14 @@ function hitTarget(p,at,t){const[x,y,z]=p;if(get(x,y,z)!==TARGET||metaAt(x,y,z))
 const cartOn=(x,y,z)=>ents.find(e=>e.t==='cart'&&!e.dead&&fl(e.p[0])===x&&fl(e.p[2])===z&&Math.abs(e.p[1]-y)<.7);
 function pressRail(x,y,z){const m=metaAt(x,y,z);if(m&8)return;setBlock(x,y,z,DRAIL,m|8);powerFrom(x,y,z,3);plan(x,y,z,DRAIL,20)}
 // ---------- strings between two hooks ----------
-function tripEnd(x,y,z){const m=metaAt(x,y,z),f=F4[m&3];for(let i=1;i<42;i++){const b=get(x+f[0]*i,y,z+f[1]*i);if(b===HOOK)return i>1&&(metaAt(x+f[0]*i,y,z+f[1]*i)&3)===OP4[m&3]?i:0;if(b!==TRIPW)return 0}return 0}
+// -1: the string runs into land that is not there
+function tripEnd(x,y,z){const m=metaAt(x,y,z),f=F4[m&3];for(let i=1;i<42;i++){const b=get(x+f[0]*i,y,z+f[1]*i);if(!ready(x+f[0]*i,z+f[1]*i))return -1;if(b===HOOK)return i>1&&(metaAt(x+f[0]*i,y,z+f[1]*i)&3)===OP4[m&3]?i:0;if(b!==TRIPW)return 0}return 0}
 function hookSet(x,y,z,at,on){const m=metaAt(x,y,z),n=m&3|(at?4:0)|(on?8:0);if(n===m)return;setBlock(x,y,z,HOOK,n,1);if((n^m)&8)powerFrom(x,y,z,F2D[OP4[m&3]]);if((n^m)&12)sfx('click',mid(x,y,z),.4,{hi:on?1:.8})}
-function hookLook(x,y,z){if(get(x,y,z)!==HOOK)return;const m=metaAt(x,y,z),f=F4[m&3],n=tripEnd(x,y,z);let on=false;for(let i=1;i<n;i++)if(metaAt(x+f[0]*i,y,z+f[1]*i)&1)on=true;for(let i=1;i<(n||42);i++){const X=x+f[0]*i,Z=z+f[1]*i,w=metaAt(X,y,Z);if(get(X,y,Z)!==TRIPW)break;if(!!(w&4)!==n>0)setBlock(X,y,Z,TRIPW,n?w|4:w&~4,1)}
+function hookLook(x,y,z){if(get(x,y,z)!==HOOK)return;const m=metaAt(x,y,z),f=F4[m&3],n=tripEnd(x,y,z);if(n<0){owe(gk(x,y,z),x,z);return}let on=false;for(let i=1;i<n;i++)if(metaAt(x+f[0]*i,y,z+f[1]*i)&1)on=true;for(let i=1;i<(n||42);i++){const X=x+f[0]*i,Z=z+f[1]*i,w=metaAt(X,y,Z);if(get(X,y,Z)!==TRIPW)break;if(!!(w&4)!==n>0)setBlock(X,y,Z,TRIPW,n?w|4:w&~4,1)}
   hookSet(x,y,z,n>0,on);if(n)hookSet(x+f[0]*n,y,z+f[1]*n,true,on)}
 // the hooks at the ends of the line through a cell; cut: the line was torn, they give one short signal
 function tripHooks(x,y,z,cut){for(let f=0;f<4;f++)for(let i=1;i<42;i++){const X=x+F4[f][0]*i,Z=z+F4[f][1]*i,b=get(X,y,Z);if(b===TRIPW)continue;if(b===HOOK&&(metaAt(X,y,Z)&3)===OP4[f]){if(cut){hookSet(X,y,Z,true,true);plan(X,y,Z,HOOK,10)}else hookLook(X,y,Z)}break}}
-function tripLoad(x,y,z,m){const y0=y+(m&4?.0625:0),y1=y+(m&4?.156:.5),on=(p,w,h)=>p[0]+w>x&&p[0]-w<x+1&&p[2]+w>z&&p[2]-w<z+1&&p[1]<y1&&p[1]+h>y0;return!pl.dead&&!pl.fly&&on(pos,.3,pl.h)||mobs.some(q=>!q.dead&&on(q.p,q.w,q.h))||ents.some(e=>!e.dead&&e.t!=='xp'&&e.t!=='bobber'&&on(e.p,e.w,e.h))}
+function tripLoad(x,y,z,m){const y0=y+(m&4?.0625:0),y1=y+(m&4?.156:.5),on=(p,w,h)=>p[0]+w>x&&p[0]-w<x+1&&p[2]+w>z&&p[2]-w<z+1&&p[1]<y1&&p[1]+h>y0;return!pl.dead&&!pl.fly&&on(pos,.3,pl.h)||mobs.some(q=>!q.dead&&q.k!=='bat'&&on(q.p,q.w,q.h))||ents.some(e=>!e.dead&&e.t!=='xp'&&e.t!=='bobber'&&on(e.p,e.w,e.h))}
 function pullTrip(x,y,z){const m=metaAt(x,y,z);if(m&1||!tripLoad(x,y,z,m))return;setBlock(x,y,z,TRIPW,m|1,1);plan(x,y,z,TRIPW,10);tripHooks(x,y,z)}
 // ---------- everything that holds things, seen as numbered places ----------
 // may(i,s,d): may s go into place i when it moves in direction d; out(i,d): may it be taken in direction d
@@ -82,20 +82,20 @@ function fireBox(x,y,z,b,m){const t=chestRec(x,y,z),F=[];t.s.forEach((s,i)=>{if(
   const toss=q=>{const v=rr(.2,.3),j=()=>(Math.random()-Math.random())*.1;spawnItem(q,[at[0],at[1]-(D[1]?.125:.156),at[2]],[D[0]*v+j(),.2+j(),D[2]*v+j()])},use=left=>{const r=lessOne(s);t.s[i]=r;if(left){if(!r)t.s[i]=mk(left);else if(!putOne(boxL([t.s]),mk(left),3))toss(mk(left))}};
   if(b===DROPPER){const I=boxOf(X,Y,Z)||cartBox(X,Y,Z);if(I){if(putOne(I,s,d))t.s[i]=lessOne(s)}else{toss({...s,n:1});t.s[i]=lessOne(s)}return}
   const id=s.id,k=bs(id),fly=(kind,o)=>{shoot(kind,at,[D[0],D[1]+.1,D[2]],1.1,6,o);use();sfx(kind==='arrow'?'bow':'throw',c,.8)};
-  if(id===ARROW)return fly('arrow',{dmg:2,by:'box',pick:true});if(id===EGG||id===SNOWBALL)return fly(id===EGG?'egg':'snowball',{by:'box'});
+  if(id===ARROW)return fly('arrow',{dmg:2,by:'box',pick:true,tag:s.nm});if(id===EGG||id===SNOWBALL)return fly(id===EGG?'egg':'snowball',{by:'box'});
   if(k===SPLASH){shoot('potion',at,[D[0],D[1]+.1,D[2]],1.375,3,{by:'box',k:vr(id)});use();sfx('throw',c,.8);return}
   if(id===TNT){if(!SOLID[g]){primeTNT(X,Y,Z,80,[X+.5,Y,Z+.5]);use();return}}
-  else if(id===WBUCKET||id===LBUCKET){if(holdsFl(g)||LIQ[g]){const L=id===WBUCKET?WATER:LAVA;if(g!==AIR&&!LIQ[g])popBlock(X,Y,Z,true);setBlock(X,Y,Z,L);plan(X,Y,Z,L,L===WATER?5:30);sfx(L===LAVA?'emptylava':'empty',at);use(BUCKET);return}}
+  else if(id===WBUCKET||id===LBUCKET||k===FBUCKET){if(holdsFl(g)||LIQ[g]){const L=id===LBUCKET?LAVA:WATER;if(g!==AIR&&!LIQ[g])popBlock(X,Y,Z,true);setBlock(X,Y,Z,L);plan(X,Y,Z,L,L===WATER?5:30);sfx(L===LAVA?'emptylava':'empty',at);if(k===FBUCKET)spawnMob(FISHK[vr(id)],X+.5,Y+.1,Z+.5,{keep:1,nm:s.nm},1e8);use(BUCKET);return}}
   else if(id===BUCKET){if(g===PSNOW){setBlock(X,Y,Z,AIR);use(PSBUCKET);return}if(LIQ[g]&&metaAt(X,Y,Z)===0){setBlock(X,Y,Z,AIR);sfx(g===LAVA?'filllava':'fill',at);use(g===LAVA?LBUCKET:WBUCKET);return}}
   else if(id===BOTTLE){if(g===WATER){use(POTION);sfx('fill',at);return}if(g===HIVE&&(metaAt(X,Y,Z)>>3&7)>=5){setBlock(X,Y,Z,HIVE,metaAt(X,Y,Z)&~56);use(HONEYB);return}}
   else if(id===FLINTSTEEL){let ok=true;if(g===TNT){setBlock(X,Y,Z,AIR);primeTNT(X,Y,Z)}else if(g===CANDLE&&!(metaAt(X,Y,Z)&4))setBlock(X,Y,Z,g,metaAt(X,Y,Z)|4);else if(g===AIR&&stays(X,Y,Z,FIRE,0))light(X,Y,Z);else ok=false;if(ok){sfx('flint',at);wearIn(t.s,i);return}sfx('click',c,.4,{hi:1.2});return}
   else if(id===BONEMEAL){if(bonemeal(-1,X,Y,Z,g,metaAt(X,Y,Z),2)){use();return}sfx('click',c,.4,{hi:1.2});return}
   else if(id===SHEARS){const q=mobs.find(q=>q.k==='sheep'&&!q.dead&&!q.shorn&&q.age>=0&&fl(q.p[0])===X&&fl(q.p[2])===Z&&Math.abs(q.p[1]-Y)<1);if(q){shearOff(q);wearIn(t.s,i);return}if(g===HIVE&&(metaAt(X,Y,Z)>>3&7)>=5){setBlock(X,Y,Z,HIVE,metaAt(X,Y,Z)&~56);dropAt(HONEYC,3,X,Y,Z);wearIn(t.s,i);return}sfx('click',c,.4,{hi:1.2});return}
-  else if(k===BOAT||k===CBOAT){const w=surf(X,Y,Z,false)>0?1:get(X,Y-1,Z)===WATER?0:-1;if(w>=0){mkBoat([X+.5,Y+(w?.6:-.3),Z+.5],0,vr(id),k===CBOAT);use();return}}
-  else if(isCart(id)){const yy=isRail(g)?Y:isRail(get(X,Y-1,Z))?Y-1:-1;if(yy>=0){mkCart([X+.5,yy+.0625,Z+.5],0,CARTK(id));use();return}}
-  else if(k===SPAWNEGG){spawnMob(FR[vr(id)],X+.5,Y,Z+.5,{});use();return}
+  else if(k===BOAT||k===CBOAT){const w=surf(X,Y,Z,false)>0?1:get(X,Y-1,Z)===WATER?0:-1;if(w>=0){mkBoat([X+.5,Y+(w?.6:-.3),Z+.5],0,vr(id),k===CBOAT).tag=s.nm;use();return}}
+  else if(isCart(id)){const yy=isRail(g)?Y:isRail(get(X,Y-1,Z))?Y-1:-1;if(yy>=0){mkCart([X+.5,yy+.0625,Z+.5],0,CARTK(id)).tag=s.nm;use();return}}
+  else if(k===SPAWNEGG){if(spawnMob(FR[vr(id)],X+.5,Y,Z+.5,s.nm?{nm:s.nm}:{}))use();return}
   else if(IT[k]&&IT[k].armor!==undefined){const j=IT[k].armor;if(!arm[j]&&!gone()&&pos[0]+.3>X&&pos[0]-.3<X+1&&pos[2]+.3>Z&&pos[2]-.3<Z+1&&pos[1]<Y+1&&pos[1]+pl.h>Y){arm[j]={...s,n:1};use();sfx('equip',pos);hudDirty=true;return}}
-  else if(id===ROCKET){launch(at,s,{by:'box'});use();return}else if(id===PSBUCKET){if(REPL[g]){setBlock(X,Y,Z,PSNOW);use(BUCKET);return}}else if(id===ASTAND){if(isFree(X+.5,Y+.001,Z+.5,.25,1.97)){mkStand([X+.5,Y,Z+.5],[-Math.PI/2,Math.PI/2,0,0,Math.PI,0][d]);use();return}}
+  else if(id===ROCKET){launch(at,s,{by:'box'});use();return}else if(id===PSBUCKET){if(REPL[g]){setBlock(X,Y,Z,PSNOW);use(BUCKET);return}}else if(id===ASTAND){if(isFree(X+.5,Y+.001,Z+.5,.25,1.97)){mkStand([X+.5,Y,Z+.5],[-Math.PI/2,Math.PI/2,0,0,Math.PI,0][d]).tag=s.nm;use();return}}
   toss({...s,n:1});use()}
 // a tool in a box wears down
 function wearIn(L,i){const s=L[i],t=IT[s.id],u=s.e&&s.e.unbreak||0;if(!t.dur||u&&Math.random()>=1/(u+1))return;const d=(s.d||0)+1;L[i]=d>=t.dur?null:{...s,d}}
@@ -124,11 +124,12 @@ function cleanCopper(x,y,z){for(let i=0;i<40;i++){const b=get(x,y,z),m=metaAt(x,
 const PIMM=new Set([BEDROCK,OBSIDIAN,PISTON_HEAD,SPAWNER,ENCHTABLE,ANVIL,GRINDSTONE,LECTERN]),PCRUSH=new Set([LEAVES,DOOR,IRONDOOR,CDOOR,BED2,CAKE,PUMPKIN,JACKO,MELON,CACTUS,LADDER,LANTERN,CANDLE,AMCLUST,COCOA,BAMBOO,POT,BELL,DPLANT,LILYPAD,COBWEB,SUGARCANE]);
 const stuck=(b,x,y,z)=>PIMM.has(b)||b===PISTON&&metaAt(x,y,z)&8||KEEPT[b]||HARDN[b]<0,crush=b=>FRAG[b]===1||PCRUSH.has(b)||REPL[b]===1&&!LIQ[b];
 // way: it stands in the way (or is pushed itself), otherwise it only sticks to slime
-function moveSet(x,y,z,d,P,pull){const M=new Map(),C=[],Q=[[x,y,z,!pull,0]],D=DIRS[d];while(Q.length){const[X,Y,Z,way,via]=Q.pop(),k=gk(X,Y,Z);if(M.has(k))continue;const b=get(X,Y,Z);if(b===AIR||LIQ[b])continue;if(!way&&(b===SLIMEB&&via===HONEYBL||b===HONEYBL&&via===SLIMEB))continue;const no=X===P[0]&&Y===P[1]&&Z===P[2]||!loaded(X,Z)||Y+D[1]<1||Y+D[1]>=H||!crush(b)&&stuck(b,X,Y,Z);
+let farOff=false; // the last set of moving blocks ran into land that is not there
+function moveSet(x,y,z,d,P,pull){farOff=false;const M=new Map(),C=[],Q=[[x,y,z,!pull,0]],D=DIRS[d];while(Q.length){const[X,Y,Z,way,via]=Q.pop(),k=gk(X,Y,Z);if(M.has(k))continue;if(!loaded(X,Z)){farOff=true;if(way)return null;continue}const b=get(X,Y,Z);if(b===AIR||LIQ[b])continue;if(!way&&(b===SLIMEB&&via===HONEYBL||b===HONEYBL&&via===SLIMEB))continue;const no=X===P[0]&&Y===P[1]&&Z===P[2]||Y+D[1]<1||Y+D[1]>=H||!crush(b)&&stuck(b,X,Y,Z);
     if(no){if(way)return null;continue}if(crush(b)){if(way)C.push([X,Y,Z]);continue}if(b===GLAZED&&!way)continue;if(M.size>=12)return null;M.set(k,[X,Y,Z,b,metaAt(X,Y,Z)]);Q.push([X+D[0],Y+D[1],Z+D[2],true,b]);if(b===SLIMEB||b===HONEYBL)for(let e=0;e<6;e++)if(e!==d)Q.push([X+DIRS[e][0],Y+DIRS[e][1],Z+DIRS[e][2],false,b])}
   return{L:[...M.values()],C}}
 // what stands in the path of a moving block is pushed out in front; slime throws it
-function shove(a,b,c,d,slime){const D=DIRS[d],i=d>>1,s=D[i],one=(p,v,w,h)=>{if(p[0]+w<=a||p[0]-w>=a+1||p[1]+h<=b||p[1]>=b+1||p[2]+w<=c||p[2]-w>=c+1)return;const lo=[a,b,c][i];p[i]=i===1?s>0?lo+1:lo-h:s>0?lo+1+w+.001:lo-w-.001;if(slime)v[i]=s;else if(v[i]*s<0)v[i]=0};
+function shove(a,b,c,d,slime){const D=DIRS[d],i=d>>1,s=D[i],one=(p,v,w,h)=>{if(p[0]+w<=a||p[0]-w>=a+1||p[1]+h<=b||p[1]>=b+1||p[2]+w<=c||p[2]-w>=c+1)return;const lo=[a,b,c][i];p[i]=i===1?s>0?lo+1:lo-h:s>0?lo+1+w+.001:lo-w-.001;if(i!==1)keepIn(p,w);if(slime)v[i]=s;else if(v[i]*s<0)v[i]=0};
   if(!pl.ride&&!gone()){const y0=pos[1];one(pos,vel,.3,pl.h);if(slime&&d===2&&vel[1]===1)pl.fallD=0;if(pos[1]>y0)pl.ground=true}for(const q of mobs)if(!q.dead)one(q.p,q.v,q.w,q.h);for(const e of ents)if(!e.dead&&e.t!=='bobber')one(e.p,e.v,e.w,e.h)}
 function moveAll(S,d){const D=DIRS[d];for(const c of S.C)popBlock(...c);for(const[X,Y,Z]of S.L)setBlock(X,Y,Z,AIR,0,1);for(const[X,Y,Z,b,m]of S.L){setBlock(X+D[0],Y+D[1],Z+D[2],b,m,1);if(b===OBSERVER)plan(X+D[0],Y+D[1],Z+D[2],b,2)}for(const[X,Y,Z,b]of S.L)shove(X+D[0],Y+D[1],Z+D[2],d,b===SLIMEB)}
 const moveUpd=(S,d)=>{const D=DIRS[d];for(const[X,Y,Z]of S.L){updateAround(X,Y,Z);updateAround(X+D[0],Y+D[1],Z+D[2])}};
@@ -136,5 +137,5 @@ const moveUpd=(S,d)=>{const D=DIRS[d];for(const[X,Y,Z]of S.L){updateAround(X,Y,Z
 const pisT=new Map();
 function pistonAt(x,y,z,m){const f=m&7,d=DIRS[f],on=powered(x,y,z,f)||f!==2&&powered(x,y+1,z,3),hx=x+d[0],hy=y+d[1],hz=z+d[2],c=mid(x,y,z);if(on===!!(m&8))return;
   const k=gk(x,y,z),t=pisT.get(k);if(t!==undefined&&t<=tickN&&tickN-t<2){plan(x,y,z,PISTON,2);return}if(pisT.size>400)for(const[q,u]of pisT)if(u>tickN||tickN-u>1)pisT.delete(q);
-  if(on){const S=moveSet(hx,hy,hz,f,[x,y,z],false);if(!S)return;pisT.set(k,tickN);moveAll(S,f);setBlock(hx,hy,hz,PISTON_HEAD,m&23,1);setBlock(x,y,z,PISTON,m|8,1);if(!S.L.length)shove(hx,hy,hz,f,false);sfx('piston',c,.6);moveUpd(S,f);updateAround(hx,hy,hz);updateAround(x,y,z)}
+  if(on){const S=moveSet(hx,hy,hz,f,[x,y,z],false);if(!S){if(farOff)owe(k,x,z);return}pisT.set(k,tickN);moveAll(S,f);setBlock(hx,hy,hz,PISTON_HEAD,m&23,1);setBlock(x,y,z,PISTON,m|8,1);if(!S.L.length)shove(hx,hy,hz,f,false);sfx('piston',c,.6);moveUpd(S,f);updateAround(hx,hy,hz);updateAround(x,y,z)}
   else{pisT.set(k,tickN);setBlock(x,y,z,PISTON,m&~8,1);if(get(hx,hy,hz)===PISTON_HEAD)setBlock(hx,hy,hz,AIR,0,1);sfx('piston',c,.6,{hi:.85});const X=hx+d[0],Y=hy+d[1],Z=hz+d[2],q=get(X,Y,Z);if(m&16&&q!==AIR&&!LIQ[q]&&!crush(q)&&q!==GLAZED){const S=moveSet(X,Y,Z,OPP[f],[x,y,z],true);if(S&&S.L.length){moveAll(S,OPP[f]);moveUpd(S,OPP[f])}}updateAround(hx,hy,hz);updateAround(x,y,z)}}

@@ -1,12 +1,15 @@
 // ---------- Moving boxes through the world (20 steps a second; speeds are blocks per step) ----------
 let tickN=0,dayT=1000,DIFF=2,MODE=0,alpha=0; // DIFF 0 peaceful 1 easy 2 normal 3 hard; MODE 0 survival 1 creative 3 only watching
 const creative=()=>MODE===1||MODE===3,survival=()=>MODE===0,spec=()=>MODE===3,gone=()=>pl.dead||MODE===3; // gone: nothing touches the player
-const EPS=1e-7;
+const EPS=1e-7,HAIR=.006; // HAIR: so deep in a wall a box still counts as standing at it (older versions have saved places rounded)
+const exact=p=>p.map(v=>+v.toFixed(7)); // a place as it is saved: any coarser and it may lie inside a wall
 function boxesIn(x0,y0,z0,x1,y1,z1){const L=[];if(!(x1-x0+y1-y0+z1-z0<2e3))return L; // never without end
   for(let y=fl(y0-.51);y<=fl(y1);y++)for(let z=fl(z0);z<=fl(z1);z++)for(let x=fl(x0);x<=fl(x1);x++){const S=solidBoxes(x,y,z);if(!S)continue;for(const a of S){const b=[a[0]+x,a[1]+y,a[2]+z,a[3]+x,a[4]+y,a[5]+z];if(b[0]<x1&&b[3]>x0&&b[1]<y1&&b[4]>y0&&b[2]<z1&&b[5]>z0)L.push(b)}}return L}
 const isFree=(x,y,z,w,h)=>boxesIn(x-w+EPS,y+EPS,z-w+EPS,x+w-EPS,y+h-EPS,z+w-EPS).length===0;
-function clip(L,b,ax,d){if(!d)return 0;const u=(ax+1)%3,v=(ax+2)%3;for(const q of L){if(q[u]>=b[u+3]-EPS||q[u+3]<=b[u]+EPS||q[v]>=b[v+3]-EPS||q[v+3]<=b[v]+EPS)continue;if(d>0){if(q[ax]>=b[ax+3]-EPS)d=Math.min(d,q[ax]-b[ax+3])}else if(q[ax+3]<=b[ax]+EPS)d=Math.max(d,q[ax+3]-b[ax])}return Math.abs(d)<EPS?0:d}
+function clip(L,b,ax,d){if(!d)return 0;const u=(ax+1)%3,v=(ax+2)%3;for(const q of L){if(q[u]>=b[u+3]-EPS||q[u+3]<=b[u]+EPS||q[v]>=b[v+3]-EPS||q[v+3]<=b[v]+EPS)continue;if(d>0){if(q[ax]>=b[ax+3]-HAIR)d=Math.min(d,q[ax]-b[ax+3])}else if(q[ax+3]<=b[ax]+HAIR)d=Math.max(d,q[ax+3]-b[ax])}return Math.abs(d)<EPS?0:d}
 function sweep(b,dx,dy,dz,L){b=b.slice();const mv=(ax,d)=>{d=clip(L,b,ax,d);b[ax]+=d;b[ax+3]+=d;return d};const y=mv(1,dy);let x,z;if(Math.abs(dx)<Math.abs(dz)){z=mv(2,dz);x=mv(0,dx)}else{x=mv(0,dx);z=mv(2,dz)}return[x,y,z,b]}
+// nothing leaves the world: what would stand beyond its end stands at the end (w: half its width)
+const keepIn=(p,w)=>{p[0]=clamp(p[0],w,W-w);p[2]=clamp(p[2],w,W-w)};
 // e: p position (feet), v speed, w half width, h height; sets ground, hitX, hitZ, hitY
 function moveBox(e,dx,dy,dz,step=0){const p=e.p,w=e.w,b=[p[0]-w,p[1],p[2]-w,p[0]+w,p[1]+e.h,p[2]+w];
   const L=boxesIn(b[0]+Math.min(dx,0)-.01,b[1]+Math.min(dy,0)-.01,b[2]+Math.min(dz,0)-.01,b[3]+Math.max(dx,0)+.01,b[4]+Math.max(dy,0)+step+.01,b[5]+Math.max(dz,0)+.01);
@@ -14,7 +17,7 @@ function moveBox(e,dx,dy,dz,step=0){const p=e.p,w=e.w,b=[p[0]-w,p[1],p[2]-w,p[0]
   if(step&&(hx||hz)&&(e.ground||gr)){ // walk up small steps
     // the full step first; under a low beam only as high as the beam allows
     const base=gr?r[1]:0,wide=[Math.min(b[0],b[0]+dx),b[1],Math.min(b[2],b[2]+dz),Math.max(b[3],b[3]+dx),b[4],Math.max(b[5],b[5]+dz)],low=sweep(wide,0,step,0,L)[1];let ny=null;for(const st of low<step-EPS&&low>EPS?[step,low]:[step]){const u=sweep(b,0,st,0,L),s=sweep(u[3],dx,0,dz,L),d=sweep(s[3],0,-st+Math.min(0,base),0,L);if(s[0]*s[0]+s[2]*s[2]>r[0]*r[0]+r[2]*r[2]+1e-9){ny=d[3][1]-b[1];r=[s[0],ny,s[2],d[3]]}}if(ny!==null){gr=true;e.stepped=(e.stepped||0)+ny}}
-  p[0]+=r[0];p[1]+=r[1];p[2]+=r[2];e.hitX=Math.abs(r[0]-dx)>EPS;e.hitZ=Math.abs(r[2]-dz)>EPS;e.hitY=Math.abs(r[1]-dy)>EPS&&!(step&&r[1]>dy&&gr&&dy>0);e.ground=gr;return r}
+  p[0]+=r[0];p[1]+=r[1];p[2]+=r[2];keepIn(p,w);e.hitX=Math.abs(r[0]-dx)>EPS;e.hitZ=Math.abs(r[2]-dz)>EPS;e.hitY=Math.abs(r[1]-dy)>EPS&&!(step&&r[1]>dy&&gr&&dy>0);e.ground=gr;return r}
 // ---------- fluids around a box ----------
 const surf=(x,y,z,lava)=>{const b=get(x,y,z);if(lava?b!==LAVA:!WLOG[b])return 0;const u=get(x,y+1,z);if(lava?u===LAVA:WLOG[u])return 1;return b===WATER||lava?lvlH(metaAt(x,y,z)):8/9};
 function flowVec(x,y,z,lava){const h0=surf(x,y,z,lava);let X=0,Z=0;for(let f=0;f<4;f++){const nx=x+F4[f][0],nz=z+F4[f][1],b=get(nx,y,nz),h=surf(nx,y,nz,lava);let d=0;if(h>0)d=h0-h;else if(!SOLID[b]){const u=surf(nx,y-1,nz,lava);if(u>0)d=h0-(u-8/9)}X+=F4[f][0]*d;Z+=F4[f][1]*d}
@@ -32,14 +35,16 @@ const camPos=()=>{if(pl.ride&&pl.ride.pp)return ridePos();return[lerp(ppos[0],po
 const eyePos=()=>[pos[0],pos[1]+pl.eye,pos[2]];
 const hasEf=k=>pl.ef[k]?pl.ef[k].l+1:0,addEf=(k,sec,l=0)=>{const e=pl.ef[k];if(!e||e.l<l||(e.l===l&&e.t<sec*20))pl.ef[k]={t:sec*20,l,m:sec*20};if(k==='absorb')pl.abs=Math.max(pl.abs,4*(l+1))};
 const exhaust=n=>{if(survival())pl.exh=Math.min(40,pl.exh+n)};
-function placePlayer(x,y,z){pos[0]=ppos[0]=x;pos[1]=ppos[1]=y;pos[2]=ppos[2]=z;vel.fill(0);pl.fallD=0;pl.ground=false}
+function placePlayer(x,y,z){pos[0]=x;pos[1]=ppos[1]=y;pos[2]=z;keepIn(pos,.3);ppos[0]=pos[0];ppos[2]=pos[2];vel.fill(0);pl.fallD=0;pl.ground=false}
 function moveRel(v,a,f,s){let n=f*f+s*s;if(n<1e-7)return;n=n>1?a/Math.sqrt(n):a;const S=Math.sin(yaw),C=Math.cos(yaw);v[0]+=(-S*f+C*s)*n;v[2]+=(-C*f-S*s)*n}
 const HTS=[1.8,1.5,.6],EYES=[1.62,1.27,.4];
-function setPose(w){if(spec()){pl.pose=0;pl.h=HTS[0];return}const fit=k=>isFree(pos[0],pos[1],pos[2],.3,HTS[k]);let k=w;if(HTS[k]>pl.h&&!fit(k))k=pl.h>=1.5||fit(1)?1:2;if(k<2&&!fit(k)&&HTS[k]>.6&&pl.h<=.6)k=2;pl.pose=k;pl.h=HTS[k]}
+// whoever has no room to stand crouches, and crawls where there is no room for that either: under a trapdoor that shuts, in a low tunnel in which the game was saved
+const roomy=h=>isFree(pos[0],pos[1]+HAIR,pos[2],.3-HAIR,h-2*HAIR);
+function setPose(w){if(spec()){pl.pose=0;pl.h=HTS[0];return}let k=w;if(!roomy(HTS[k]))k=roomy(HTS[2])?roomy(HTS[1])?1:2:HTS[w]>pl.h?pl.pose:w;pl.pose=k;pl.h=HTS[k]}
 function climbable(){const x=fl(pos[0]),y=fl(pos[1]),z=fl(pos[2]),b=get(x,y,z);if(b===LADDER||(b===VINE&&metaAt(x,y,z)))return true;return b===TRAPDOOR&&(metaAt(x,y,z)&4)&&get(x,y-1,z)===LADDER}
 const heavy=()=>pl.ground&&get(fl(pos[0]),fl(pos[1]-.2),fl(pos[2]))===HONEYBL;
 const slipOf=b=>b===ICE||b===PACKED_ICE||b===FROSTED?.98:b===BLUEICE?.989:b===SLIMEB?.8:.6;
-function jumpNow(){vel[1]=.42+.1*hasEf('jump');if(pl.sprint){vel[0]-=Math.sin(yaw)*.2;vel[2]-=Math.cos(yaw)*.2}exhaust(pl.sprint?.2:.05);pl.jumped=true}
+function jumpNow(){vel[1]=.42+.1*hasEf('jump');if(pl.sprint){vel[0]-=Math.sin(yaw)*.2;vel[2]-=Math.cos(yaw)*.2}exhaust(pl.sprint?.2:.05)}
 // one move; a web around the body holds it back and takes the speed away
 function mvPl(){snowTop=softBoots()&&!inp.sneak?pos[1]+1e-4:-9;if(spec()){for(let i=0;i<3;i++)pos[i]+=vel[i];pl.ground=pl.hitX=pl.hitZ=pl.hitY=pl.web=pl.thorn=false;return}if(pl.thorn){pl.thorn=false;pl.fallD=0;moveBox(pl,vel[0]*.8,vel[1]*.75,vel[2]*.8,.6);vel.fill(0);return}if(pl.inSnow&&!pl.fly){moveBox(pl,vel[0]*.9,vel[1]*1.5>0?vel[1]:vel[1]*.6,vel[2]*.9,.6);vel[0]*=.8;vel[2]*=.8;if(vel[1]<-.12)vel[1]=-.12;pl.fallD=0;return}const hv=heavy();if(pl.ground&&!pl.sneak&&Math.abs(vel[1])<.1&&get(fl(pos[0]),fl(pos[1]-.2),fl(pos[2]))===SLIMEB){const k=.4+Math.abs(vel[1])*.2;vel[0]*=k;vel[2]*=k}if(!pl.web){moveBox(pl,vel[0],vel[1],vel[2],.6);if(hv){vel[0]*=.4;vel[2]*=.4}return}pl.web=false;moveBox(pl,vel[0]*.25,vel[1]*.05,vel[2]*.25,.6);vel.fill(0)}
 function playerTick(){

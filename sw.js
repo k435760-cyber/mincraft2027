@@ -1,6 +1,6 @@
 // CUBELAND service worker: offline play after the first visit.
 // Bump VERSION whenever a cached file changes.
-const VERSION = 'cubeland-v14';
+const VERSION = 'cubeland-v15';
 const CORE = [
   './',
   './index.html',
@@ -11,15 +11,20 @@ const CORE = [
   './icons/apple-touch-icon.png',
   './icons/favicon-32.png'
 ];
-const ROOT = new URL('./', self.location).pathname;
+// The addresses of these files. Whatever else is asked for passes by untouched.
+const MINE = new Set(CORE.map(u => new URL(u, self.location).pathname));
+const PAGE = './index.html';
+const store = () => caches.open(VERSION); // only this cache is read and written; others on the same address are not ours
 
 // A page load may not be answered with a response that went through a redirect
 // (some hosts send index.html to /), so such a response is copied without that mark.
 const plain = res => res.redirected ? res.blob().then(b => new Response(b, { status: 200, headers: res.headers })) : res;
+// Kept is only a whole answer that came straight from our own host, and as the page only a page.
+const good = (res, page) => res.status === 200 && res.type === 'basic' && !res.redirected && (!page || /^text\/html\b/i.test(res.headers.get('content-type') || ''));
 
 self.addEventListener('install', e => {
   e.waitUntil(
-    caches.open(VERSION)
+    store()
       .then(c => Promise.all(CORE.map(url =>
         fetch(new Request(url, { cache: 'reload' })).then(res => {
           if (!res.ok) throw new Error(url + ' ' + res.status);
@@ -38,33 +43,24 @@ self.addEventListener('activate', e => {
 });
 
 self.addEventListener('fetch', e => {
-  const req = e.request;
-  if (req.method !== 'GET') return;
-  const path = new URL(req.url).pathname;
-  if (req.mode === 'navigate') {
-    // The game itself: network first so that updates arrive, the kept copy when offline.
-    // Other pages in this folder are none of our business, and an error page is never kept.
-    if (path !== ROOT && path !== ROOT + 'index.html') return;
-    e.respondWith(
-      fetch(req)
-        .then(res => {
-          if (res.ok && !res.redirected) { const copy = res.clone(); caches.open(VERSION).then(c => c.put('./index.html', copy)); }
-          return res;
-        })
-        .catch(() => caches.match('./index.html', { ignoreSearch: true }))
-    );
-    return;
+  const req = e.request, url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== self.location.origin || !MINE.has(url.pathname)) return;
+  const page = req.mode === 'navigate', key = page ? PAGE : url.pathname;
+  const net = fetch(req), kept = () => store().then(c => c.match(key));
+  // Every good answer from the net replaces the kept copy, also when it comes too late for this time.
+  e.waitUntil(net.then(res => {
+    if (!good(res, page)) return;
+    const copy = res.clone();
+    return store().then(c => c.put(key, copy));
+  }).catch(() => {}));
+  if (page) {
+    // The game itself: network first so that updates arrive, the kept copy when offline. A connection
+    // that is there but does not answer must not hold the game back either: after 4 seconds the copy is used.
+    // The same goes for a server that only answers that it is out of order.
+    const slow = new Promise((_, no) => setTimeout(no, 4000)), sound = net.then(res => { if (res.status >= 500) throw res; return res; });
+    e.respondWith(Promise.race([sound, slow]).catch(() => kept().then(hit => hit || net)));
+  } else {
+    // The other files of the app: the kept copy first.
+    e.respondWith(kept().then(hit => hit || net));
   }
-  // The other files of the app: the kept copy first, refreshed in the background.
-  e.respondWith(
-    caches.match(req, { ignoreSearch: true }).then(hit => {
-      const net = fetch(req).then(res => {
-        if (hit && res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
-        return res;
-      });
-      if (!hit) return net;
-      net.catch(() => {});
-      return hit;
-    })
-  );
 });

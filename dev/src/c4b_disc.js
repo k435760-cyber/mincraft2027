@@ -22,7 +22,8 @@ function discNote(g,[t,f,d,v,i],t0){const at=t0+t,G=AC.createGain(),o=AC.createO
 const SONGS=[];
 function playDisc(x,y,z,v){const k=gk(x,y,z);stopDisc(k);const s=SONGS[v]||(SONGS[v]=discSong(v));DSC.set(k,{v,s,i:0,p:mid(x,y,z),t0:0,end:tickN+Math.ceil(s.len*20),g:null});say('♪ '+DISCS[v][0],3)}
 function stopDisc(k){const d=DSC.get(k);if(!d)return;DSC.delete(k);if(d.g){try{d.g.gain.setTargetAtTime(0,AC.currentTime,.04);setTimeout(()=>d.g.disconnect(),400)}catch(_){}}}
-function discTick(){for(const[k,d]of DSC){if(tickN>=d.end||!loaded(fl(d.p[0]),fl(d.p[2]))){stopDisc(k);continue}if(tickN%20===0)part('note',d.p[0],d.p[1]+.75,d.p[2],0,.03,0,16,{tn:[Math.random(),Math.random(),Math.random(),1]});if(!audible())continue;
+// while the game stands still the record stands still too: afterwards it goes on where it was
+let discAt=0;function discTick(){const now=AC?AC.currentTime:0,gap=now-discAt;discAt=now;for(const[k,d]of DSC){if(gap>1&&d.g)d.t0+=gap;if(tickN>=d.end||!loaded(fl(d.p[0]),fl(d.p[2]))){stopDisc(k);continue}if(tickN%20===0)part('note',d.p[0],d.p[1]+.75,d.p[2],0,.03,0,16,{tn:[Math.random(),Math.random(),Math.random(),1]});if(!audible())continue;
     const q=Math.max(0,1-dist3(d.p,pos)/64);if(!d.g){d.g=AC.createGain();d.g.gain.value=0;d.g.connect(busS);d.t0=AC.currentTime+.15-(d.s.len-(d.end-tickN)/20);while(d.i<d.s.L.length&&d.t0+d.s.L[d.i][0]<AC.currentTime)d.i++}d.vol=q*q;if(tickN%4===0)d.g.gain.setTargetAtTime(q*q*1.1,AC.currentTime,.1);
     while(d.i<d.s.L.length&&d.t0+d.s.L[d.i][0]<AC.currentTime+.4){const n=d.s.L[d.i++];if(q>0&&d.t0+n[0]>AC.currentTime-.02)discNote(d.g,n,d.t0)}}}
 const discNear=()=>{for(const d of DSC.values())if((d.vol||0)>.03)return true;return false};

@@ -6,7 +6,9 @@ function setTouch(on,press){if(touchMode===on)return;touchMode=on;if(on){padOff(
   // with a window or a screen open the new look waits for the end of this press, so that nothing moves away under it
   let over=false;for(const t of['pointerup','pointercancel'])addEventListener(t,()=>{over=true},{capture:true,once:true});const t0=performance.now(),go=()=>{if(over)setTimeout(look,120);else if(performance.now()-t0>6000)look();else setTimeout(go,50)};go()}
 function touchLook(){const c=document.body.classList;c.toggle('tm',touchMode);c.toggle('tap',opt.touch==='tap');c.toggle('left',opt.left);c.toggle('fixed',opt.stick==='fixed'||opt.touch==='tap');layPad()}
-addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.pointerType==='pen')setTouch(true,1);else if(e.pointerType==='mouse'&&touchMode&&!touchDev&&e.isTrusted)setTouch(false,1)},{capture:true,passive:true});
+// a tablet can have a mouse as well: a press with it changes over, a touch changes back
+const hasMouse=()=>matchMedia('(any-pointer:fine)').matches;
+addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.pointerType==='pen')setTouch(true,1);else if(e.pointerType==='mouse'&&touchMode&&(!touchDev||hasMouse())&&e.isTrusted)setTouch(false,1)},{capture:true,passive:true});
 // which fingers are down now. A finger whose end was never told (a call came in, say) must not keep a button for itself
 const ptrs=new Set();addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;if(e.isPrimary){ptrs.clear();if(fing.size)fingLost()}ptrs.add(e.pointerId)},{capture:true,passive:true});
 for(const t of['pointerup','pointercancel'])addEventListener(t,e=>{ptrs.delete(e.pointerId)},{capture:true,passive:true});
@@ -74,14 +76,14 @@ function stickOff(){joy.x=joy.y=0;joy.run=joy.lock=false;knobEl.style.transform=
   hold('tSneak',()=>{if(pl.fly||pl.ride||pl.water>0)tb.down=true;else{tb.sneak=!tb.sneak;touchState()}},()=>tb.down=false);
   hold('tBreak',()=>{mL=true;mLn++},()=>mL=false);hold('tPlace',()=>{mR=true;mRn++},()=>mR=false);
   hold('tRun',()=>{if(joy.lock)stickOff();else if(sprintT)sprintT=false;else{sprintT=true;joy.run=true}},()=>{});
-  let dt=0;hold('tDrop',()=>{dt=setTimeout(()=>{dt=0;dropHeld(true);buzz(20)},420)},()=>{if(dt){clearTimeout(dt);dt=0;dropHeld(false)}});
+  let dt=0;hold('tDrop',()=>{dt=setTimeout(()=>{dt=0;if(playing()){dropHeld(true);buzz(20)}},420)},()=>{if(dt){clearTimeout(dt);dt=0;if(playing())dropHeld(false)}});
   hold('tSwap',()=>{if(playing()&&!pl.dead)swapHands()},()=>{});hold('tPick',()=>{if(playing()&&!pl.dead)pickBlock()},()=>{});
   // these answer to any finger, not only to the first: a click is made only of a finger that is alone on the screen
   const tap=(id,f)=>{const b=$(id);let on=null,at=-1e9;b.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||padEd)return;e.preventDefault();audioOn();on=e.pointerId;b.classList.add('dn');try{b.setPointerCapture(on)}catch(_){}});
     b.addEventListener('pointerup',e=>{if(e.pointerId!==on)return;on=null;at=performance.now();b.classList.remove('dn');const r=b.getBoundingClientRect(),m=22;if(e.clientX>r.left-m&&e.clientX<r.right+m&&e.clientY>r.top-m&&e.clientY<r.bottom+m){buzz(6);f()}});
     b.addEventListener('pointercancel',e=>{if(e.pointerId===on){on=null;b.classList.remove('dn')}});b.addEventListener('click',e=>{e.preventDefault();if(padEd||performance.now()-at<800)return;buzz(6);f()})};tap('tMenu',()=>{if(playing())show('pause')});tap('tInv',()=>{if(playing()&&!pl.dead&&!pl.sleep)openBag()});tap('tChat',()=>openChat(''));tap('tCam',()=>third=(third+1)%3);tap('wake',wake);
   const B0=$('bar');let bt=0,bi=-1,bid=null;const at=e=>{const r=B0.getBoundingClientRect();return clamp(fl((e.clientX-r.left)/r.width*9),0,8)};
-  B0.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||bid!==null&&ptrs.has(bid))return;clearTimeout(bt);bid=null;e.preventDefault();audioOn();if(!playing())return;bid=e.pointerId;try{B0.setPointerCapture(bid)}catch(_){}bi=at(e);pickSlot(bi);buzz(6);bt=setTimeout(()=>{if(bi===sel&&held(0)){dropHeld(true);buzz(25)}},520)});
+  B0.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||bid!==null&&ptrs.has(bid))return;clearTimeout(bt);bid=null;e.preventDefault();audioOn();if(!playing())return;bid=e.pointerId;try{B0.setPointerCapture(bid)}catch(_){}bi=at(e);pickSlot(bi);buzz(6);bt=setTimeout(()=>{if(bi===sel&&held(0)&&playing()){dropHeld(true);buzz(25)}},520)});
   B0.addEventListener('pointermove',e=>{if(e.pointerId!==bid)return;const i=at(e);if(i!==bi){bi=i;clearTimeout(bt);pickSlot(i);buzz(4)}});const up=e=>{if(e.pointerId===bid){bid=null;clearTimeout(bt)}};B0.addEventListener('pointerup',up);B0.addEventListener('pointercancel',up)}
 // ---------- where the buttons are ----------
 // every button may be moved, sized and hidden, once for the upright and once for the lying screen

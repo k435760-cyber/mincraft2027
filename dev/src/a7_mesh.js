@@ -2,7 +2,7 @@
 const PN=18,PA=PN*PN,PB=new Uint16Array(PN*PA),PM=new Uint8Array(PN*PA),PL=new Uint8Array(PN*PA),OF=[1,-1,PA,-PA,PN,-PN];
 // per face and corner: the two side cells and the diagonal cell next to the cell in front of the face
 const CORN=FACES.map(f=>f.c.map(c=>{const ax=[0,1,2].filter(i=>f.d[i]===0),mk=(a,b)=>{const v=[0,0,0];if(a)v[ax[0]]=c[ax[0]]?1:-1;if(b)v[ax[1]]=c[ax[1]]?1:-1;return v[0]+v[2]*PN+v[1]*PA};return[mk(1,0),mk(0,1),mk(1,1)]}));
-const VBYTES=20,BUFQ=60000,OB=new ArrayBuffer(BUFQ*80),TB=new ArrayBuffer(16000*80);
+const VBYTES=20,BUFQ=60000,OB=new ArrayBuffer(BUFQ*80),TB=new ArrayBuffer(32000*80);
 const mkOut=b=>({b,i:new Int16Array(b),u:new Uint16Array(b),c:new Uint8Array(b),n:0,max:b.byteLength/80|0});
 const OUT=mkOut(OB),OUTT=mkOut(TB);
 const WATC={def:[63,118,228],swamp:[84,120,96],cold:[61,87,214],warm:[50,172,214]};

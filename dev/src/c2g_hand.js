@@ -45,7 +45,7 @@ function amtSet(n){const a=ui.amt;if(n===a.n)return;if(a.n)buzz(3);a.n=n;amtEl.q
 // to the right more, to the left fewer; near one the steps are finer
 function amtMove(x){const a=ui.amt,d=x-a.x,far=Math.max(80,38*G),t=v=>clamp((Math.abs(d)-5)/Math.max(24,Math.min(far,v-10)),0,1);amtSet(clamp(Math.round(d>0?a.base+(a.max-a.base)*t(innerWidth-a.x):1+(a.base-1)*Math.pow(1-t(a.x),1.4)),1,a.max))}
 function amtDone(){const a=ui.amt,s=a.s,q=inS(s),c=ui.cur;amtOff();if(a.put){const k=c?Math.min(a.n,c.n,room(s,c)):0;if(k>0){if(q)q.n+=k;else putS(s,{...c,n:k});c.n-=k;if(c.n<=0)ui.cur=null;else ui.rest=s}}
-  else if(q&&!c){const k=Math.min(a.n,q.n);if(fastOn()&&sendSome(s,k)){}else{ui.cur={...q,n:k};q.n-=k;putS(s,q);ui.rest=s}}if(s.z==='grid')ui.auto=null;hudDirty=true;refresh()}
+  else if(q&&!c){const k=Math.min(a.n,q.n);if(fastOn()&&sendSome(s,k)){}else{ui.cur={...q,n:k};ui.own=true;q.n-=k;putS(s,q);ui.rest=s}}if(s.z==='grid')ui.auto=null;hudDirty=true;refresh()}
 function amtOff(){ui.amt=null;amtEl.hidden=true}
 // a part of a stack to the other side; false when nothing went
 function sendSome(s,k){const q=s.A[s.i],rest=q.n-k;putS(s,{...q,n:k});quick(s,TWOSIDE.has(ui.open));const l=s.A[s.i]?s.A[s.i].n:0;putS(s,rest+l>0?{...q,n:rest+l}:null);return l<k}

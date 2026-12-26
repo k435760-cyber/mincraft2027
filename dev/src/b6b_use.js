@@ -18,7 +18,7 @@ function useMore(x,y,z,b,m,s,id,f){const c=mid(x,y,z),k=gk(x,y,z);if(isFence(b))
   case CANDLE:if(m&4&&!id){setBlock(x,y,z,b,m&~4,2);sfx('fizz',c,.15);return true}if(!(m&4)&&id===FLINTSTEEL){setBlock(x,y,z,b,m|4,2);sfx('flint',c);wearHand(0);return true}return false;
   case POT:{const it=POTP[m];if(it){if(POTP.indexOf(id)>0)return true;setBlock(x,y,z,b,0,3);const l=addStack(mk(it));if(l)throwOut(mk(it));sfx('pop',c,.4);return true}const i=id?POTP.indexOf(id):-1;if(i<1)return false;setBlock(x,y,z,b,i,3);useUp(0);sfx('place',c,.5,{b:LEAVES});return true}
   case FRAME:{let t=tiles.get(k);if(!t)tiles.set(k,t={t:'i',s:[null],r:0});if(!t.s[0]){if(!s)return false;t.s[0]={...s,n:1};t.r=0;useUp(0)}else t.r=(t.r+1)%8;exT=-99;sfx('place',c,.4,{b:WOOL});worldTouched=true;return true}
-  case JUKEBOX:{const t=chestRec(x,y,z);if(t.s[0]){spawnItem(t.s[0],[x+.5,y+1.1,z+.5]);t.s[0]=null;stopDisc(k);worldTouched=true;return true}if(bs(id)!==DISC)return false;t.s[0]=mk(id);useUp(0);playDisc(x,y,z,vr(id));adv('disc');return true}
+  case JUKEBOX:{const t=chestRec(x,y,z);if(t.s[0]){spawnItem(t.s[0],[x+.5,y+1.1,z+.5]);t.s[0]=null;stopDisc(k);worldTouched=true;return true}if(bs(id)!==DISC)return false;t.s[0]={...s,n:1};useUp(0);playDisc(x,y,z,vr(id));adv('disc');return true}
   case BELL:ringBell(x,y,z);return true;
   case HIVE:if((m>>3&7)<5||id!==SHEARS&&id!==BOTTLE)return false;setBlock(x,y,z,b,m&~56,2);if(id===SHEARS){dropAt(HONEYC,3,x,y+.6,z);wearHand(0);sfx('shear',c)}else{turnInto(0,HONEYB);sfx('fill',c)}adv('honey');robHive(x,y,z);return true;
   case BERRY:{const a=m&3;if(a<2||id===BONEMEAL&&a<3)return false;dropAt(BERRIES,1+ri(2)+(a===3?1:0),x,y,z);setBlock(x,y,z,b,1,2);sfx('pop2',c,.6);return true}
@@ -30,15 +30,15 @@ function useOnMore(h,s,a){const[x,y,z]=a.p,b=a.b,m=a.m,id=s.id,k=bs(id),t=isTool
   if(t&&t.tool==='hoe'&&b===COARSE&&a.f!==3&&up===AIR){setBlock(x,y,z,DIRT,0,2);sfx('till',c);wearHand(h);return true}if(t&&t.tool==='shovel'&&b===COARSE&&a.f!==3&&up===AIR){setBlock(x,y,z,PATH,0,2);sfx('till',c);wearHand(h);return true}
   if(id===HONEYC&&isCop(b,m)&&cuOf(b,m)<4){cuSet(x,y,z,cuOf(b,m)|4,2);scrapings(x,y,z,[1,.75,.3]);sfx('place',c,.6,{b:WOOL});useUp(h);adv('wax');return true}
   if(id===POTION&&(b===DIRT||b===COARSE)&&a.f!==3){setBlock(x,y,z,MUD,0,2);sfx('empty',c);turnInto(h,BOTTLE);return true}
-  if(isCart(id)&&isRail(b)){const q=railM(x,y,z);mkCart([x+.5,y+.0625,z+.5],q===1||q===2||q===3?Math.PI/2:0,CARTK(id));useUp(h);sfx('place',c,.8,{b:IRONBARS});return true}}
+  if(isCart(id)&&isRail(b)){const q=railM(x,y,z);mkCart([x+.5,y+.0625,z+.5],q===1||q===2||q===3?Math.PI/2:0,CARTK(id)).tag=s.nm;useUp(h);sfx('place',c,.8,{b:IRONBARS});return true}}
 const scrapings=(x,y,z,tn)=>{for(let i=0;i<18;i++){const d=DIRS[ri(6)];part('spark',x+.5+(d[0]?d[0]*.55:rr(-.5,.5)),y+.5+(d[1]?d[1]*.55:rr(-.5,.5)),z+.5+(d[2]?d[2]*.55:rr(-.5,.5)),0,.01,0,16,{tn:[...tn,1]})}};
 // looking through the spyglass
 const spying=()=>useKind==='spy'&&pl.useT>0&&third===0&&!title;
 // things used in the air
 function useItemMore(h,s){const id=s.id,k=bs(id),nw=useItemNew(h,s);if(nw!==undefined)return nw;
-  if(k===BOAT||k===CBOAT){const r=rayBlock(eyePos(),dirOf(yaw,pitch),5,1);if(!r)return false;const P=[r.at[0],r.at[1]+(LIQ[r.b]?-.1:0),r.at[2]];if(!isFree(...P,.6875,.5625)){const n=r.n||[0,0,0];for(let i=0;i<3;i+=2)P[i]+=n[i]*.69;if(!isFree(...P,.6875,.5625))return false}mkBoat(P,yaw,vr(id),k===CBOAT);useUp(h);doSwing();sfx('place',r.at,.8,{b:PLANKS});return true}
+  if(k===BOAT||k===CBOAT){const r=rayBlock(eyePos(),dirOf(yaw,pitch),5,1);if(!r)return false;const P=[r.at[0],r.at[1]+(LIQ[r.b]?-.1:0),r.at[2]];if(!isFree(...P,.6875,.5625)){const n=r.n||[0,0,0];for(let i=0;i<3;i+=2)P[i]+=n[i]*.69;if(!isFree(...P,.6875,.5625))return false}mkBoat(P,yaw,vr(id),k===CBOAT).tag=s.nm;useUp(h);doSwing();sfx('place',r.at,.8,{b:PLANKS});return true}
   if(k===SPAWNEGG){const r=rayBlock(eyePos(),dirOf(yaw,pitch),reachB(),1);if(!r||r.b!==WATER)return false;const m=spawnMob(FR[vr(id)],r.p[0]+.5,r.p[1]+.05,r.p[2]+.5,{yaw:yaw+Math.PI,nm:s.nm});if(m){useUp(h);doSwing()}return !!m}
-  if(id===CARROD){const m=pl.ride;if(!m||m.k!=='pig'||m.boost>0)return false;m.boost=m.boostN=140+ri(841);const d=(s.d||0)+7;if(survival()&&d>=IT[CARROD].dur)turnInto(h,ROD);else wearHand(h,7);doSwing();return true}
+  if(id===CARROD){const m=pl.ride;if(!m||m.k!=='pig'||m.boost>0)return false;m.boost=m.boostN=140+ri(841);const d=(s.d||0)+7;if(survival()&&d>=IT[CARROD].dur)turnInto(h,ROD,{...(s.e?{e:s.e}:0),...(s.nm?{nm:s.nm}:0)});else wearHand(h,7);doSwing();return true}
   if(id===SPYGLASS){startUse(h,1200,'spy');sfx('spy',pos,.6);return true}
   if(id===BOTTLE){const r=rayBlock(eyePos(),dirOf(yaw,pitch),reachB(),1);if(!r||r.b!==WATER)return false;turnInto(h,POTION);sfx('fill',r.at);doSwing();return true}
   if(k===XPB){const e=eyePos(),d=dirOf(yaw,pitch);shoot('potion',[e[0],e[1]-.1,e[2]],[d[0],d[1]+.2,d[2]],.7,1,{by:'me',k:0,xpb:1});sfx('throw',pos,.5);useUp(h);doSwing();return true}
@@ -61,9 +61,9 @@ function blastCart(e,v){e.dead=true;if(pl.ride===e)dismount();explode(e.p[0],e.p
 function railAct(e,on){if(!on){if(e.k===4)e.off=false;return}if(e.k===3){if(!(e.fuse>0)){e.fuse=80;sfx('fuse',e.p)}}else if(e.k===4)e.off=true;else if(pl.ride===e)dismount()}
 const boxedE=e=>e.s&&(e.t==='cart'||e.t==='boat');
 // right button on a cart or a boat
-function useThing(e,h){if(e.t==='stand')return useStand(e,h);if(h||pl.ride)return false;const s=held(0),id=s?s.id:0;
+function useThing(e,h){if(e.dead)return false;if(e.t==='stand')return useStand(e,h);if(h||pl.ride)return false;const s=held(0),id=s?s.id:0;
   if(boxedE(e)&&(e.t==='cart'||pl.sneak)){openUI('chest',{box:e});return true}
   if(e.k===2){if(id===COAL||id===CHARCOAL){useUp(0);e.fuel=Math.min(32000,(e.fuel||0)+3600)}const dx=e.p[0]-pos[0],dz=e.p[2]-pos[2],l=Math.hypot(dx,dz)||1;e.push=[dx/l,dz/l];return true}if(e.k===3){if(id===FLINTSTEEL&&!(e.fuse>0)){e.fuse=80;sfx('fuse',e.p);wearHand(0);return true}return false}
   if(pl.sneak)return false;pl.ride=e;pl.sprint=false;pl.fly=false;vel.fill(0);say('웅크리기로 내릴 수 있어요');return true}
 // a cart or a boat falls apart
-function breakThing(e){if(pl.ride===e)dismount();e.dead=true;if(ui.box===e)closeUI();const p=[e.p[0],e.p[1]+.3,e.p[2]];if(e.s)for(const q of e.s)if(q)spawnItem(q,p);if(survival())spawnItem(mk(e.t==='boat'?(e.s?CBOAT:BOAT)+1000*(e.wv||0):CARTI[e.k||0]),p)}
+function breakThing(e){if(pl.ride===e)dismount();e.dead=true;if(ui.box===e)closeUI();const p=[e.p[0],e.p[1]+.3,e.p[2]];if(e.s)for(const q of e.s)if(q)spawnItem(q,p);if(survival())spawnItem(bear(mk(e.t==='boat'?(e.s?CBOAT:BOAT)+1000*(e.wv||0):CARTI[e.k||0]),e.tag),p)}

@@ -17,4 +17,4 @@ function mapTick(){if(tickN%5===0)for(const A of[inv,off])for(const s of A)if(s&
     for(let x=px-R;x<=px+R;x++){if((x&15)!==(tickN&15)||x<0||x>=MSZ)continue;for(let z=pz-R;z<=pz+R;z++){if(z<0||z>=MSZ||(x-px)**2+(z-pz)**2>R*R)continue;const c=mapDot(x0+x*st+(st>>1),z0+z*st+(st>>1),st);if(c&&m.d[z*MSZ+x]!==c){m.d[z*MSZ+x]=c;ch=1}}}if(ch){m.v++;MAPD.add(s.mp)}}}
 // place of a point on the map, 0..1; null when it is not on it
 const mapPos=(m,x,z)=>{const w=MSZ<<m.s;return[(x-m.x)/w+.5,(z-m.z)/w+.5]};
-const packMap=m=>{const a=new Uint16Array(6+MSZ*MSZ);a[0]=m.x+32768;a[1]=m.z+32768;a[2]=m.s|(m.lk?16:0);a.set(m.d,6);return a},unMap=a=>({x:a[0]-32768,z:a[1]-32768,s:a[2]&15,lk:a[2]&16?1:0,d:a.slice(6,6+MSZ*MSZ),v:1});
+const packMap=m=>{const a=new Uint16Array(6+MSZ*MSZ);a[0]=m.x+32768;a[1]=m.z+32768;a[2]=m.s|(m.lk?16:0);a.set(m.d,6);return a},unMap=a=>({x:a[0]-32768,z:a[1]-32768,s:Math.min(4,a[2]&15),lk:a[2]&16?1:0,d:a.slice(6,6+MSZ*MSZ),v:1});

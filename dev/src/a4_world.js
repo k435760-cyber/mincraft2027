@@ -5,7 +5,7 @@ const ckey=(cx,cz)=>cz*NC+cx,gk=(x,y,z)=>(y*W+z)*W+x,unpack=k=>[k%W,k/(W*W)|0,(k
 function chunkAt(x,z){if(x<0||z<0||x>=W||z>=W)return null;const k=(z>>4)*NC+(x>>4);if(k!==lcK){lcK=k;lcC=chunks.get(k)||null}return lcC}
 function get(x,y,z){if(y<0)return BEDROCK;if(y>=H)return AIR;const c=chunkAt(x,z);return c?c.b[(y<<8)|((z&15)<<4)|(x&15)]:AIR}
 function metaAt(x,y,z){if(y<0||y>=H)return 0;const c=chunkAt(x,z);return c?c.w[(y<<8)|((z&15)<<4)|(x&15)]:0}
-const loaded=(x,z)=>chunkAt(x,z)!==null;
+const loaded=(x,z)=>chunkAt(x,z)!==null,ready=(x,z)=>x<0||z<0||x>=W||z>=W||loaded(x,z); // ready: nothing more will come there, as it is beyond the end of the world or here already
 function lightAt(x,y,z){x=fl(x);y=fl(y);z=fl(z);if(y>=H)return 240;if(y<0)return 0;const c=chunkAt(x,z);return c&&c.lit?c.l[(y<<8)|((z&15)<<4)|(x&15)]:240}
 // highest block that stops the sky light in a column (kept per chunk for rain, spawning and spreading)
 function topAt(x,z){const c=chunkAt(x,z);if(!c)return 0;let y=Math.min(H-1,c.maxY),i=(y<<8)|((z&15)<<4)|(x&15);while(y>0&&(c.b[i]===AIR||(!SOLID[c.b[i]]&&!LIQ[c.b[i]]))){y--;i-=256}return y}
@@ -122,7 +122,7 @@ function treesOf(cx,cz){const c=columns(cx,cz);if(c.t)return c.t;const L=[],r=rn
     if(!groundOk(x0+x,z0+z))continue;let ty=0;for(const[q,t]of TREEOF[b.k]||[[1,0]])if(kind<q){ty=t;break}if(ty===0&&p*7%1<.1&&b.k!=='plains')ty=20;if(near.length&&!near.every(P=>treeFree(P,x0+x,z0+z,ty)))continue;L.push([x0+x,h,z0+z,ty,s])}
   return c.t=L}
 // tree shapes; type 0-5 = the six woods, 10 swamp oak, 15 giant jungle tree, 20 big oak, 25 bush; put(x,y,z,block,meta)
-function growTree(ty,x,y,z,s,put){const r=rng(s||7),w=ty%5===0&&ty>5?(ty===15||ty===25?5:0):ty,L=(X,Y,Z)=>put(X,Y,Z,LEAVES,w),T=(X,Y,Z,a=0)=>put(X,Y,Z,LOG,w|a<<3);
+function growTree(ty,x,y,z,s,put){const r=rng(s||7),w=ty===12?2:ty%5===0&&ty>5?(ty===15||ty===25?5:0):ty,L=(X,Y,Z)=>put(X,Y,Z,LEAVES,w),T=(X,Y,Z,a=0)=>put(X,Y,Z,LOG,w|a<<3);
   const disc=(X,Y,Z,R,cut=.5)=>{for(let dz=-R;dz<=R;dz++)for(let dx=-R;dx<=R;dx++){if(Math.abs(dx)===R&&Math.abs(dz)===R&&R>0&&r()<cut)continue;L(X+dx,Y,Z+dz)}};
   const round=(X,Y,Z,R)=>{const q=Math.ceil(R);for(let dz=-q;dz<=q;dz++)for(let dx=-q;dx<=q;dx++)if(dx*dx+dz*dz<=R*R+.6)L(X+dx,Y,Z+dz)};
   put(x,y,z,DIRT,0);
@@ -130,6 +130,8 @@ function growTree(ty,x,y,z,s,put){const r=rng(s||7),w=ty%5===0&&ty>5?(ty===15||t
     for(let i=1;i<=th;i++)T(x,y+i,z);
     if(ty===10)for(let k=0;k<14;k++){const a=r()*4|0,o=(r()*5|0)-2,n=1+(r()*4|0),[fx,fz]=F4[a],X=x+fx*4+(fx?0:o),Z=z+fz*4+(fz?0:o);for(let i=0;i<n;i++)put(X,y+th-1-i,Z,VINE,1<<OP4[a])}}
   else if(ty===2){const th=6+(r()*4|0),b=1+(r()*2|0);let R=0,mx=1;L(x,y+th+1,z);for(let i=th;i>b;i--){if(R)round(x,y+i,z,R+.2);else L(x,y+i,z);if(R>=mx){R=mx>1?1:0;mx=Math.min(3,mx+1)}else R++}for(let i=1;i<=th;i++)T(x,y+i,z)}
+  else if(ty===12){const th=13+(r()*3|0)+(r()*8|0),n=12+(r()*4|0);for(let i=0;i<=th;i++)for(const[a,c]of[[0,0],[1,0],[0,1],[1,1]])if(i)T(x+a,y+i,z+c);else put(x+a,y,z+c,DIRT,0);
+    for(let k=0;k<=n;k++){const R=.8+k*.24+(k%3===2?1:0);for(let c=-6;c<=7;c++)for(let a=-6;a<=7;a++)if((a-.5)**2+(c-.5)**2<=R*R+.5)L(x+a,y+th+1-k,z+c)}}
   else if(ty===3){const th=5+(r()*2|0),a=r()*4|0,[dx,dz]=F4[a];for(let i=1;i<=th;i++)T(x,y+i,z);const two=r()<.6;const arm=(ex,ez,y0)=>{for(let i=1;i<4;i++)T(x+ex*i,y0,z+ez*i,ex?1:2);for(let i=1;i<3;i++)T(x+ex*3,y0+i,z+ez*3);top(x+ex*3,y0+2,z+ez*3)};
     const top=(X,Y,Z)=>{round(X,Y-1,Z,2.6);round(X,Y,Z,3.4);round(X,Y+1,Z,3);round(X,Y+2,Z,1.8);for(let k=0;k<9;k++){const q=r()*6.28;L(X+Math.round(Math.cos(q)*3),Y-2,Z+Math.round(Math.sin(q)*3))}};
     arm(dx,dz,y+th-2);if(two)arm(-dx,-dz,y+th-1);else top(x,y+th,z)}
@@ -219,8 +221,20 @@ function biomeAt(x,z){x=clamp(fl(x),0,W-1);z=clamp(fl(z),0,W-1);const c=chunkAt(
   if(GEN>1)return BIO[biome2(x,z)];const h=height1(x,z);return BIO[h<SEA?BI.ocean:desert1(x,z)?BI.desert:cold1(x,z)?BI.snowy:BI.plains]}
 // is it cold enough for snow at this height
 const snowsAt=(x,y,z)=>{const t=biomeAt(x,z).t;return t-(y>SEA+16?(y-SEA-16)*.006:0)<.15};
+// what lost its hold when a building, a cave or another tree came: no half flowers, no weed that hangs in the water, no vines on nothing
+const TIDY=new Uint8Array(NB);
+function tidyLand(b,w,maxY){if(!TIDY[DPLANT])for(const[v,n]of[[DPLANT,1],[KELP,2],[SEAGRASS,2],[VINE,3],[SUGARCANE,4],[CACTUS,4],[BAMBOO,4],[MUSH_B,6],[MUSH_R,6],[SNOWLAYER,7],[AMCLUST,8],...[TALLGRASS,FERN,FLOWERS,FLOWER_Y,FLOWER_R,DEADBUSH,SAPLING].map(v=>[v,5])])TIDY[v]=n;
+  const top=Math.min(H-1,maxY+2)<<8;let vines=0;const off=(i,v=AIR)=>{b[i]=v;w[i]=0};
+  // the four cells beside: is there one that will do? What lies in the next chunk is not known here and counts as yes
+  const side=(i,ok)=>F4.some(([dx,dz])=>{const X=(i&15)+dx,Z=(i>>4&15)+dz;return X<0||Z<0||X>15||Z>15||ok(b[i+dx+dz*16])});
+  for(let i=256;i<top;i++){const v=b[i],q=TIDY[v];if(!q)continue;const g=b[i-256];
+    if(q===1){if(w[i]&8?g!==DPLANT||w[i-256]&8:b[i+256]!==DPLANT||!(w[i+256]&8)||!PLANTSOIL(g))off(i)}else if(q===2){if(!(v===KELP&&g===KELP||fullSolid(g)))off(i,WATER)}else if(q===3)vines++;
+    else if(q===4){if(g!==v&&!(PLANTSOIL(g)&&v!==CACTUS||g===SAND||g===RED_SAND||v===BAMBOO&&g===GRAVEL)||v===SUGARCANE&&g!==v&&!side(i-256,q=>WLOG[q]===1||q===ICE))off(i)}
+    else if(q===5){if(!PLANTSOIL(g)&&!(v===DEADBUSH&&(g===SAND||g===RED_SAND||g===TERRACOTTA||g===TERRA_D)))off(i)}else if(q===6){if(!fullSolid(g))off(i)}else if(q===7){if(g===AIR||g===PSNOW||LIQ[g])off(i)}
+    else{const d=DIRS[w[i]&7]||DIRS[2],X=(i&15)-d[0],Z=(i>>4&15)-d[2];if(X>=0&&Z>=0&&X<16&&Z<16&&!FULLC[b[i-d[0]-d[2]*16-d[1]*256]])off(i)}}
+  if(vines)for(let i=top-1;i>=256;i--)if(b[i]===VINE){const m=w[i],x=i&15,z=i>>4&15;let k=0;for(let f=0;f<4;f++)if(m>>f&1){const X=x+F4[f][0],Z=z+F4[f][1];if(X<0||Z<0||X>15||Z>15||FULLC[b[i>>8<<8|Z<<4|X]]||b[i+256]===VINE&&w[i+256]>>f&1)k|=1<<f}if(k!==m){if(k)w[i]=k;else off(i)}}}
 function genChunk(cx,cz){
-  const b=new Uint16Array(CV),w=new Uint8Array(CV),r=GEN===1?gen1(cx,cz,b,w):gen2(cx,cz,b,w);if(GEN>2)nature(cx,cz,b,w,r);if(GEN>3)structs(cx,cz,b,w,r);if(GEN>4)newland(cx,cz,b,w,r);
+  const b=new Uint16Array(CV),w=new Uint8Array(CV),r=GEN===1?gen1(cx,cz,b,w):gen2(cx,cz,b,w);if(GEN>2)nature(cx,cz,b,w,r);if(GEN>3)structs(cx,cz,b,w,r);if(GEN>4)newland(cx,cz,b,w,r);if(GEN>1)tidyLand(b,w,r.maxY);
   const c={cx,cz,k:ckey(cx,cz),b,w,l:new Uint8Array(CV),lit:false,src:new Set(),tick:new Uint8Array(8),bio:r.bio,maxY:Math.min(H-1,r.maxY+1),dirty:0,m:new Array(8).fill(null),shown:0,col:null,post:r.post||[],mw:r.mw};
   const md=mods.get(c.k);if(md)for(const[i,v]of md){b[i]=v&511;w[i]=v>>9;if((v&511)&&(i>>8)>=c.maxY)c.maxY=Math.min(H-1,(i>>8)+1)}
   const top=(c.maxY+1)<<8;for(let i=0;i<top;i++){const v=b[i];if(EMIT[v])c.src.add(i);if(RTICK[v]&&c.tick[i>>12]<255)c.tick[i>>12]++;if(v===SPAWNER)(c.sp||(c.sp=[])).push(i);else if(POI[v]&&!(v===BED2&&w[i]&4))(c.poi||(c.poi=new Set())).add(i);else if(v===HIVE)(c.hv||(c.hv=[])).push(i)}

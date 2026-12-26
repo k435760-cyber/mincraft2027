@@ -20,19 +20,27 @@ function spread(sh,qt,mk,tgt){
       if(!c2||!(c2.lit||c2===tgt))continue;
       const o=OPA[c2.b[j]];if(o===15)continue;const nv=sh&&d===3&&v===15&&o===0?15:v-(o||1),q=c2.l[j];
       if(nv>(q>>sh&15)){c2.l[j]=q&keep|nv<<sh;const n=p+DP[d];LQ[qt]=n;qt=(qt+1)&LQM;if(mk)touch(n)}}}}
+// a vine at the edge of a chunk holds on to something in the next one: only now, when that is there, one can see whether it does
+function edgeVines(c){const b=c.b,w=c.w;for(let q=0;q<60;q++){const x=q<32?q&15:q<46?0:15,z=q<16?0:q<32?15:(q-32)%14+1;for(let y=Math.min(H-2,c.maxY);y>0;y--){const i=y<<8|z<<4|x;if(b[i]!==VINE)continue;const m=w[i],k=vineKeep(c.cx<<4|x,y,c.cz<<4|z,m);if(k===m)continue;if(k)w[i]=k;else{b[i]=AIR;w[i]=0;if(c.tick[y>>4]>0&&c.tick[y>>4]<255)c.tick[y>>4]--}}}}
 // first light of a new chunk; its eight neighbours exist, the ones that are lit already exchange light with it
 function lightChunk(c){
-  win(c.cx,c.cz);const l=c.l,b=c.b,top=c.maxY;l.fill(0);l.fill(240,(top+1)<<8);
+  if(GEN>1)edgeVines(c);win(c.cx,c.cz);const l=c.l,b=c.b,top=c.maxY;l.fill(0);l.fill(240,(top+1)<<8);
   for(let col=0;col<256;col++){let v=15;for(let i=(top<<8)|col;i>=0;i-=256){const o=OPA[b[i]];if(o===15)break;if(o||v<15){v-=o||1;if(v<=0)break}l[i]=v<<4}}
   let qt=0;const push=(x,y,z)=>{LQ[qt++]=y<<12|z<<6|x};
   for(let y=0;y<=top;y++)for(let z=0;z<16;z++){let i=(y<<8)|(z<<4);for(let x=0;x<16;x++,i++){const v=l[i]>>4;if(v<2)continue;const t=(v-1)<<4;
     if((x<15&&l[i+1]<t&&OPA[b[i+1]]<15)||(x>0&&l[i-1]<t&&OPA[b[i-1]]<15)||(z<15&&l[i+16]<t&&OPA[b[i+16]]<15)||(z>0&&l[i-16]<t&&OPA[b[i-16]]<15))push(x+16,y,z+16)}}
-  const NB=[[1,0],[-1,0],[0,1],[0,-1]],border=sh=>{for(const[dx,dz]of NB){const n=WC[(dz+1)*3+dx+1];if(!n||!n.lit)continue;const T=Math.min(H-1,Math.max(top,n.maxY)+1);
+  // the light of a lamp reaches fourteen cells above the highest block, also over a chunk where everything is lower
+  let high=0;for(const n of WC)if(n&&n.maxY>high)high=n.maxY;
+  const NB=[[1,0],[-1,0],[0,1],[0,-1]],border=sh=>{for(const[dx,dz]of NB){const n=WC[(dz+1)*3+dx+1];if(!n||!n.lit)continue;const T=Math.min(H-1,sh?Math.max(top,n.maxY)+1:high+15);
     for(let y=0;y<=T;y++)for(let k=0;k<16;k++){const ax=dx>0?15:dx<0?0:k,az=dz>0?15:dz<0?0:k,bx=dx>0?0:dx<0?15:k,bz=dz>0?0:dz<0?15:k,p=l[(y<<8)|(az<<4)|ax]>>sh&15,q=n.l[(y<<8)|(bz<<4)|bx]>>sh&15;
       if(p>q+1)push(ax+16,y,az+16);else if(q>p+1)push(bx+16+dx*16,y,bz+16+dz*16)}}};
   border(4);spread(4,qt,false,c);qt=0;
   for(const i of c.src){const e=EML[b[i]<<8|c.w[i]];if(e>(l[i]&15)){l[i]=l[i]&240|e;push((i&15)+16,i>>8,(i>>4&15)+16)}}
-  border(0);spread(0,qt,false,c);c.lit=true}
+  border(0);spread(0,qt,false,c);c.lit=true;litN++}
+// is all light here that can reach this chunk? Only when the eight around it are lit as well; before that nothing that goes by the light may act
+let litN=0;
+function litRing(c){if(c.ringN===litN)return c.ringOk;c.ringN=litN;let ok=true;for(let i=0;i<9&&ok;i++){const x=c.cx+i%3-1,z=c.cz+(i/3|0)-1;if(inW(x,z)){const n=chunks.get(ckey(x,z));ok=!!n&&n.lit}}return c.ringOk=ok}
+const litHere=(x,z)=>{const c=chunkAt(x,z);return !!c&&litRing(c)};
 // a block changed from ob to nb: take the old light back, then let the remaining light flow in again
 function relight(x,y,z,ob,nb,now,oe,ne){
   const c=chunkAt(x,z);if(!c||!c.lit)return;win(c.cx,c.cz);const p0=y<<12|((z&15)+16)<<6|((x&15)+16);touch(p0,now);
@@ -53,7 +61,7 @@ let RD=7,OFFS=[],mi=0,pcx=-99,pcz=-99,genN=0;
 function setRD(r){RD=r;OFFS=[];const q=Math.ceil(r);for(let z=-q;z<=q;z++)for(let x=-q;x<=q;x++){const d=Math.hypot(x,z);if(d<=r+.3)OFFS.push([x,z,d])}OFFS.sort((a,b)=>a[2]-b[2]);mi=0;pcx=-99}
 const inW=(cx,cz)=>cx>=0&&cz>=0&&cx<NC&&cz<NC;
 function addChunk(cx,cz){const c=genChunk(cx,cz);chunks.set(c.k,c);lcK=-1;genN++;let ms=0;for(let s=0;s<=c.maxY>>4;s++)ms|=1<<s;c.dirty=ms;c.full=ms;onChunk(c);return c}
-function dropChunk(c){for(let s=0;s<8;s++)freeSec(c,s);chunks.delete(c.k);dirtyC.delete(c);urgent.delete(c);lcK=-1;onUnload(c)}
+function dropChunk(c){for(let s=0;s<8;s++)freeSec(c,s);chunks.delete(c.k);dirtyC.delete(c);urgent.delete(c);lcK=-1;litN++;onUnload(c)}
 // one step towards showing chunk c; false when nothing is left to do for it
 function advance(cx,cz){const c=chunks.get(ckey(cx,cz));if(c&&c.shown)return false;
   for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){if(!inW(cx+dx,cz+dz))continue;const n=chunks.get(ckey(cx+dx,cz+dz));if(n&&n.lit)continue;

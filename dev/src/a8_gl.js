@@ -85,7 +85,7 @@ void main(){
   o=outCol(mix(col,fc,f),a);if(vk==11&&vt.a>1.5)o.a=.5;}`);
 const SP=prog(`#version 300 es
 out vec2 ndc;void main(){vec2 q=vec2((gl_VertexID<<1)&2,gl_VertexID&2)*2.-1.;ndc=q;gl_Position=vec4(q,.99999,1.);}`,`#version 300 es
-precision highp float;in vec2 ndc;out vec4 o;uniform vec3 camF,camR,camU,cam;uniform float tanH,aspect,caveF,moonP;uniform int under;
+precision highp float;in vec2 ndc;out vec4 o;uniform vec3 camF,camR,camU,cam;uniform float tanH,aspect,caveF,moonP,cloudX;uniform int under;
 ${SKYLIB}
 float hash(vec2 p){p=fract(p*vec2(.1031,.103));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
@@ -104,7 +104,7 @@ void main(){
   else{vec2 q=vec2(dot(d,X),dot(d,Z))/sd;float r=max(abs(q.x),abs(q.y));if(r<.06){vec2 k=floor((q+.06)/.12*8.);float ph=moonP;float x=k.x;bool on=ph<.5?true:ph<4.?x<8.-ph*2.:ph<4.5?false:x>=16.-ph*2.;float spot=hash(k+3.)*.3;c=mix(c,on?vec3(.82,.85,.95)*(1.-spot)*1.1:vec3(.03,.035,.06),(1.-rain)*(1.-da*.75)*smoothstep(-.1,.05,-sunDir.y+.05));}
     c+=vec3(.05,.06,.09)*pow(max(-sd,0.),40.)*(1.-da)*(1.-rain);}
   // block clouds: a few layers of one thick sheet
-  if(abs(d.y)>.004){float hgt=150.-cam.y,s=sign(d.y);float al=0.;vec3 cc=vec3(0.);for(int i=0;i<5;i++){float y=(hgt>0.?hgt+float(i):hgt+4.-float(i));float t=y/d.y;if(t<0.||t>1500.)continue;vec2 w=(cam.xz+d.xz*t+vec2(uTime*.7,0.))/12.;if(cloud(floor(w))>.5){float k=float(hgt>0.?i:4-i)/4.;
+  if(abs(d.y)>.004){float hgt=150.-cam.y,s=sign(d.y);float al=0.;vec3 cc=vec3(0.);for(int i=0;i<5;i++){float y=(hgt>0.?hgt+float(i):hgt+4.-float(i));float t=y/d.y;if(t<0.||t>1500.)continue;vec2 w=(cam.xz+d.xz*t+vec2(cloudX,0.))/12.;if(cloud(floor(w))>.5){float k=float(hgt>0.?i:4-i)/4.;
       cc=(mix(vec3(.02,.024,.036),vec3(.68,.74,.84),da)+sunColor()*.45)*mix(.78,1.04,k)*(1.-.5*rain);al=.82*smoothstep(1500.,500.,t);break;}}c=mix(c,cc,al);}
   o=outCol(c*caveF,1.);}`);
 const ZP=prog(`#version 300 es

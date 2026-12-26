@@ -1,6 +1,6 @@
 {
 // ---------- Core helpers ----------
-const VER=14;
+const VER=15;
 const CS=16,H=128,NC=142,W=CS*NC,CV=CS*CS*H; // the world is 2272 x 2272 x 128 blocks, stored in 16 x 16 columns
 const fl=Math.floor,rnd=()=>Math.random(),ri=n=>Math.random()*n|0,rr=(a,b)=>a+Math.random()*(b-a);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,$=id=>document.getElementById(id);
@@ -41,7 +41,13 @@ function mul(a,b){const o=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j
 // view matrix from a position and three orthonormal camera axes (right, up, forward)
 function viewM(e,r,u,f){const d=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];return new Float32Array([r[0],u[0],-f[0],0,r[1],u[1],-f[1],0,r[2],u[2],-f[2],0,-d(r,e),-d(u,e),d(f,e),1])}
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
-const rotY=(v,a)=>{const c=Math.cos(a),s=Math.sin(a);return[v[0]*c+v[2]*s,v[1],-v[0]*s+v[2]*c]};
-const rotX=(v,a)=>{const c=Math.cos(a),s=Math.sin(a);return[v[0],v[1]*c-v[2]*s,v[1]*s+v[2]*c]};
-const rotZ=(v,a)=>{const c=Math.cos(a),s=Math.sin(a);return[v[0]*c-v[1]*s,v[0]*s+v[1]*c,v[2]]};
 const angDiff=(a,b)=>{const d=a-b;return Math.atan2(Math.sin(d),Math.cos(d))};
+// ---------- Reading what may be wrong or was made to do harm (files, settings) ----------
+const own=(o,k)=>o&&Object.prototype.hasOwnProperty.call(o,k)?o[k]:undefined,isO=v=>!!v&&typeof v==='object'&&!Array.isArray(v),asL=v=>Array.isArray(v)?v:[];
+// numbers and whole numbers from a to b (d when it is none), yes or no, a text of at most n letters without signs that turn or hide it
+const nIn=(a,b,d)=>v=>Number.isFinite(v)?clamp(v,a,b):d,iIn=(a,b,d)=>v=>Number.isFinite(v)?clamp(Math.trunc(v),a,b):d,yes=v=>v===true||v===false||v===0||v===1?v:undefined;
+const CTRL=/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g,
+  text=(n,lines)=>v=>{if(typeof v!=='string')return undefined;v=v.slice(0,n*4).replace(CTRL,'');if(!lines)v=v.replace(/[\t\n]/g,' ');return v.length>n?v.slice(0,n).replace(/[\ud800-\udbff]$/,''):v};
+// the entries of v that S knows, each through its own check, in the order they had
+const takeOnly=(v,S)=>{const o={};for(const k of Object.keys(v)){const f=own(S,k),r=f&&v[k]!==undefined?f(v[k]):undefined;if(r!==undefined)o[k]=r}return o};
+const okKey=k=>/^\w{1,30}$/.test(k)&&!(k in{}),among=(...L)=>v=>L.includes(v)?v:undefined;

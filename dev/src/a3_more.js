@@ -64,6 +64,6 @@ const DISCS=[['새벽','#ffd27a'],['깊은 굴','#6a7ad8'],['바람개비','#8ae
 reg(DISC,'음반','disc',{stack:1,vn:DISCS.map(d=>'음반 - '+d[0]),tint:v=>TDISC+v});
 let TDISC=0,TPOT=0; // where the colours of discs and potions start in the tint list
 // ---------- families of blocks that follow the same rules ----------
-const isDoor=b=>b===DOOR||b===IRONDOOR||b===CDOOR,isTrap=b=>b===TRAPDOOR||b===ITRAP||b===CTRAP,isBtn=b=>b===BUTTON||b===WBUTTON,isPlt=b=>b===PLATE||b===WPLATE||b===GPLATE,isSlab=b=>b===SLAB_S||b===SLAB_P||b===CSLAB,isPane=b=>b===PANE||b===IRONBARS||b===CBARS||b===SPANE,
+const isDoor=b=>b===DOOR||b===IRONDOOR||b===CDOOR,isBtn=b=>b===BUTTON||b===WBUTTON,isPlt=b=>b===PLATE||b===WPLATE||b===GPLATE,isSlab=b=>b===SLAB_S||b===SLAB_P||b===CSLAB,isPane=b=>b===PANE||b===IRONBARS||b===CBARS||b===SPANE,
   isLog=b=>b===LOG||b===WOODB||b===STRIPPED||b===STRIPWOOD,isDuo=b=>b===DOOR||b===IRONDOOR||b===CDOOR||b===DPLANT,isSRail=b=>b===GRAIL||b===DRAIL||b===ARAIL,isRail=b=>b===RAIL||isSRail(b),isCart=id=>id===MINECART||id>=CCART&&id<=HCART;
 const DSLABOF={[SLAB_S]:DSLAB_S,[SLAB_P]:DSLAB_P,[CSLAB]:DCSLAB};

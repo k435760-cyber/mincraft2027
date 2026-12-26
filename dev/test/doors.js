@@ -1,0 +1,8 @@
+// doors of every kind that are put where a current is, or lose and get it: open and shut as they should. node doors.js
+const {open}=require('./lib.js');(async()=>{const g=await open({wild:1,ctx:{viewport:{width:480,height:320}}}),{e,p,ok}=g;await e('opt.vol=0;opt.rd=4;setRD(4);0');await g.start({mode:1});await g.arena(16);const J=c=>e(`JSON.stringify((()=>{${c}})())`).then(s=>s===undefined?s:JSON.parse(s));
+await e(`window.$lay=(x,z,id)=>{inv[0]=mk(id,64);sel=0;hudDirty=true;pos[0]=$o[0]+x+.5;pos[1]=$o[1]+1;pos[2]=$o[2]+z+2.2;ppos[0]=pos[0];ppos[1]=pos[1];ppos[2]=pos[2];vel.fill(0);yaw=0;pitch=-.75;$t(6);doUse();$t(5);return aim&&aim.p?1:0};0`);
+for(const[n,id,b]of[['door','DOOR','DOOR'],['iron door','IRONDOOR','IRONDOOR'],['trapdoor','TRAPDOOR','TRAPDOOR'],['iron trapdoor','ITRAP','ITRAP'],['gate','GATE','GATE'],['copper door','CDOOR','CDOOR']]){
+ const r=await J(`for(let z=-4;z<=4;z++)for(let x=-4;x<=4;x++)for(let y=1;y<4;y++)$s(x,y,z,AIR);$t(4);const O=()=>$b(0,1,0)===${b}?!!($m(0,1,0)&4):'none ('+(B[$b(0,1,0)]||{}).name+')',R=[];
+ $s(1,1,0,LEVER,2);pullLever(...$at(1,1,0));$t(3);$lay(0,0,${id});R.push(O());softCut=false;$s(0,1,0,AIR);if($b(0,2,0)!==AIR)$s(0,2,0,AIR);$t(4);$lay(0,0,${id});R.push(O());pullLever(...$at(1,1,0));$t(4);R.push(O());pullLever(...$at(1,1,0));$t(4);R.push(O());$s(0,1,0,AIR);if($b(0,2,0)!==AIR)$s(0,2,0,AIR);pullLever(...$at(1,1,0));$t(4);$lay(0,0,${id});R.push(O());pullLever(...$at(1,1,0));$t(4);R.push(O());return R`);
+ ok(n+': placed beside a lever that is on, again, lever off, on; placed when it is off, on',r,[true,true,false,true,false,true])}
+await g.end()})().catch(e=>{console.log('CRASH',e.message.slice(0,1500));process.exit(1)});

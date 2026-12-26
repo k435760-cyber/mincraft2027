@@ -5,7 +5,7 @@ out=sys.argv[1];test=len(sys.argv)>2
 js=''.join(rd(p) for p in sorted(os.path.relpath(p,R) for p in glob.glob(R+'/src/*.js')))+'}\n'
 mark='// ---------- Start ----------'
 assert js.count(mark)==1
-if test:js=js.replace(mark,'window.__e=s=>eval(s);cv.requestPointerLock=()=>{setTimeout(()=>{locked=true},0)};document.exitPointerLock=()=>{};\n'+mark)
+if test:js=js.replace(mark,'window.__e=s=>eval(s);cv.requestPointerLock=()=>{setTimeout(()=>{locked=true},0)};document.exitPointerLock=()=>{};\n'+mark);assert js.count("script-src 'none'")==1;js=js.replace("script-src 'none'","script-src 'unsafe-eval'")
 meta=rd('page/meta.txt').strip();assert len(meta)<600,len(meta)
 font=base64.b64encode(open(R+'/font/cube.woff2','rb').read()).decode()
 css="@font-face{font-family:CubePixel;src:url(data:font/woff2;base64,"+font+") format('woff2');font-display:block}\n"+rd('page/style.css')

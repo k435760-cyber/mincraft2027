@@ -18,9 +18,12 @@ let darkN=0;const lightNow=(x,y,z)=>{const l=lightAt(x,y,z);return Math.max(l&15
 const isNight=()=>darkN>=4;
 // lim: how many there may be before this one is refused
 function spawnMob(k,x,y,z,o={},lim=600){const i=MK[k];if(!i||mobs.length>lim)return null;const m={k,i,p:[x,y,z],pp:[x,y,z],v:[0,0,0],w:i.w,h:i.h,hp:i.hp,ground:false,yaw:Math.random()*6.28,pyaw:0,hy:0,phy:0,hp_:0,hpt:0,inv:0,last:0,hurtT:0,deadT:0,fire:0,age:0,grow:0,love:0,cd:0,tgt:null,path:null,pi:0,rep:0,atk:0,idle:ri(120),limb:0,plimb:0,limbA:0,plimbA:0,air:300,fallD:0,uid:uidN++,...o};
-  if(k==='slime'){const s=m.size||(m.size=[1,2,4][ri(3)]);m.w=.26*s;m.h=.52*s;if(!o.hp)m.hp=s*s;m.jumpT=20+ri(40)}if(k==='sheep'&&m.col===undefined){const r=Math.random();m.col=r<.05?15:r<.1?7:r<.15?8:r<.18?12:r<.1816?6:0}if(k==='chicken')m.egg=6000+ri(6000);if(k==='rabbit'&&m.col===undefined)m.col=ri(4);
-  if(BORN[k]){BORN[k](m);if(m.mhp&&o.hp===undefined)m.hp=m.mhp}if(m.age<0||m.baby)sizeMob(m);m.pyaw=m.yaw;mobs.push(m);return m}
-function sizeMob(m){const b=(m.age<0||m.baby?m.i.small||.5:1)*(m.k==='pufferfish'?PUFR[m.pf||0]*2:1);m.w=m.i.w*b;m.h=m.i.h*b}
+  if(k==='slime'){const s=m.size||(m.size=[1,2,4][ri(3)]);m.w=.26*s;m.h=.52*s;if(!o.hp)m.hp=s*s;m.jumpT=20+ri(40)}if(k==='sheep'&&m.col===undefined){const r=Math.random();m.col=r<.05?15:r<.1?7:r<.15?8:r<.18?12:r<.1816?6:0}if(k==='chicken')m.egg??=6000+ri(6000);if(k==='rabbit'&&m.col===undefined)m.col=ri(4);
+  if(BORN[k]){BORN[k](m);if(m.mhp&&o.hp===undefined)m.hp=m.mhp}if(m.age<0||m.baby)sizeMob(m);m.pyaw=m.yaw;mobs.push(m);if(lim<1e9)offWall(m,0,0);return m} // (nobody begins inside a wall)
+// whoever grows beside a wall or a fence is moved off it by as much, or it could walk out through it
+function offWall(m,w0,h0){const p=m.p,w=m.w,d=w-w0+.001;for(const h of m.h>h0+EPS?[m.h,h0]:[m.h]){if(isFree(p[0],p[1],p[2],w,h))return;const L=boxesIn(p[0]-w-d,p[1]+EPS,p[2]-w-d,p[0]+w+d,p[1]+h-EPS,p[2]+w+d),at=a=>[p[a],...L.flatMap(q=>[q[a]-w,q[a+3]+w])].filter((v,i,A)=>Math.abs(v-p[a])<=d&&A.indexOf(v)===i),T=[];
+  for(const x of at(0))for(const z of at(2))T.push([x,z,(x-p[0])**2+(z-p[2])**2]);const t=T.sort((a,b)=>a[2]-b[2]).find(t=>isFree(t[0],p[1],t[1],w,h));if(t){p[0]=t[0];p[2]=t[1];return}}}
+function sizeMob(m){const w0=m.w,h0=m.h,b=(m.age<0||m.baby?m.i.small||.5:1)*(m.k==='pufferfish'?PUFR[m.pf||0]*2:1);m.w=m.i.w*b;m.h=m.i.h*b;if(m.w>w0+EPS||m.h>h0+EPS)offWall(m,w0,h0)}
 const mobEye=m=>[m.p[0],m.p[1]+(m.i.eye||m.i.h*.85)*(m.h/m.i.h),m.p[2]],plEye=()=>[pos[0],pos[1]+pl.eye,pos[2]];
 const dist3=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
 // ---------- finding a way (A* over standing places) ----------
@@ -28,21 +31,22 @@ const NAVN=64*32*64,navS=new Int32Array(NAVN),navG=new Float32Array(NAVN),navP=n
 const hpPush=(i,f)=>{if(hpN>=4095)return;let k=hpN++;while(k){const p=(k-1)>>1;if(hpF[p]<=f)break;hpF[k]=hpF[p];hpI[k]=hpI[p];k=p}hpF[k]=f;hpI[k]=i};
 const hpPop=()=>{const r=hpI[0],f=hpF[--hpN],i=hpI[hpN];let k=0;for(;;){let c=k*2+1;if(c>=hpN)break;if(c+1<hpN&&hpF[c+1]<hpF[c])c++;if(hpF[c]>=f)break;hpF[k]=hpF[c];hpI[k]=hpI[c];k=c}hpF[k]=f;hpI[k]=i;return r};
 // 0 blocked, 1 free, 2 water, 3 dangerous
-function cellKind(x,y,z){if(doorsOk&&get(x,y,z)===DOOR)return 1;const b=get(x,y,z);if(b===AIR)return 1;if(WLOG[b])return 2;if(b===LAVA||b===FIRE||b===CACTUS||b===CAMPFIRE||b===MAGMA)return 3;if(!SOLID[b])return b===COBWEB?0:1;const s=B[b].sh;if(s==='layer')return b!==SNOWLAYER||metaAt(x,y,z)<5?1:0;if(s==='door'||s==='gate'||s==='trap')return metaAt(x,y,z)&4?1:0;return s==='lily'||s==='repeater'?1:0}
+let berryOk=false;
+function cellKind(x,y,z){if(doorsOk&&get(x,y,z)===DOOR)return 1;const b=get(x,y,z);if(b===AIR)return 1;if(WLOG[b])return 2;if(b===LAVA||b===FIRE||b===CACTUS||b===CAMPFIRE||b===MAGMA||b===BERRY&&!berryOk)return 3;if(!SOLID[b])return b===COBWEB?0:1;const s=B[b].sh;if(s==='layer')return b!==SNOWLAYER||metaAt(x,y,z)<5?1:0;if(s==='door'||s==='gate'||s==='trap')return metaAt(x,y,z)&4?1:0;return s==='lily'||s==='repeater'?1:0}
 const floorOk=(x,y,z)=>{const b=get(x,y,z);if(!SOLID[b]||b===CACTUS||b===MAGMA||b===CAMPFIRE)return false;const s=B[b].sh;return s!=='fence'&&s!=='wall'&&s!=='gate'&&!(s==='door')};
 function standCost(x,y,z,tall){const a=cellKind(x,y,z);if(a===0||a===3)return -1;if(tall&&(cellKind(x,y+1,z)===0||cellKind(x,y+1,z)===3))return -1;if(a===2)return 6;if(!floorOk(x,y-1,z))return -2;let c=0;for(let f=0;f<4;f++)if(cellKind(x+F4[f][0],y,z+F4[f][1])===3)c+=8;return c}
-function findPath(m,tx,ty,tz,max=260,near=1){const tall=m.h>1,sx=fl(m.p[0]),sy=fl(m.p[1]+.4),sz=fl(m.p[2]),id=(x,y,z)=>{const a=x-sx+32,b=y-sy+16,c=z-sz+32;return a<0||b<0||c<0||a>63||b>31||c>63?-1:b<<12|c<<6|a};
+function findPath(m,tx,ty,tz,max=260,near=1){berryOk=m.k==='fox';const tall=m.h>1,sx=fl(m.p[0]),sy=fl(m.p[1]+.4),sz=fl(m.p[2]),id=(x,y,z)=>{const a=x-sx+32,b=y-sy+16,c=z-sz+32;return a<0||b<0||c<0||a>63||b>31||c>63?-1:b<<12|c<<6|a};
   navT++;hpN=0;const hh=(x,y,z)=>Math.abs(x-tx)+Math.abs(z-tz)+Math.abs(y-ty)*1.2,s=id(sx,sy,sz);navS[s]=navT;navG[s]=0;navP[s]=-1;navC[s]=0;hpPush(s,hh(sx,sy,sz));let best=s,bh=hh(sx,sy,sz),n=0;
   while(hpN&&n++<max){const c=hpPop();if(navC[c]===1&&navS[c]===navT)continue;navC[c]=1;const x=(c&63)+sx-32,z=(c>>6&63)+sz-32,y=(c>>12)+sy-16,g=navG[c],h=hh(x,y,z);if(h<bh){bh=h;best=c}if(h<=near)break;
     for(let k=0;k<8;k++){const dx=k<4?F4[k][0]:k&1?1:-1,dz=k<4?F4[k][1]:k<6?1:-1;if(k>3&&(cellKind(x+dx,y,z)!==1||cellKind(x,y,z+dz)!==1||(tall&&(!cellKind(x+dx,y+1,z)||!cellKind(x,y+1,z+dz)))))continue;
       let ny=y,q=standCost(x+dx,y,z+dz,tall);if(q===-1){if(k>3)continue;if(!cellKind(x,y+(tall?2:1),z))continue;ny=y+1;q=standCost(x+dx,ny,z+dz,tall);if(q<0)continue;q+=.6}else if(q===-2){let j=0;while(q===-2&&j<(m.tgt?4:3)){j++;q=standCost(x+dx,y-j,z+dz,false)}if(q<0)continue;ny=y-j;q+=j*.4}
       const i=id(x+dx,ny,z+dz);if(i<0)continue;const ng=g+(k<4?1:1.42)+q;if(navS[i]===navT&&navG[i]<=ng)continue;navS[i]=navT;navG[i]=ng;navP[i]=c;navC[i]=0;hpPush(i,ng+hh(x+dx,ny,z+dz))}}
   if(best===s)return null;const L=[];for(let c=best;c!==-1&&L.length<90;c=navP[c])L.push([(c&63)+sx-32,(c>>12)+sy-16,(c>>6&63)+sz-32]);L.reverse();L.shift();return L.length?L:null}
-function goTo(m,x,y,z,sp,near){m.path=findPath(m,fl(x),fl(y),fl(z),m.tgt?320:160,near);m.pi=0;m.sp=sp;m.stuck=0;return !!m.path}
+function goTo(m,x,y,z,sp,near){m.path=findPath(m,fl(x),fl(y),fl(z),m.tgt?320:160,near);berryOk=false;m.pi=0;m.sp=sp;m.stuck=0;return !!m.path}
 // ---------- moving ----------
 function mobMove(m,fx,fz,sp,air){ // fx,fz wanted direction, sp speed value, air: push while in the air
   const v=m.v,wd=m.wet,k=m.ground?slipOf(get(fl(m.p[0]),fl(m.p[1]-.5),fl(m.p[2])))*.91:.91,a=wd?.02*Math.min(1,sp*4):m.ground?sp*sp*.16277137/(k*k*k):air||.02*Math.min(1,sp*4);v[0]+=fx*a;v[2]+=fz*a;
-  const vy=v[1],wb=kindOf(m)!=='spider'&&get(fl(m.p[0]),fl(m.p[1]),fl(m.p[2]))===COBWEB?.25:1;moveBox(m,v[0]*wb,wb<1?vy*.05:vy,v[2]*wb,m.k==='slime'?0:m.i.step||.6);if(wb<1)v[0]=v[1]=v[2]=0;if(m.hitX)v[0]=0;if(m.hitZ)v[2]=0;if(m.ground||m.hitY)v[1]=m.ground&&vy<-.1?-vy*bounceOf(m.p):0;const col=m.hitX||m.hitZ;
+  const vy=v[1],wb=m.web&&kindOf(m)!=='spider'?.25:1;moveBox(m,v[0]*wb,wb<1?vy*.05:vy,v[2]*wb,m.k==='slime'?0:m.i.step||.6);if(wb<1)v[0]=v[1]=v[2]=0;if(m.hitX)v[0]=0;if(m.hitZ)v[2]=0;if(m.ground||m.hitY)v[1]=m.ground&&vy<-.1?-vy*bounceOf(m.p):0;const col=m.hitX||m.hitZ;
   if(wd){v[0]*=.8;v[1]*=.8;v[2]*=.8;v[1]-=.005;if(col&&isFree(m.p[0],m.p[1]+.6+v[1],m.p[2],m.w,m.h))v[1]=.3}else if(m.lava){v[0]*=.5;v[1]*=.5;v[2]*=.5;v[1]-=.02}
   else{if(m.i.climb&&col&&(fx||fz))v[1]=.2;else if(col&&get(fl(m.p[0]),fl(m.p[1]),fl(m.p[2]))===LADDER)v[1]=.2;v[1]-=.08;v[1]*=.98;v[0]*=k;v[2]*=k;if(m.k==='chicken'&&v[1]<0)v[1]*=.6}
   const fd=m.pp[1]-m.p[1];if(m.ground){if(m.fallD>3&&!m.i.nofall&&!m.i.climb&&!(fluidIn(m,false,0)>0)&&get(fl(m.p[0]),fl(m.p[1]-.2),fl(m.p[2]))!==SLIMEB){fellDown(m,m.fallD)}m.fallD=0}else if(fd>0&&!wd)m.fallD+=fd;else if(wd)m.fallD=0;return col}
@@ -65,7 +69,7 @@ function hurtMob(m,n,src,by,kb=.4,o={}){if(m.dead||m.hp<=0)return false;if(by===
   if(by==='me'||by==='wolf')m.lastBy=by,m.lastT=tickN;m.sit=false;m.nap=0;if(by&&by.i&&by!==m)strikeBack(m,by);if(by==='me'&&!creative())angered(m);
   if(!m.i.evil&&m.k!=='wolf'&&!m.i.neu&&!m.i.calm){m.panic=60+ri(60);m.path=null}if(m.k==='squid'&&m.wet)inkCloud(m);
   if(m.hp<=0){m.dead=true;m.deadT=1;mobSound(m,'die');if(m.k==='puff'&&o.arrow&&by&&by.i&&kindOf(by)==='skeleton'&&!rules.noDrops)spawnItem(mk(DISC+1000*ri(DISCS.length)),[m.p[0],m.p[1]+.3,m.p[2]]);const w=m.lastBy&&tickN-m.lastT<100?m.lastBy:null;gearLoot(m);if(!rules.noDrops){loot(m,w==='me'?'me':null);if(w){const x=m.i.nox?0:m.i.xp?m.i.xp+(m.baby?7:0):m.k==='slime'?m.size:m.age<0?0:rint(1,3);if(x)spawnXP([m.p[0],m.p[1]+.3,m.p[2]],x)}}if(w==='me'){stats.kills=(stats.kills||0)+1;onKill(m)}
-    if(m.k==='slime'&&m.size>1){const q=2+ri(3);for(let i=0;i<q;i++)spawnMob('slime',m.p[0]+((i&1)-.5)*m.size*.25,m.p[1]+.3,m.p[2]+((i>>1)-.5)*m.size*.25,{size:m.size/2})}}else mobSound(m,'hurt');return true}
+    if(m.k==='slime'&&m.size>1){const q=2+ri(3);for(let i=0;i<q;i++)spawnMob('slime',m.p[0]+((i&1)-.5)*m.size*.25,m.p[1]+.5,m.p[2]+((i>>1)-.5)*m.size*.25,{size:m.size/2})}}else mobSound(m,'hurt');return true}
 const mobSound=(m,how)=>{const d=plDist(m);if(d<24)sfx('mob',m.p,how==='idle'?.55:.8,{k:m.i.snd,how,hi:m.age<0||m.baby?1.5:m.k==='slime'?1.6-m.size*.2:1})};
 function hitPlayer(m,n){n+=3*mobFx(m,'strength')-4*mobFx(m,'weak');if(n<=0)return false;const r=hurt(n,'mob',m.p,{by:m.nm||m.i.n});if(r===true)prick(m);if(r===true&&AFTERHIT[m.k])AFTERHIT[m.k]();if(r)petsHelp(m);return r}
 // ---------- thinking ----------
@@ -84,7 +88,7 @@ function animalThink(m){
 const mixDye=(a,b)=>{if(a===b)return a;const r=matchRecipe([{id:DYE+1000*a},{id:DYE+1000*b},null,null],2);return r&&bs(r.o[0])===DYE?vr(r.o[0]):Math.random()<.5?a:b};
 function wolfThink(m){if(m.age<0){m.age++;if(m.age===0)sizeMob(m)}if(m.cd>0)m.cd--;if(!m.sit&&!m.tgt&&m.age>=0&&(tickN+m.uid)%20===0){const s=foeOf(m,q=>kindOf(q)==='skeleton',14);if(s){if(m.owner)m.tgt=s;else m.prey=s}}
   if(m.owner){if(m.sit){m.path=null;return 0}const t=m.tgt;if(t&&t!=='me'){if(t.dead||dist3(t.p,m.p)>24){m.tgt=null}else{const d=dist3(t.p,m.p);if(tickN%8===m.uid%8)goTo(m,...t.p,1.2,1);if(d<t.w+m.w+.7&&m.atk<=0){m.atk=20;hurtMob(t,4,m.p,'wolf',.3)}m.look=t;return 1.2}}
-    if(m.love>0||m.age<0)return animalThink(m);const d=plDist(m);if(d>12&&pl.ground&&!m.lead){for(let i=0;i<10;i++){const x=fl(pos[0])+ri(7)-3,z=fl(pos[2])+ri(7)-3,y=fl(pos[1]);if(Math.abs(x-pos[0])+Math.abs(z-pos[2])>2&&standCost(x,y,z,false)===0){m.p=[x+.5,y,z+.5];m.pp=m.p.slice();m.path=null;break}}}else if(d>5&&!m.lead&&(tickN%10===m.uid%10||!m.path))goTo(m,pos[0],pos[1],pos[2],1,2);else if(d<4&&m.path&&m.pi>0&&!m.wan)m.path=null;if(TEMPT(m)&&d<8)m.look=2;if(!m.path&&ri(160)===0){m.wan=1;wander(m,5,1)}return 1}
+    if(m.love>0||m.age<0)return animalThink(m);const d=plDist(m);if(d>12&&pl.ground&&!m.lead){for(let i=0;i<10;i++){const x=fl(pos[0])+ri(7)-3,z=fl(pos[2])+ri(7)-3,y=fl(pos[1]);if(Math.abs(x-pos[0])+Math.abs(z-pos[2])>2&&standCost(x,y,z,false)===0){m.p=[x+.5,y,z+.5];m.pp=m.p.slice();m.v=[0,0,0];m.fallD=0;m.path=null;break}}}else if(d>5&&!m.lead&&(tickN%10===m.uid%10||!m.path))goTo(m,pos[0],pos[1],pos[2],1,2);else if(d<4&&m.path&&m.pi>0&&!m.wan)m.path=null;if(TEMPT(m)&&d<8)m.look=2;if(!m.path&&ri(160)===0){m.wan=1;wander(m,5,1)}return 1}
   if(m.tgt==='me')return chase(m,1);if(TEMPT(m)&&plDist(m)<8)m.look=2;if(ri(200)===0){const s=mobs.find(q=>(q.k==='sheep'||q.k==='rabbit'||q.k==='fox'||q.k==='turtle'&&q.age<0)&&!q.dead&&dist3(q.p,m.p)<12);if(s)m.prey=s}if(m.prey){const s=m.prey;if(s.dead||dist3(s.p,m.p)>18)m.prey=null;else{if(tickN%8===m.uid%8)goTo(m,...s.p,1.1,1);if(dist3(s.p,m.p)<1.4&&m.atk<=0){m.atk=20;hurtMob(s,4,m.p,m,.3)}return 1.1}}
   if(!m.path&&ri(120)===0)wander(m,9,1);return 1}
 function chase(m,sp){if(pl.dead||creative()||DIFF===0){m.tgt=null;m.path=null;return 1}const d=plDist(m);if(d>40){m.tgt=null;return 1}m.look=1;
@@ -112,15 +116,20 @@ function squidTick(m){m.wet=surf(fl(m.p[0]),fl(m.p[1]+.4),fl(m.p[2]),false)>0;co
   else{v[1]-=.08;v[1]*=.98;v[0]*=.6;v[2]*=.6;moveBox(m,v[0],v[1],v[2]);if(m.ground)v[1]=0;if(--m.air<-20){m.air=0;hurtMob(m,2,null,null,0)}}}
 // is there safe ground at most four blocks down, one step ahead; whoever stands in fire or lava already may go anywhere
 const floorNear=(m,dx,dz)=>{const x=fl(m.p[0]+dx*(m.w+.25)),z=fl(m.p[2]+dz*(m.w+.25)),y=fl(m.p[1]+.01);for(let k=0;k<5;k++){const b=get(x,y-k,z);if(cellKind(x,y-k,z)===3)return cellKind(fl(m.p[0]),y,fl(m.p[2]))===3;if(SOLID[b]||LIQ[b])return true}return false};
+// what a body touches: every cell that it reaches into counts, not only the one in its middle
+const FEELS=new Uint8Array(NB);for(const b of[FIRE,CAMPFIRE,CACTUS,BERRY,COBWEB,TRIPW,PLATE,WPLATE,GPLATE])FEELS[b]=1;
+function mobFeels(m){const w=m.w-.001,x0=fl(m.p[0]-w),x1=fl(m.p[0]+w),z0=fl(m.p[2]-w),z1=fl(m.p[2]+w),y0=fl(m.p[1]+.001),y1=fl(m.p[1]+m.h-.01),go=Math.hypot(m.v[0],m.v[2]);let hot=0,prick=false,bush=0;m.web=false;
+  for(let y=y0;y<=y1;y++)for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++){const b=get(x,y,z);if(!FEELS[b])continue;if(b===FIRE)hot=2;else if(b===CAMPFIRE){if(m.p[1]<y+.5)hot=hot||1}else if(b===CACTUS)prick=true;else if(b===COBWEB)m.web=true;else if(b===BERRY){if(m.k!=='fox'&&m.k!=='bee')bush=Math.max(bush,metaAt(x,y,z)&3?2:1)}else if(m.k==='bat')continue;else if(b===TRIPW)pullTrip(x,y,z);else if(m.p[1]<y+.25)pressPlate(x,y,z)}
+  if(hot){hurtMob(m,1,null,null,0,{fire:1});if(hot>1)m.fire=Math.max(m.fire,160)}else if(m.ground&&get(fl(m.p[0]),fl(m.p[1]-.2),fl(m.p[2]))===MAGMA)hurtMob(m,1,null,null,0,{fire:1});if(prick)hurtMob(m,1,null,null,0);if(bush){m.v[0]*=.8;m.v[2]*=.8;if(bush>1&&go>.003)hurtMob(m,1,null,null,0)}}
 function mobTick(m){
   m.pp[0]=m.p[0];m.pp[1]=m.p[1];m.pp[2]=m.p[2];m.pyaw=m.yaw;m.phy=m.hy;m.plimb=m.limb;m.plimbA=m.limbA;if(m.inv>0)m.inv--;if(m.hurtT>0)m.hurtT--;if(m.atk>0)m.atk--;if(m.swing>0)m.swing--;
   if(m.dead){if(m.gone||++m.deadT>20){if(!m.gone)smokeAt(m.p[0],m.p[1]+.3,m.p[2],14,.4,'puff');m.rm=true}m.v[1]-=.08;moveBox(m,m.v[0],m.v[1],m.v[2]);m.v[0]*=.6;m.v[2]*=.6;m.v[1]*=.98;return}
   if(!chunkIn(m.p))return;if(m.p[1]<-40){m.rm=m.dead=m.gone=true;if(pl.ride===m)dismount();return}
   // fire, lava, water, air
   const w=fluidIn(m,false,.014),la=fluidIn(m,true,.0023);if(w>0&&!m.wet&&Math.abs(m.v[1])>.15)splashIn(m.p,m.v);m.wet=w>0;m.lava=la>0;const ey=mobEye(m);
-  if(la>0){hurtMob(m,4,null,null,0,{fire:1});m.fire=300}const fb=get(fl(m.p[0]),fl(m.p[1]+.1),fl(m.p[2]));if(fb===FIRE||fb===CAMPFIRE){hurtMob(m,1,null,null,0,{fire:1});m.fire=Math.max(m.fire,fb===FIRE?160:0)}if(fb===CACTUS||get(fl(m.p[0]+m.w+.04),fl(m.p[1]),fl(m.p[2]))===CACTUS||get(fl(m.p[0]-m.w-.04),fl(m.p[1]),fl(m.p[2]))===CACTUS)hurtMob(m,1,null,null,0);if(isPlt(fb))pressPlate(fl(m.p[0]),fl(m.p[1]+.1),fl(m.p[2]));else if(fb===TRIPW)pullTrip(fl(m.p[0]),fl(m.p[1]+.1),fl(m.p[2]));else if(fb===BERRY&&!m.i.berry){m.v[0]*=.8;m.v[2]*=.8;if(metaAt(fl(m.p[0]),fl(m.p[1]+.1),fl(m.p[2]))&3&&Math.hypot(m.p[0]-m.pp[0],m.p[2]-m.pp[2])>.003)hurtMob(m,1,null,null,0)}
+  if(la>0){hurtMob(m,4,null,null,0,{fire:1});m.fire=300}mobFeels(m);
   if(m.fire>0){if(w>0||raining()&&skyOpen(...ey)&&rainsAt(...m.p))m.fire=0;else{if(m.fire%20===0)hurtMob(m,1,null,null,0,{fire:1});m.fire--}}
-  if(m.fx)fxTick(m);if(m.dead)return;if(OPQ[get(fl(ey[0]),fl(ey[1]),fl(ey[2]))])hurtMob(m,1,null,null,0);
+  if(m.fx)fxTick(m);if(m.dead)return;if(OPQ[get(fl(ey[0]),fl(ey[1]),fl(ey[2]))])hurtMob(m,1,null,null,0);if(m.dead)return;
   if(m.i.undead&&!isNight()&&w<=0&&darkN<4&&skyOpen(...ey)&&!(raining()&&rainsAt(...m.p))&&!(m.gear&&m.gear[0])&&!m.i.noburn&&Math.random()*30<1.2)m.fire=Math.max(m.fire,160);
   if(m.lead)leadTick(m);if(OWN[m.k]&&OWN[m.k](m)!==false){mobAnim(m);return}
   const under1=w>0&&surf(fl(ey[0]),fl(ey[1]),fl(ey[2]),false)>0;if(kindOf(m)==='zombie'&&m.k!=='drowned')soaking(m,under1);if(under1&&!sinks(m)){if(--m.air<-20){m.air=0;hurtMob(m,2,null,null,0)}}else m.air=300;
@@ -145,18 +154,20 @@ const roomFor=(k,x,y,z)=>{const i=MK[k];return isFree(x,y,z,i.w,i.h)};
 function herd(k,x,z,n=grpOf(k)){let c=0;const F=FLOORS[k]||LAND;for(let i=0;i<n*3&&c<n;i++){const X=fl(x+rr(-4,4)),Z=fl(z+rr(-4,4));if(!loaded(X,Z))continue;const y=topAt(X,Z)+1,g=get(X,y-1,Z);if(!F.includes(g)||k==='turtle'&&y>SEA+4)continue;if(!roomFor(k,X+.5,y+(get(X,y,Z)===SNOWLAYER?.13:0),Z+.5))continue;if(spawnMob(k,X+.5,y+.01,Z+.5,k!=='wolf'&&k!=='rabbit'&&k!=='parrot'&&Math.random()<.05?{age:-24000}:{},320))c++}return c}
 // a chunk seen for the first time may hold a herd
 function populate(c){if(popC.has(c.k))return;popC.add(c.k);if(GEN>3)peopled(c);if(c.hv)for(const i of c.hv)if(c.b[i]===HIVE&&c.w[i]&64&&!(mods.get(c.k)&&mods.get(c.k).has(i)))hiveRec(gk(c.cx<<4|i&15,i>>8,c.cz<<4|i>>4&15)).n=Array.from({length:2+ri(2)},()=>({t:ri(600),d:0,a:0,h:10}));const L=ANIM[BIO[c.bio[136]].k];if(L)while(Math.random()<.1)herd(wpick(L),c.cx*16+8,c.cz*16+8)}
-const packMob=m=>({k:m.k,p:m.p.map(v=>+v.toFixed(2)),hp:m.hp,y:+m.yaw.toFixed(2),a:m.age||0,o:m.owner||0,s:m.sit?1:0,c:m.col,sh:m.shorn?1:0,z:m.size,b:m.baby,cd:m.cd,nm:m.nm,x:packX(m)});
+const packMob=m=>({k:m.k,p:exact(m.p),hp:m.hp,y:+m.yaw.toFixed(2),a:m.age||0,o:m.owner||0,s:m.sit?1:0,c:m.col,sh:m.shorn?1:0,z:m.size,b:m.baby,cd:m.cd,nm:m.nm,x:packX(m)});
 const unpackMob=q=>{const m=spawnMob(q.k,q.p[0],q.p[1],q.p[2],{hp:q.hp,yaw:q.y||0,age:q.a||0,owner:q.o,sit:!!q.s,col:q.c,shorn:q.sh,size:q.z,baby:q.b||0,cd:q.cd||0,nm:q.nm,...unpackX(q.x,q.k)},1e9);if(m){sizeMob2(m);if(q.x&&q.x.rd&&!pl.ride&&!pl.dead&&m.i.mount!==undefined)pl.ride=m}return m};
 const sizeMob2=m=>{if(m.k!=='slime')sizeMob(m)};
 // those that go away when nobody is near, and those that stay for good
-const goesAway=m=>(m.i.evil||m.i.water||m.i.amb)&&!m.nm&&!m.owner&&!m.keep,keeps=m=>!m.dead&&!goesAway(m);
+const goesAway=m=>(m.i.evil||m.i.water||m.i.amb)&&!m.nm&&!m.owner&&!m.keep&&!m.lead,keeps=m=>!m.dead&&!goesAway(m);
 function storeMobs(c){let L=null;for(let i=mobs.length-1;i>=0;i--){const m=mobs[i];if(fl(m.p[0])>>4!==c.cx||fl(m.p[2])>>4!==c.cz)continue;if(keeps(m))(L||(L=mobStore.get(c.k)||[])).push(packMob(m));mobs.splice(i,1)}if(L)mobStore.set(c.k,L)}
-function wakeMobs(c){const L=mobStore.get(c.k);if(L){mobStore.delete(c.k);for(const q of L)unpackMob(q)}}
+// more than AWAKE at once would only stop the game: the rest sleeps on in the store and comes when there is room (wakeRest)
+const AWAKE=2500;
+function wakeMobs(c){const L=mobStore.get(c.k);if(!L)return;mobStore.delete(c.k);const n=Math.max(0,AWAKE-mobs.length);if(L.length>n)mobStore.set(c.k,L.splice(n));for(const q of L)unpackMob(q)}
 function spawnTick(){
   // vanish far away
   for(let i=mobs.length-1;i>=0;i--){const m=mobs[i];if(m.rm){mobs.splice(i,1);continue}if(!goesAway(m)||m===pl.ride)continue;const d=plDist(m);if(DIFF===0&&m.i.evil||d>(m.i.fish?64:128)||(d>32&&(m.far=(m.far||0)+1)>600&&ri(800)===0)){mobs.splice(i,1);continue}if(d<32)m.far=0}
   if(pl.dead)return;const R=Math.min(8,RD),area=(2*R+1)**2/289;let ev=0,an=0,sq=0,fi=0,ba=0;for(const m of mobs){if(m.i.evil)ev++;else if(m.i.fish)fi++;else if(m.i.water)sq++;else if(m.i.amb)ba++;else if(!m.i.folk&&!m.i.calm)an++}
-  const cx=fl(pos[0])>>4,cz=fl(pos[2])>>4,some=()=>{const c=chunks.get(ckey(cx+ri(2*R+1)-R,cz+ri(2*R+1)-R));return c&&c.lit?c:null};
+  const cx=fl(pos[0])>>4,cz=fl(pos[2])>>4,some=()=>{const c=chunks.get(ckey(cx+ri(2*R+1)-R,cz+ri(2*R+1)-R));return c&&litRing(c)?c:null};
   if(DIFF&&!rules.noMobs&&ev<Math.max(12,70*area))for(let k=0;k<36;k++){const c=some();if(!c)continue;const x=c.cx*16+ri(16),z=c.cz*16+ri(16),y=1+ri(topAt(x,z)+2),b=get(x,y,z),wet=WLOG[b]===1;if(b!==AIR&&!PLANT[b]&&b!==SNOWLAYER&&!wet)continue;let kd=null;const bm=biomeAt(x,z).k;
       if(wet){const rv=bm==='river'||bm==='friver';if(!rv&&bm!=='ocean'&&bm!=='focean'||Math.random()>(rv?.09:.002)||!rv&&y>SEA-5)continue;kd='drowned'}
       else if(ri(10)===0&&(y<(GEN>1?22:14)&&ih(c.cx,5,c.cz,seed)<.1||bm==='swamp'&&y>SEA&&y<SEA+20&&isNight()&&ri(2)===0&&lightNow(x,y,z)<=ri(8)))kd='slime';

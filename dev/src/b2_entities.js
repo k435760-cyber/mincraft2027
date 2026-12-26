@@ -19,7 +19,9 @@ const ents=[];const mkE=(t,p,v,w,h,o)=>{const e={t,p:p.slice(),pp:p.slice(),v:v?
 const chunkIn=p=>chunkAt(fl(p[0]),fl(p[2]))!==null;
 // a dropped stack: {id,n,d?,e?,nm?}
 function spawnItem(s,p,v,delay=10){if(!s||s.n<=0)return null;return mkE('item',p,v||[rr(-.1,.1),.2,rr(-.1,.1)],.125,.25,{s:{...s},delay,rot:Math.random()*6.28,bob:Math.random()*6.28})}
-const dropAt=(id,n,x,y,z)=>{const m=maxStack(id);while(n>0){const k=Math.min(n,m);spawnItem({id,n:k},[x+.5+rr(-.25,.25),y+.4,z+.5+rr(-.25,.25)]);n-=k}};
+const dropAt=(id,n,x,y,z)=>{const m=maxStack(id),nm=nameAt(id,x,y,z);while(n>0){const k=Math.min(n,m);spawnItem(bear({id,n:k},nm),[x+.5+rr(-.25,.25),y+.4,z+.5+rr(-.25,.25)]);n-=k}};
+// a thing bears the name it was given
+const bear=(s,nm)=>{if(nm)s.nm=nm;return s};
 function spawnXP(p,n){while(n>0){const k=n>=149?149:n>=73?73:n>=37?37:n>=17?17:n>=7?7:n>=3?3:1;n-=k;mkE('xp',p,[rr(-.1,.1),rr(.1,.25),rr(-.1,.1)],.15,.3,{n:k})}}
 const same=(a,b)=>a&&b&&a.id===b.id&&!a.d&&!b.d&&!a.e&&!b.e&&!a.nm&&!b.nm&&exEq(a,b);
 const FALLBOX=.49;
@@ -48,7 +50,7 @@ function flyTick(e){ // arrows, snowballs, eggs
         smash(e,at);return}
     for(let i=0;i<3;i++)e.p[i]+=e.v[i];e.dir=d}
   const wet=WLOG[get(fl(e.p[0]),fl(e.p[1]),fl(e.p[2]))],k=wet?e.t==='arrow'?.6:.8:.99;if(wet&&tickN%2===0)part('bubble',e.p[0],e.p[1],e.p[2],0,.02,0,10);if(wet)e.fire=0;for(let i=0;i<3;i++)e.v[i]*=k;e.v[1]-=e.g;if(e.crit&&!wet)part('crit',e.p[0],e.p[1],e.p[2],0,0,0,5);if(e.fire)part('flame',e.p[0],e.p[1],e.p[2],0,.01,0,8);if(e.p[1]<-30||e.age>1200)e.dead=true}
-function smash(e,at,who){e.dead=true;if(e.xpb){spawnXP(at,3+ri(5)+ri(5));splashAt(at,0,null,null)}else if(e.t==='potion')splashAt(at,e.k||0,who,e.by==='me'?'me':e.by&&e.by.i?e.by:null);if(e.t==='snowball')for(let i=0;i<8;i++)part('snow',at[0],at[1],at[2],rr(-.1,.1),rr(0,.15),rr(-.1,.1),12);if(e.t==='egg'){for(let i=0;i<8;i++)part('crumb',at[0],at[1],at[2],rr(-.1,.1),rr(0,.15),rr(-.1,.1),12,{t:T.egg,u:6,v:7,w:3,s:.05});if(Math.random()<1/8){const n=Math.random()<1/32?4:1;for(let i=0;i<n;i++){const m=spawnMob('chicken',at[0],at[1]+.05,at[2]);if(m)m.age=-24000}}}}
+function smash(e,at,who){e.dead=true;if(e.xpb){spawnXP(at,3+ri(5)+ri(5));splashAt(at,0,null,null)}else if(e.t==='potion')splashAt(at,e.k||0,who,e.by==='me'?'me':e.by&&e.by.i?e.by:null);if(e.t==='snowball')for(let i=0;i<8;i++)part('snow',at[0],at[1],at[2],rr(-.1,.1),rr(0,.15),rr(-.1,.1),12);if(e.t==='egg'){for(let i=0;i<8;i++)part('crumb',at[0],at[1],at[2],rr(-.1,.1),rr(0,.15),rr(-.1,.1),12,{t:T.egg,u:6,v:7,w:3,s:.05});if(Math.random()<1/8){const n=Math.random()<1/32?4:1;for(let i=0;i<n;i++){spawnMob('chicken',at[0],at[1]+.05,at[2],{age:-24000})}}}}
 function hitWith(e,who,sp){const from=[e.p[0]-e.v[0]*3,e.p[1],e.p[2]-e.v[2]*3];
   if(e.t==='arrow'){let n=Math.ceil(sp*e.dmg);if(e.crit)n+=ri(fl(n/2)+2);const kb=.4+(e.punch||0)*.5;
     if(who==='me'){const r=hurt(n,'arrow',from,{kb,by:e.nm,scale:e.nm?1:0});if(r==='block'){e.v=e.v.map(v=>-v*.1);e.by='x';e.age=0;return}if(r)prick(e.by);if(r&&e.fire)pl.fire=Math.max(pl.fire,100);if(r&&e.slow)addEf('slow',30,0);if(e.by&&e.by.i)petsHelp(e.by);sfx('arrowhit',e.p);e.dead=true}
@@ -79,14 +81,16 @@ function fallTick(e){if(e.b===CPOWDER){const x=fl(e.p[0]),y=fl(e.p[1]+.2),z=fl(e
   if(e.ground){const x=fl(e.p[0]),y=fl(e.p[1]+.01),z=fl(e.p[2]),b=get(x,y,z);e.dead=true;if(e.b===ANVIL){sfx('anvil',e.p);const k=Math.ceil(e.fd-1),n=Math.min(40,k*2);if(n>0){const by=(p,w,h)=>Math.abs(p[0]-e.p[0])<w+.49&&Math.abs(p[2]-e.p[2])<w+.49&&p[1]<e.p[1]+1&&p[1]+h>e.p[1]-.1;if(by(pos,.3,pl.h))hurt(n,'anvil');for(const m of mobs)if(by(m.p,m.w,m.h))hurtMob(m,n,null,null,0);
       if(Math.random()<.05+k*.05){if((e.m>>2&3)>1){sfx('toolbreak',e.p);return}e.m+=4}}}
     if(e.b===CPOWDER&&wetAt(x,y,z)){e.b=CONCRETE;e.m&=15}
-    if((b===AIR||REPL[b])&&y>0){setBlock(x,y,z,e.b,e.m);blockSound('place',e.b,[x+.5,y+.5,z+.5])}else if(!rules.noDrops)dropAt(e.b+1000*itemVar(e.b,e.m),1,x,y,z)}else if(e.age>600||e.p[1]<-30){e.dead=true}}
+    if((b===AIR||REPL[b])&&y>0){setBlock(x,y,z,e.b,e.m);blockSound('place',e.b,[x+.5,y+.5,z+.5])}else if(!rules.noDrops)dropAt(e.b+1000*itemVar(e.b,e.m),1,x,y,z)}else if(e.age>600||e.p[1]<-30){e.dead=true;if(e.p[1]>0&&!rules.noDrops)dropAt(e.b+1000*itemVar(e.b,e.m),1,fl(e.p[0]),fl(e.p[1]),fl(e.p[2]))}}
 function primeTNT(x,y,z,fuse=80,p){const a=Math.random()*6.28;sfx('fuse',[x+.5,y+.5,z+.5]);return mkE('tnt',p||[x+.5,y,z+.5],[-Math.sin(a)*.02,.2,-Math.cos(a)*.02],.49,.98,{fuse})}
-function tntTick(e){e.v[1]-=.04;moveBox(e,e.v[0],e.v[1],e.v[2]);const k=.98*(e.ground?.7:1);e.v[0]*=k;e.v[1]*=e.ground?-.5*.98:.98;e.v[2]*=k;if(tickN%2===0)part('smoke',e.p[0],e.p[1]+1,e.p[2],0,.03,0,12);if(--e.fuse<=0){e.dead=true;explode(e.p[0],e.p[1]+.06,e.p[2],4)}}
+function tntTick(e){e.v[1]-=.04;moveBox(e,e.v[0],e.v[1],e.v[2]);const k=.98*(e.ground?.7:1);e.v[0]*=k;e.v[1]*=e.ground?-.5*.98:.98;e.v[2]*=k;if(tickN%2===0)part('smoke',e.p[0],e.p[1]+1,e.p[2],0,.03,0,12);if(--e.fuse<=0){if(boomN>39){e.fuse=1;return}boomN++;e.dead=true;explode(e.p[0],e.p[1]+.06,e.p[2],4)}}
+// a thousand at the same moment would stop the game for seconds: so many go off in one tick, the others in the next ones
+let boomN=0;
 let uidN=0;
-function entStep(e){if(e.uid===undefined)e.uid=uidN++;if(e.dead)return;e.pp[0]=e.p[0];e.pp[1]=e.p[1];e.pp[2]=e.p[2];if(!chunkIn(e.p))return;e.age++;if(e.hp<4)e.hp=Math.min(4,e.hp+.1);
+function entStep(e){if(e.uid===undefined)e.uid=uidN++;if(e.dead)return;e.pp[0]=e.p[0];e.pp[1]=e.p[1];e.pp[2]=e.p[2];if(!chunkIn(e.p)){if(ready(fl(e.p[0]),fl(e.p[2])))e.dead=true;return} /* an arrow that flew out of the world is gone */e.age++;if(e.hp<4)e.hp=Math.min(4,e.hp+.1);
     switch(e.t){case'item':itemTick(e);break;case'xp':xpTick(e);break;case'arrow':case'snowball':case'egg':case'potion':flyTick(e);break;case'bobber':bobTick(e);break;case'fall':fallTick(e);break;case'tnt':tntTick(e);break;case'boat':boatTick(e);break;case'cart':cartTick(e);break;case'stand':standTick(e);break;case'rocket':rocketTick(e);break}
-    if(e.p[1]<-40)e.dead=true;if(!e.dead&&e.t!=='xp'){const x=fl(e.p[0]),y=fl(e.p[1]+.01),z=fl(e.p[2]),b=get(x,y,z);if(b===WPLATE||b===GPLATE)pressPlate(x,y,z);else if(b===TRIPW)pullTrip(x,y,z)}}
-function entTick(){for(let i=0;i<ents.length;i++)lone(entStep,ents[i]);
+    if(e.p[1]<-40)e.dead=true;if(!e.dead&&e.t!=='xp'&&e.t!=='bobber'){const y=fl(e.p[1]+.01),x1=fl(e.p[0]+e.w-.001),z1=fl(e.p[2]+e.w-.001);for(let z=fl(e.p[2]-e.w+.001);z<=z1;z++)for(let x=fl(e.p[0]-e.w+.001);x<=x1;x++){const b=get(x,y,z);if(b===WPLATE||b===GPLATE||b===PLATE&&e.t==='stand')pressPlate(x,y,z);else if(b===TRIPW)pullTrip(x,y,z)}}}
+function entTick(){if(ents.length>AWAKE)sleepRest();boomN=0;for(let i=0;i<ents.length;i++)lone(entStep,ents[i]);
   for(let i=ents.length-1;i>=0;i--)if(ents[i].dead){ents[i]=ents[ents.length-1];ents.pop()}
   for(let i=takeA.length-1;i>=0;i--)if(++takeA[i].a>3)takeA.splice(i,1)}
 // ---------- explosions ----------
@@ -99,7 +103,7 @@ function explode(x,y,z,pw,o={}){const c=[x,y,z],S=new Set(),wet=WLOG[get(fl(x),f
   for(const m of mobs)if(m!==o.self)hit(m.p,m.w,m.h,(n,v)=>{hurtMob(m,n,null,o.mine?'me':null,0);for(let i=0;i<3;i++)m.v[i]+=v[i]});for(const e of ents)if(e.t!=='xp')hit(e.p,e.w,e.h,(n,v)=>{if(e.t==='item'&&n>5){e.dead=true;return}if(e.t==='stand'){if(n>4)breakStand(e);return}for(let i=0;i<3;i++)e.v[i]+=v[i]});
   const L=[...S];for(let i=L.length-1;i>0;i--){const j=ri(i+1),q=L[i];L[i]=L[j];L[j]=q}
   const got=new Map();for(const k of L){const[bx,by,bz]=unpack(k),b=get(bx,by,bz),m=metaAt(bx,by,bz);if(b===AIR)continue;if(b===TNT){setBlock(bx,by,bz,AIR);primeTNT(bx,by,bz,10+ri(20));continue}
-    if(!rules.noDrops&&Math.random()<(o.keep?1:1/pw))for(const[id,n]of dropsOf(b,m,{tool:'pick',tier:4},{}))got.set(id,(got.get(id)||0)+n);setBlock(bx,by,bz,AIR);if(Math.random()<.12)smokeAt(bx+.5,by+.5,bz+.5,1,.3)}
+    if(!rules.noDrops&&Math.random()<(o.keep?1:1/pw))for(const[id,n]of dropsOf(b,m,{tool:'pick',tier:4},{}))if(nameAt(id,bx,by,bz))dropAt(id,n,bx,by,bz);else got.set(id,(got.get(id)||0)+n);setBlock(bx,by,bz,AIR);if(Math.random()<.12)smokeAt(bx+.5,by+.5,bz+.5,1,.3)}
   for(const[id,n]of got){const[bx,by,bz]=unpack(L[ri(L.length)]);dropAt(id,n,bx,by,bz)}
   if(o.fire)for(const k of L)if(Math.random()<.33){const[bx,by,bz]=unpack(k);if(get(bx,by,bz)===AIR&&OPQ[get(bx,by-1,bz)])setBlock(bx,by,bz,FIRE)}
   const d=Math.hypot(pos[0]-x,pos[1]-y,pos[2]-z);if(d<24)shake=Math.max(shake,(1-d/24)*.6);for(let i=0;i<14;i++)part('boom',x+rr(-1,1)*pw*.5,y+rr(-1,1)*pw*.5,z+rr(-1,1)*pw*.5,0,0,0,9,{s:rr(.8,2.2)});for(let i=0;i<26;i++){const a=rr(0,6.28),q=rr(.05,.3);part('smoke',x+rr(-1,1),y+rr(-.6,1),z+rr(-1,1),Math.cos(a)*q,rr(0,.18),Math.sin(a)*q,26,{s:.3})}}

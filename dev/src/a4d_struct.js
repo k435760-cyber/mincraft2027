@@ -10,7 +10,6 @@ function plot(P,ox,y0,oz,f,st,r){
   const T={P,y0,d,st,r,X,Z,s(u,y,v,b,m=0,q=0){op(P,X(u,v),y0+y,Z(u,v),b,m,q)},p(u,y,v,a,q=0){op(P,X(u,v),y0+y,Z(u,v),a[0],a[1],q)},
     fill(u0,a,v0,u1,b,v1,k,q=0){for(let y=a;y<=b;y++)for(let v=v0;v<=v1;v++)for(let u=u0;u<=u1;u++)op(P,X(u,v),y0+y,Z(u,v),k[0],k[1],q)},
     h:(u,v)=>height2(X(u,v),Z(u,v)),ax:l=>(d[l]<2?1:2)<<3,
-    beam(u,y,v,l,a){T.s(u,y,v,a[0],a[1]|T.ax(l))},
     stair(u,y,v,l,a,top=0){T.s(u,y,v,a[0],d[l]|(top?4:0)|a[1]<<3)},slab(u,y,v,a,top=0){T.s(u,y,v,a[0],a[1]<<2|top)},
     door(u,y,v,l,w,hinge=0){T.s(u,y,v,DOOR,d[l]|w<<4|hinge);T.s(u,y+1,v,DOOR,d[l]|8|w<<4|hinge)},
     bed(u,y,v,l,c){const e=[[0,-1],[0,1],[1,0],[-1,0]][l];T.s(u,y,v,BED2,d[l]|c<<3);T.s(u+e[0],y,v+e[1],BED2,d[l]|4|c<<3);P.beds.push([X(u,v),y0+y,Z(u,v)])},
@@ -110,7 +109,7 @@ function village(cx,cz,r){
   const small=[LOTS.hay,LOTS.stall,LOTS.garden];
   const fits=(R,i,s,K)=>{const{w,d}=K,e=s>0?CW4[R.d]:CCW4[R.d],f=OP4[e],Rr=CCW4[f],same=Rr===R.d,[ex,ez]=F4[e],[dx,dz]=F4[R.d];if(i+w>=R.p.length+2)return null;
     const j=same?i:i+w-1,b0=R.p[Math.min(j,R.p.length-1)],o=K.small?2:3,ox=b0.x+(j-Math.min(j,R.p.length-1))*dx+ex*o,oz=b0.z+(j-Math.min(j,R.p.length-1))*dz+ez*o,door=K.door??K.w>>1,mid=R.p[Math.min(R.p.length-1,same?i+door:i+w-1-door)];if(mid.w)return null;
-    let lo=255,hi=0,sum=0,n=0;const ux=F4[Rr][0],uz=F4[Rr][1];for(let v=-1;v<=d;v++)for(let u=-1;u<=w;u++){const x=ox+ux*u+ex*v,z=oz+uz*u+ez*v;if(!inn(x,z,3))return null;const q=occ[at(x,z)];if(q&&!(v===-1&&q!==2))return null;if(v<0||u<0||v>=d||u>=w)continue;const h=height2(x,z);if(h<SEA)return null;lo=Math.min(lo,h);hi=Math.max(hi,h);sum+=h;n++}
+    let lo=255,hi=0,sum=0,n=0;const ux=F4[Rr][0],uz=F4[Rr][1];for(let v=-1;v<=d;v++)for(let u=-1;u<=w;u++){const x=ox+ux*u+ex*v,z=oz+uz*u+ez*v;if(!inn(x,z,3))return null;const q=occ[at(x,z)];if(q&&!(v===-1&&q!==2)&&!(q===3&&K.small&&GEN>5))return null;if(v<0||u<0||v>=d||u>=w)continue;const h=height2(x,z);if(h<SEA)return null;lo=Math.min(lo,h);hi=Math.max(hi,h);sum+=h;n++}
     if(hi-lo>5)return null;const y=clamp(Math.round(sum/n),mid.y,mid.y+1);if(hi-y>5||y-lo>5)return null;return{ry:mid.y,du:door,ox,oz,f,y,w,d,e,ux,uz,ex,ez}};
   const put=(K,q)=>{const{ox,oz,f,y,w,d,ux,uz,ex,ez}=q,T=plot(P,ox,y,oz,f,st,r);K.make(T);for(let v=0;v<d;v++)for(let u=0;u<w;u++)occ[at(ox+ux*u+ex*v,oz+uz*u+ez*v)]=2;for(let v=-1;v<=d;v++)for(let u=-1;u<=w;u++){const k=at(ox+ux*u+ex*v,oz+uz*u+ez*v);if(!occ[k])occ[k]=3}return T};
   const homes=[];let left=want.length;const lots=[];for(let g=0;g<2;g++)for(const R of roads)if(R.gen===g)for(const s of[1,-1])lots.push({R,s,i:g?1:0});
@@ -121,7 +120,7 @@ function village(cx,cz,r){
           if(q.y>ry)lay(x,z,q.y,[st.step[0],q.e|st.step[1]<<3]);else lay(x,z,q.y,st.road);occ[at(x,z)]=4;homes.push({K,T,q})}
         L.i+=K.w+1+(r()*2|0)}
       if(!ok)L.i+=2}if(!any)break}
-  // small things where a gap is left, lamps along the roads
+  // small things where a gap is left (from the sixth generator on: before, the free strip beside the road kept them all away), lamps along the roads
   for(const L of lots)for(let i=2;i<L.R.p.length-3;i+=3){if(r()<.55)continue;const K=small[r()*3|0],q=fits(L.R,i,L.s,K);if(q&&q.y===q.ry)put(K,q)}
   for(const R of roads){const[dx,dz]=F4[R.d];for(let i=5,s=2;i<R.p.length;i+=9,s=-s){const c=R.p[i],x=c.x+dz*s,z=c.z+dx*s,h=height2(x,z);if(c.w||occ[at(x,z)]!==3||Math.abs(h-c.y)>1||h<SEA)continue;for(let q=1;q<=3;q++)op(P,x,h+q,z,q<3?FENCE:st.lamp,q<3?st.fence:0);occ[at(x,z)]=4}}
   if(P.beds.length<3)return null;
