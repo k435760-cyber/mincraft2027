@@ -1,6 +1,6 @@
 {
 // ---------- Core helpers ----------
-const VER=15;
+const VER=16;
 const CS=16,H=128,NC=142,W=CS*NC,CV=CS*CS*H; // the world is 2272 x 2272 x 128 blocks, stored in 16 x 16 columns
 const fl=Math.floor,rnd=()=>Math.random(),ri=n=>Math.random()*n|0,rr=(a,b)=>a+Math.random()*(b-a);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,$=id=>document.getElementById(id);

@@ -1,0 +1,25 @@
+// (SQL=PORT: the real functions of supabase/install.sql in a PostgreSQL on this machine answer, see netsrv.js)
+// several devices and one online store: each device is a browser of its own with its own storage (Chromium). devices(n) -> {S: the store (netsrv.js), D: [devices], ok, done}
+const http=require('http'),fs=require('fs'),{chromium}=require('playwright'),{serve}=require('./netsrv.js'),R=require('./lib.js').D;
+async function devices(n,o={}){const S=await serve(o.store||(process.env.SQL?{sql:{port:+process.env.SQL}}:{})),PAGE=o.page||R+'test.html';let all=0,bad=0;const errs=[],t00=Date.now();
+  const nz=v=>JSON.stringify(v,(k,q)=>q&&typeof q==='object'&&!Array.isArray(q)?Object.fromEntries(Object.entries(q).sort((a,b)=>a[0]<b[0]?-1:1)):q),ok=(n,v,x)=>{const p=typeof x==='function'?!!x(v):nz(v)===nz(x);all++;if(!p)bad++;console.log((p?'  ok  ':'FAIL  ')+n+': '+(JSON.stringify(v)||'').slice(0,400)+(p?'':'   expected '+(typeof x==='function'?x.toString().slice(0,160):JSON.stringify(x)))+(process.env.TIME?` [${((Date.now()-t00)/1000).toFixed(1)}]`:''));return p};
+  const srv=http.createServer((q,r)=>{if(q.url.split('?')[0]!=='/'){r.writeHead(404);r.end();return}r.writeHead(200,{'content-type':'text/html; charset=utf-8'});r.end(fs.readFileSync(PAGE))}).listen(0,'127.0.0.1');await new Promise(y=>srv.on('listening',y));const U='http://127.0.0.1:'+srv.address().port+'/';
+  const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}),D=[];
+  for(let i=0;i<n;i++){const ctx=await b.newContext(o.ctx||{viewport:{width:760,height:480}}),d={ctx,name:'ABCDEF'[i],p:null};D.push(d);
+    d.open=async(init)=>{const p=await ctx.newPage();p.on('pageerror',e=>errs.push(d.name+' '+(e.stack||e.message).slice(0,400)));p.on('console',m=>{const t=m.text();if(m.type()==='error'&&!/404|favicon|ERR_|manifest|status of|CORS policy/.test(t))errs.push(d.name+' '+t.slice(0,300));if(process.env.LOG)console.log('   ['+d.name+'] '+t.slice(0,200))});
+      await p.addInitScript(u=>{window.__net=u;try{if(!localStorage.getItem('cubeland-options'))localStorage.setItem('cubeland-options','{"rd":2,"quality":"low","shadow":false,"vol":0}')}catch(e){}},S.url);if(init||o.init)await p.addInitScript(init||o.init);await p.goto(U);d.p=p;await d.up();return p};
+    d.up=async()=>{await d.p.waitForFunction(()=>window.__e&&window.__e('$("load").hidden'),null,{timeout:60000});if(!o.draw)await d.p.evaluate(()=>window.__e('(()=>{const f=drawFrame;let n=0;drawFrame=(...a)=>{if(shotCb||n++%30===0)f(...a)}})()'))}; // (the picture is not what is looked at here)
+    d.e=s=>d.p.evaluate(s=>window.__e(s),s);
+    d.till=(s,t=30000)=>d.p.waitForFunction(s=>window.__e(s),s,{timeout:t}).then(()=>true,()=>{throw new Error(d.name+': never came true: '+s)});
+    d.quiet=()=>d.till('!syncQ&&!listQ&&!halt()&&!(title&&net.next<=performance.now())');d.has=t=>d.p.evaluate(t=>document.body.innerText.includes(t),t);d.click=async(t,q='#menu button')=>{await d.p.waitForFunction(([t,q])=>[...document.querySelectorAll(q)].some(b=>b.textContent.includes(t)&&!b.disabled)&&!window.__e('halt()'),[t,q],{timeout:15000}).catch(()=>{throw new Error(d.name+': no button '+t)});await d.p.evaluate(([t,q])=>[...document.querySelectorAll(q)].find(b=>b.textContent.includes(t)&&!b.disabled).click(),[t,q])};
+    d.make=async(q={})=>{await d.e(`makeWorld({name:${JSON.stringify(q.name||'집')},seed:${q.seed||777},mode:${q.mode??0},diff:${q.diff??2}})`);await d.till('!loading&&!title&&!awaitGround',90000)};
+    d.play=async id=>{await d.e(`play(${id?JSON.stringify(id):'allWorlds()[0].id'}),0`);await d.till('!loading&&!going&&!title&&!awaitGround||scr==="pick"||scr==="ask"||toastQ.length>9',90000)};
+    d.quit=async()=>{await d.e('quitWorld(),0');await d.till('title&&!leaving&&!halt()',60000)};
+    // something that can be found again: a pillar of blocks beside the player, higher each time, a thing in the bag, a sign
+    d.build=async(k,b='BRICK')=>{await d.e(`(()=>{const x=fl(worldSpawn[0])+3,z=fl(worldSpawn[2])+3;for(let i=0;i<${k};i++)setBlock(x,100+i,z,${b},0,1);setBlock(x,99,z,STONE,0,1);inv[8]={id:STICK,n:${k}};worldTouched=true;for(let i=0;i<3;i++)tick()})()`)};
+    d.tall=(b='BRICK')=>d.e(`(()=>{const x=fl(worldSpawn[0])+3,z=fl(worldSpawn[2])+3;let i=0;while(get(x,100+i,z)===${b})i++;return[i,inv[8]?inv[8].n:0]})()`);
+    d.state=id=>d.e(`(()=>{const w=worlds.find(q=>q.id===${JSON.stringify(id)});return stateOf(w,farWorld(${JSON.stringify(id)}))})()`);d.notes=()=>d.p.evaluate(()=>window.__e('toastQ.map(q=>q[1]).join("|")+"|"+$("toasts").textContent'));
+    if(!o.closed)await d.open()}
+  return{S,D,ok,errs,b,U,async done(){for(const e of S.log)if(typeof e.answer==='string'&&e.answer.startsWith('ERROR'))errs.push('store: '+e.f+' '+e.answer);console.log(`${all-bad}/${all} passed`,errs.length?'ERRORS '+JSON.stringify([...new Set(errs)]).slice(0,1200):'no page errors');await b.close();srv.close();await S.close();process.exit(bad||errs.length?1:0)}}}
+const run=f=>f().catch(e=>{console.log('CRASH',(e.stack||e.message).slice(0,1200));process.exit(1)});
+module.exports={devices,run};

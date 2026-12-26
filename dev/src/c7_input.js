@@ -39,7 +39,7 @@ document.addEventListener('keydown',e=>{modK=e.ctrlKey||e.metaKey;if(typing(e))r
 function keyDown(c,e){
   if(/^F\d+$/.test(c)){if(c==='F11'&&canFull()){e.preventDefault();if(!e.repeat)toggleFull();return}if(c==='F1'||c==='F2'||c==='F3'||c==='F5'){e.preventDefault();if(e.repeat)return;if(c==='F2')takeShot();else if(title||loading)return;else if(c==='F1'){hideUI=!hideUI;document.body.classList.toggle('nohud',hideUI)}else if(c==='F3')dbgOn=!dbgOn;else third=(third+1)%3}return}
   if(loading){if(c==='Space'||c.startsWith('Arrow'))e.preventDefault();return}
-  if(scr){if(c==='Escape'&&!e.repeat&&!halt()&&performance.now()-menuAt>250){e.preventDefault();if(scr==='ask')scrA[4](false);else if(scr==='sign'||scr==='book')SCR[scr].done();else if(scr!=='dead'&&scr!=='title')back()}return}
+  if(scr){if(c==='Escape'&&!e.repeat&&!halt()&&performance.now()-menuAt>250){e.preventDefault();if(sayNo());else if(scr==='sign'||scr==='book')SCR[scr].done();else if(scr!=='dead'&&scr!=='title')back()}return}
   if(ui.open){if(c==='Escape'||c==='KeyE'){e.preventDefault();if(!e.repeat)closeUI()}else if(uiKey(e,c))e.preventDefault();return}
   if(title||chatOn)return;
   if(/^(Space|Arrow|Tab|Alt|Slash|Quote)/.test(c)||(e.ctrlKey||e.metaKey||/^(Key|Digit)/.test(c))&&!e.altKey)e.preventDefault(); // letters too: Firefox brings the letter a moment after its key, and the T that opens the chat would stand in it
@@ -60,7 +60,7 @@ addEventListener('beforeunload',e=>{const on=!title&&!loading;if(on)saveWorld(fa
 // An iPhone has no such key, only the swipe, and that only when there is a page to go back to: there the step would only make the swipe possible.
 const backOn=!framed&&!window.claude&&!(iosDev&&history.length<2);let stepOn=false;try{stepOn=!!(history.state&&history.state.cube)}catch(e){}
 function layStep(){if(!backOn||stepOn||title&&(scr==='title'||!scr))return;try{history.pushState({cube:1},'');stepOn=true}catch(e){}}
-function stepBack(){if(bindFor){bindKey(null);return}if(chatOn)closeChat();else if(ui.open)closeUI();else if(halt()||scr==='dead')return;else if(scr==='ask')scrA[4](false);else if(scr==='sign'||scr==='book')SCR[scr].done();else if(scr==='title')note('한 번 더 누르면 게임에서 나가요');else if(scr)back();else if(!title){menuAt=performance.now();show('pause')}}
+function stepBack(){if(bindFor){bindKey(null);return}if(chatOn)closeChat();else if(ui.open)closeUI();else if(halt()||scr==='dead'||sayNo())return;else if(scr==='sign'||scr==='book')SCR[scr].done();else if(scr==='title')note('한 번 더 누르면 게임에서 나가요');else if(scr)back();else if(!title){menuAt=performance.now();show('pause')}}
 addEventListener('popstate',e=>{const was=stepOn;stepOn=!!(e.state&&e.state.cube);if(!backOn||stepOn||!was)return;stepBack();layStep()});
 for(const n of['pointerup','keyup'])addEventListener(n,()=>setTimeout(layStep,0),{capture:true,passive:true});
 for(const n of['pointerdown','pointerup','keydown','input','change','drop'])addEventListener(n,()=>{quickN=-1},{capture:true,passive:true}); // what is done now is not in the save of a moment ago

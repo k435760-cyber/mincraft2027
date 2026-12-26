@@ -27,13 +27,14 @@ function frame(now){requestAnimationFrame(frame);const ms=Math.min(250,Math.max(
     if(playing()&&!pl.dead){const k=ms*.0024,q=c=>keys.has(c)?1:0;yaw+=(q('ArrowLeft')-q('ArrowRight'))*k;pitch=clamp(pitch+(q('ArrowUp')-q('ArrowDown'))*k,-1.57,1.57)}}catch(e){oops(e)}
   try{drawFrame(alpha,now)}catch(e){oops(e);GHOST=false;SINK=null;dyN=0}
   if(openN&&!loading){openT=openT||now;if(openN>1)openN--;else if(now-openT>4000)opening('')}
-  msAvg+=(ms-msAvg)*.05;fpsN++;if(now-fpsT>1000){fps=Math.round(fpsN*1000/(now-fpsT));fpsN=0;fpsT=now}tune(ms);
+  msAvg+=(ms-msAvg)*.05;fpsN++;if(now-fpsT>1000){fps=Math.round(fpsN*1000/(now-fpsT));fpsN=0;fpsT=now;lone(netTick,now)}tune(ms);
   if(now-dbgT>120){dbgT=now;dbgDraw();resumeEl.hidden=!(playing()&&!locked&&!touchMode&&!padOn&&!pl.dead);const v=title||pl.dead||!survival()?'':pl.hp<=4?'low':'',cold=title||pl.dead?0:clamp((pl.froz||0)/140,0,1);if(cold!==coldT){coldT=cold;$('frost').style.opacity=cold}if(v!==vigT){vigT=v;$('vig').className=v}}
   if(world&&!world.temp&&!title&&!loading&&now-lastSave>20000&&(worldTouched||now-lastSave>60000))saveWorld()}
 // a fault must not stop the game: it is told once, the rest goes on
 const oopsL=new Set();function oops(e){const m=String(e&&e.message||e);if(oopsL.has(m))return;oopsL.add(m);console.error(e);if(oopsL.size<4)note('게임 안에서 문제가 생겼어요: '+m,'bad')}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(openN)opening('');releaseKeys();if(!title&&!loading)saveWorld(false,true);if(playing()&&!pl.dead&&!pl.sleep)show('pause');if(AC&&AC.state==='running')AC.suspend().catch(()=>{})}else{lastF=performance.now();acc=0;if(everSound)soundUp();freshList()}});
-addEventListener('pagehide',()=>{if(openN)opening('');if(!title&&!loading)saveWorld(false,true)});addEventListener('pageshow',e=>{if(e.persisted)freshList()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(openN)opening('');releaseKeys();if(!title&&!loading)saveWorld(false,true);lone(netHide);if(playing()&&!pl.dead&&!pl.sleep)show('pause');if(AC&&AC.state==='running')AC.suspend().catch(()=>{})}else{lastF=performance.now();acc=0;if(everSound)soundUp();comeBack()}});
+const comeBack=()=>{freshList();if(title){if(performance.now()-net.at>2e4)netSync(true)}else netBack()};
+addEventListener('pagehide',()=>{if(openN)opening('');if(!title&&!loading)saveWorld(false,true);lone(netBye)});addEventListener('pageshow',e=>{if(e.persisted)comeBack()});
 // what failed somewhere without anybody waiting for it (a promise, a listener) is told like every other fault
 addEventListener('unhandledrejection',e=>{const q=e.reason;if(q instanceof Error&&!(q instanceof DOMException))oops(q);else console.warn(q)});addEventListener('error',e=>{if(e.error)oops(e.error)});
 // (a window that is moved to a screen with other pixels keeps its size, so nobody tells: frame() looks)
@@ -47,9 +48,9 @@ cv.addEventListener('webglcontextrestored',()=>{clearTimeout(lostT);for(const f 
 loadEl.addEventListener('click',()=>{if(glLost)location.reload()});
 if('serviceWorker' in navigator&&window.top===window&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 // ---------- Start ----------
-// From here on the browser itself refuses whatever this game never needs: any further script, and every address but its own. Inside another page (and its rules) this is left alone.
-if(!framed&&!window.claude){const m=document.createElement('meta');m.httpEquiv='Content-Security-Policy';m.content=`default-src 'none';script-src 'none';style-src 'unsafe-inline';img-src 'self' data: blob:;font-src data:;manifest-src 'self';worker-src 'self';base-uri 'none';form-action 'none'`;document.head.append(m)}
-(async()=>{applyOpts();setLoad('준비하는 중',0);document.body.classList.add('title');try{await inTime(document.fonts.load('12px CubePixel'),3000)}catch(e){}await kvOpen();let old=null;try{old=await moveOld()}catch(e){console.error(e)}try{await adopt()}catch(e){console.warn(e)}await loadList();await titleScene();
+// From here on the browser itself refuses whatever this game never needs: any further script, and every address but its own and the one that worlds can be kept at. Inside another page (and its rules) this is left alone.
+if(!framed&&!window.claude){const m=document.createElement('meta');m.httpEquiv='Content-Security-Policy';m.content=`default-src 'none';script-src 'none';style-src 'unsafe-inline';img-src 'self' data: blob:;font-src data:;connect-src ${NETU};manifest-src 'self';worker-src 'self';base-uri 'none';form-action 'none'`;document.head.append(m)}
+(async()=>{applyOpts();netRead();if(netOn())netList().catch(()=>{});setLoad('준비하는 중',0);document.body.classList.add('title');try{await inTime(document.fonts.load('12px CubePixel'),3000)}catch(e){}await kvOpen();let old=null;try{old=await moveOld()}catch(e){console.error(e)}try{await adopt()}catch(e){console.warn(e)}await loadList();await titleScene();
   // the land behind the title comes first, for a moment at most
   for(const t=performance.now();nearProgress()<.8&&performance.now()-t<2500;){streamWorld(40);setLoad('준비하는 중',nearProgress());await new Promise(r=>setTimeout(r))}
-  scr='title';paintMenu();setLoad(null);requestAnimationFrame(t=>{lastF=t;frame(t)});if(old)note('예전에 하던 세계를 ‘내 월드’로 옮겨 왔어요');tellForget();if(KV.kind!=='idb'&&LSget(HASK))note('저장소를 열 수 없어서 예전에 만든 세계가 보이지 않아요. 지워진 것은 아니에요. 이 게임이 열린 창을 모두 닫고 다시 켜 주세요.','bad');const q=wasOpening&&worlds[0]&&worlds[0].id===wasOpening?worlds[0]:null;if(q)note(`지난번에 ‘${q.name}’ 세계를 열다가 게임이 멈춰서, 이번에는 열지 않고 시작했어요. 또 멈추면 세계 목록의 ‘관리’에서 지울 수 있어요.`,'bad')})();
+  scr='title';paintMenu();setLoad(null);requestAnimationFrame(t=>{lastF=t;frame(t)});if(old)note('예전에 하던 세계를 ‘내 월드’로 옮겨 왔어요');tellForget();netSoon();if(KV.kind!=='idb'&&LSget(HASK))note('저장소를 열 수 없어서 예전에 만든 세계가 보이지 않아요. 지워진 것은 아니에요. 이 게임이 열린 창을 모두 닫고 다시 켜 주세요.','bad');const q=wasOpening&&worlds[0]&&worlds[0].id===wasOpening?worlds[0]:null;if(q)note(`지난번에 ‘${q.name}’ 세계를 열다가 게임이 멈춰서, 이번에는 열지 않고 시작했어요. 또 멈추면 세계 목록의 ‘관리’에서 지울 수 있어요.`,'bad')})();

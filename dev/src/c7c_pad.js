@@ -32,7 +32,7 @@ function padFrame(ms){const g=padNow();if(!g){if(padOn)padOff();padBt=[];return}
   if(sx||sy){if(fresh||T>padRep){padRep=T+(padHeld?120:340);padHeld=true;padFocus(sx,sy)}}else{padHeld=false;if(!fresh)padRep=0}
   if(R[1]){const s=menuEl.querySelector('.scroll');(s||menuEl).scrollTop+=R[1]*ms*.8}
   if(hit(0)){const f=document.activeElement;if(f&&menuEl.contains(f)&&f.tagName==='BUTTON')f.click();else padFocus(0,0)}
-  if(hit(1)||hit(9)){if(scr==='ask')scrA[4](false);else if(scr==='sign'||scr==='book')SCR[scr].done();else if(scr!=='dead'&&scr!=='title')back();if(scr)padFocus(0,0)}}
+  if(hit(1)||hit(9)){if(sayNo());else if(scr==='sign'||scr==='book')SCR[scr].done();else if(scr!=='dead'&&scr!=='title')back();if(scr)padFocus(0,0)}}
 let padHeld=false;
 const padPoint=(t,m,b,sh)=>{const e=document.elementFromPoint(m[0],m[1])||uiEl;e.dispatchEvent(new PointerEvent(t,{bubbles:true,cancelable:true,pointerId:1,pointerType:'mouse',button:b,buttons:t==='pointerup'?0:b?2:1,clientX:m[0],clientY:m[1],shiftKey:!!sh}));return e},padMove=m=>padPoint('pointermove',m,0,false);
 function padClick(m,b,sh){const e=padPoint('pointerdown',m,b,sh),q=e.closest&&e.closest('button,.copt,.rc');if(q&&!b&&!(e.closest('.slot')&&e.closest('.slot')._s))q.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,shiftKey:!!sh}))}
