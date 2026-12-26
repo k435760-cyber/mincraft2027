@@ -1,7 +1,7 @@
 // a stand-in for the online store (Supabase): the same six calls with the same answers as supabase/install.sql, kept in memory, and with faults on demand.
 // serve() -> {url, log, how, db, limits, close}. With serve({sql:{host,port,user}}) the very functions of install.sql answer, out of a PostgreSQL (needs the package pg).
 const http=require('http'),crypto=require('crypto');
-const KEY='sb_publishable_Smg0o4U5qYTkrLygwhVUSA_YM7HwKjM',ABC='0123456789ABCDEFGHJKMNPQRSTVWXYZ',sha=s=>crypto.createHash('sha256').update(s).digest('hex');
+const KEY=process.env.LIVE_KEY||'sb_publishable_Smg0o4U5qYTkrLygwhVUSA_YM7HwKjM',ABC='0123456789ABCDEFGHJKMNPQRSTVWXYZ',sha=s=>crypto.createHash('sha256').update(s).digest('hex');
 const ARGS={start:[],list:['p_code'],put:['p_code','p_id','p_base','p_mark','p_dev','p_meta','p_data'],get:['p_code','p_id'],delete:['p_code','p_id','p_base'],forget:['p_code']},CAST={p_base:'::bigint',p_meta:'::jsonb'};
 const LIMITS={world_bytes:3e6,player_worlds:30,player_bytes:12e6,all_bytes:1e8,database_bytes:35e7,day_calls:5000,day_starts:40,all_day_starts:2000,day_in:15e7,day_out:4e7,all_day_in:3e8,all_day_out:8e7};
 function memory(){const lim={...LIMITS},P=new Map(),T=new Map();let rev=0;const no=error=>({ok:false,error}),day=()=>new Date().toISOString().slice(0,10);
